@@ -9,7 +9,12 @@ import {
 } from '@core/services/subscription.service';
 import { UserService } from '@core/services/user.service';
 import { ApiMessages } from '@core/constants/api-messages';
-import { DsToastService } from '@design-system';
+import {
+  FastSegmentedControlComponent,
+  FastSkeletonCardComponent,
+  FastUiToastService,
+  SegmentedItem,
+} from '@primecoderin/fast-ui-angular';
 import {
   BillingCycle,
   BillingInvoiceItem,
@@ -33,6 +38,8 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
+    FastSegmentedControlComponent,
+    FastSkeletonCardComponent,
     SubscriptionOverviewComponent,
     SubscriptionInvoicesComponent,
     SubscriptionSettingsComponent,
@@ -42,10 +49,23 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
 })
 export class SubscriptionComponent implements OnInit {
   private subscriptionService = inject(SubscriptionService);
-  private messageService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
   private route = inject(ActivatedRoute);
   private router = inject(Router);
   public userService = inject(UserService);
+
+  readonly tabItems: readonly SegmentedItem[] = [
+    { value: 'overview', label: 'Overview', icon: 'dashboard' },
+    { value: 'history', label: 'Billing History', icon: 'billing' },
+    { value: 'invoices', label: 'Invoices', icon: 'invoices' },
+    { value: 'settings', label: 'Settings', icon: 'settings' },
+  ];
+
+  onTabSegmentChange(value: string): void {
+    if (value === 'overview' || value === 'history' || value === 'invoices' || value === 'settings') {
+      this.setTab(value);
+    }
+  }
 
   // Active Tab Navigation
   activeTab = signal<SubscriptionTab>('overview');
@@ -228,18 +248,14 @@ export class SubscriptionComponent implements OnInit {
         if (updated) {
           this.usage.set(updated);
         }
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.CurrencyUpdated.summary,
-          detail: ApiMessages.CurrencyUpdated.detail(code)
-        });
+        this.toastService.success(
+          `${ApiMessages.CurrencyUpdated.summary}: ${ApiMessages.CurrencyUpdated.detail(code)}`
+        );
       },
       error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.CurrencyUpdateFailed.summary,
-          detail: ApiMessages.CurrencyUpdateFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.CurrencyUpdateFailed.summary}: ${ApiMessages.CurrencyUpdateFailed.detail}`
+        );
       }
     });
   }
@@ -258,19 +274,15 @@ export class SubscriptionComponent implements OnInit {
     const status = this.route.snapshot.queryParamMap.get('status');
     const error = this.route.snapshot.queryParamMap.get('error');
     if (status === 'success') {
-      this.messageService.add({
-        severity: 'success',
-        summary: ApiMessages.CheckoutSuccess.summary,
-        detail: ApiMessages.CheckoutSuccess.detail
-      });
+      this.toastService.success(
+        `${ApiMessages.CheckoutSuccess.summary}: ${ApiMessages.CheckoutSuccess.detail}`
+      );
       this.clearQueryParams();
       this.loadUsage();
     } else if (status === 'cancelled' || status === 'failed') {
-      this.messageService.add({
-        severity: 'error',
-        summary: ApiMessages.CheckoutFailed.summary,
-        detail: error ? decodeURIComponent(error) : ApiMessages.CheckoutCancelled.detail
-      });
+      this.toastService.error(
+        `${ApiMessages.CheckoutFailed.summary}: ${error ? decodeURIComponent(error) : ApiMessages.CheckoutCancelled.detail}`
+      );
       this.clearQueryParams();
     }
   }
@@ -377,11 +389,9 @@ export class SubscriptionComponent implements OnInit {
         error: () => {
           this.isUpdating.set(false);
           this.selectedTierLoading.set(null);
-          this.messageService.add({
-            severity: 'error',
-            summary: ApiMessages.CheckoutFailed.summary,
-            detail: ApiMessages.CheckoutFailed.detail
-          });
+          this.toastService.error(
+            `${ApiMessages.CheckoutFailed.summary}: ${ApiMessages.CheckoutFailed.detail}`
+          );
         }
       });
   }
@@ -397,32 +407,26 @@ export class SubscriptionComponent implements OnInit {
         this.isUpdating.set(false);
         this.showDowngradeModal.set(false);
         this.pendingDowngradeTier.set(null);
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.SubscriptionDowngradeSuccess.summary,
-          detail: ApiMessages.SubscriptionDowngradeSuccess.detail(tier)
-        });
+        this.toastService.success(
+          `${ApiMessages.SubscriptionDowngradeSuccess.summary}: ${ApiMessages.SubscriptionDowngradeSuccess.detail(tier)}`
+        );
       },
       error: () => {
         this.isUpdating.set(false);
         this.showDowngradeModal.set(false);
         this.pendingDowngradeTier.set(null);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.SubscriptionDowngradeFailed.summary,
-          detail: ApiMessages.SubscriptionDowngradeFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.SubscriptionDowngradeFailed.summary}: ${ApiMessages.SubscriptionDowngradeFailed.detail}`
+        );
       }
     });
   }
 
   openCancelModal(): void {
     if (this.isFreePlan() || !this.hasActiveSubscription()) {
-      this.messageService.add({
-        severity: 'info',
-        summary: ApiMessages.CannotCancelFreePlan.summary,
-        detail: ApiMessages.CannotCancelFreePlan.detail
-      });
+      this.toastService.info(
+        `${ApiMessages.CannotCancelFreePlan.summary}: ${ApiMessages.CannotCancelFreePlan.detail}`
+      );
       return;
     }
     this.showCancelModal.set(true);
@@ -431,11 +435,9 @@ export class SubscriptionComponent implements OnInit {
   confirmCancelSubscription(): void {
     if (this.isFreePlan() || !this.hasActiveSubscription()) {
       this.showCancelModal.set(false);
-      this.messageService.add({
-        severity: 'info',
-        summary: ApiMessages.CannotCancelFreePlan.summary,
-        detail: ApiMessages.CannotCancelFreePlan.detail
-      });
+      this.toastService.info(
+        `${ApiMessages.CannotCancelFreePlan.summary}: ${ApiMessages.CannotCancelFreePlan.detail}`
+      );
       return;
     }
     this.isUpdating.set(true);
@@ -444,31 +446,25 @@ export class SubscriptionComponent implements OnInit {
         this.usage.set(updated);
         this.isUpdating.set(false);
         this.showCancelModal.set(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.SubscriptionCancelled.summary,
-          detail: ApiMessages.SubscriptionCancelled.detail
-        });
+        this.toastService.success(
+          `${ApiMessages.SubscriptionCancelled.summary}: ${ApiMessages.SubscriptionCancelled.detail}`
+        );
       },
       error: () => {
         this.isUpdating.set(false);
         this.showCancelModal.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.SubscriptionCancelFailed.summary,
-          detail: ApiMessages.SubscriptionCancelFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.SubscriptionCancelFailed.summary}: ${ApiMessages.SubscriptionCancelFailed.detail}`
+        );
       }
     });
   }
 
   reactivateSubscription(): void {
     if (this.isFreePlan() || !this.hasActiveSubscription()) {
-      this.messageService.add({
-        severity: 'info',
-        summary: ApiMessages.CannotReactivateFreePlan.summary,
-        detail: ApiMessages.CannotReactivateFreePlan.detail
-      });
+      this.toastService.info(
+        `${ApiMessages.CannotReactivateFreePlan.summary}: ${ApiMessages.CannotReactivateFreePlan.detail}`
+      );
       return;
     }
     this.isUpdating.set(true);
@@ -476,19 +472,15 @@ export class SubscriptionComponent implements OnInit {
       next: (updated) => {
         this.usage.set(updated);
         this.isUpdating.set(false);
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.SubscriptionReactivated.summary,
-          detail: ApiMessages.SubscriptionReactivated.detail
-        });
+        this.toastService.success(
+          `${ApiMessages.SubscriptionReactivated.summary}: ${ApiMessages.SubscriptionReactivated.detail}`
+        );
       },
       error: () => {
         this.isUpdating.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.SubscriptionReactivateFailed.summary,
-          detail: ApiMessages.SubscriptionReactivateFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.SubscriptionReactivateFailed.summary}: ${ApiMessages.SubscriptionReactivateFailed.detail}`
+        );
       }
     });
   }
@@ -497,11 +489,9 @@ export class SubscriptionComponent implements OnInit {
     const targetId = invoice.id || 'latest';
     const invoiceNum = invoice.invoiceNumber || 'INV-Latest';
 
-    this.messageService.add({
-      severity: 'info',
-      summary: ApiMessages.InvoicePreparing.summary,
-      detail: ApiMessages.InvoicePreparing.detail(invoiceNum)
-    });
+    this.toastService.info(
+      `${ApiMessages.InvoicePreparing.summary}: ${ApiMessages.InvoicePreparing.detail(invoiceNum)}`
+    );
 
     this.subscriptionService.downloadInvoiceFile(targetId).subscribe({
       next: (blob) => {
@@ -513,18 +503,14 @@ export class SubscriptionComponent implements OnInit {
         a.click();
         document.body.removeChild(a);
         window.URL.revokeObjectURL(url);
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.InvoiceDownloaded.summary,
-          detail: ApiMessages.InvoiceDownloaded.detail(invoiceNum)
-        });
+        this.toastService.success(
+          `${ApiMessages.InvoiceDownloaded.summary}: ${ApiMessages.InvoiceDownloaded.detail(invoiceNum)}`
+        );
       },
       error: () => {
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.InvoiceDownloadFailed.summary,
-          detail: ApiMessages.InvoiceDownloadFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.InvoiceDownloadFailed.summary}: ${ApiMessages.InvoiceDownloadFailed.detail}`
+        );
       }
     });
   }
@@ -544,18 +530,14 @@ export class SubscriptionComponent implements OnInit {
           a.click();
           document.body.removeChild(a);
           window.URL.revokeObjectURL(url);
-          this.messageService.add({
-            severity: 'success',
-            summary: ApiMessages.InvoiceDownloaded.summary,
-            detail: ApiMessages.InvoiceDownloaded.detail('tax-invoice-latest')
-          });
+          this.toastService.success(
+            `${ApiMessages.InvoiceDownloaded.summary}: ${ApiMessages.InvoiceDownloaded.detail('tax-invoice-latest')}`
+          );
         },
         error: () => {
-          this.messageService.add({
-            severity: 'error',
-            summary: ApiMessages.InvoiceDownloadFailed.summary,
-            detail: ApiMessages.InvoiceDownloadFailed.detail
-          });
+          this.toastService.error(
+            `${ApiMessages.InvoiceDownloadFailed.summary}: ${ApiMessages.InvoiceDownloadFailed.detail}`
+          );
         }
       });
     }
@@ -579,19 +561,15 @@ export class SubscriptionComponent implements OnInit {
           this.taxId.set(updated.taxId);
           this.billingAddress.set(updated.billingAddress);
         }
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.BillingSettingsSaved.summary,
-          detail: ApiMessages.BillingSettingsSaved.detail
-        });
+        this.toastService.success(
+          `${ApiMessages.BillingSettingsSaved.summary}: ${ApiMessages.BillingSettingsSaved.detail}`
+        );
       },
       error: () => {
         this.isSavingSettings.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.BillingSettingsSaveFailed.summary,
-          detail: ApiMessages.BillingSettingsSaveFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.BillingSettingsSaveFailed.summary}: ${ApiMessages.BillingSettingsSaveFailed.detail}`
+        );
       }
     });
   }
@@ -604,19 +582,15 @@ export class SubscriptionComponent implements OnInit {
         if (updated) {
           this.usage.set(updated);
         }
-        this.messageService.add({
-          severity: 'success',
-          summary: ApiMessages.AutoRenewUpdated.summary,
-          detail: ApiMessages.AutoRenewUpdated.detail
-        });
+        this.toastService.success(
+          `${ApiMessages.AutoRenewUpdated.summary}: ${ApiMessages.AutoRenewUpdated.detail}`
+        );
       },
       error: () => {
         this.isTogglingAutoRenew.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.AutoRenewFailed.summary,
-          detail: ApiMessages.AutoRenewFailed.detail
-        });
+        this.toastService.error(
+          `${ApiMessages.AutoRenewFailed.summary}: ${ApiMessages.AutoRenewFailed.detail}`
+        );
       }
     });
   }
@@ -627,11 +601,9 @@ export class SubscriptionComponent implements OnInit {
     setTimeout(() => {
       this.isUpdating.set(false);
       this.showSupportModal.set(false);
-      this.messageService.add({
-        severity: 'success',
-        summary: ApiMessages.SupportRequestSubmitted.summary,
-        detail: ApiMessages.SupportRequestSubmitted.detail
-      });
+      this.toastService.success(
+        `${ApiMessages.SupportRequestSubmitted.summary}: ${ApiMessages.SupportRequestSubmitted.detail}`
+      );
     }, 700);
   }
 }

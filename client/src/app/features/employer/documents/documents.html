@@ -1,7 +1,5 @@
 <!-- Documents Page -->
 <div class="flex flex-col gap-6 sm:gap-8">
-  <ds-toast></ds-toast>
-
   <!-- Header -->
   <header class="flex flex-col gap-4">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
@@ -12,24 +10,24 @@
       </div>
 
       <div class="flex items-center gap-2 flex-wrap sm:flex-nowrap sm:shrink-0">
-        <div class="flex-1 sm:w-56 sm:flex-none">
-          <ds-input
-            type="search"
+        <div class="flex-1 sm:w-64 sm:flex-none">
+          <fast-search-input
+            [value]="searchTerm()"
+            (valueChange)="searchTerm.set($event)"
             placeholder="Search documents"
-            [ngModel]="searchTerm()"
-            (ngModelChange)="searchTerm.set($event)"
-            prefixIcon="pi pi-search"
-            [clearable]="true"
+            size="medium"
+            aria-label="Search documents"
           />
         </div>
-        <button
-          type="button"
-          class="flex items-center justify-center gap-2 h-10 px-4 bg-primary-600 text-white rounded-lg font-semibold text-sm hover:bg-primary-700 active:scale-95 transition-all whitespace-nowrap shadow-sm shadow-primary-500/20 flex-none"
-          (click)="openUploadDialog()"
+        <fast-button
+          variant="primary"
+          size="medium"
+          [icon]="uploadIcon"
+          (clicked)="openUploadDialog()"
+          className="flex-none whitespace-nowrap"
         >
-          <i class="pi pi-cloud-upload"></i>
-          <span class="hidden xs:inline sm:inline">Upload</span>
-        </button>
+          Upload
+        </fast-button>
       </div>
     </div>
   </header>
@@ -79,36 +77,13 @@
   </section>
 
   <!-- Filter Tabs -->
-  <section
-    class="flex items-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-1.5 overflow-x-auto custom-scrollbar"
-    aria-label="Document filters"
-  >
-    <div class="flex items-center gap-1.5 min-w-max">
-      <button type="button"
-        [class]="selectedStatus() === 'All' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold' : 'bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950 hover:text-slate-900 dark:hover:text-white'"
-        class="flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-        (click)="selectStatus('All')">
-        All <span class="bg-slate-200 dark:bg-slate-700 text-slate-700 dark:text-slate-300 px-1.5 py-0.5 rounded text-[0.65rem] min-w-5 text-center tabular-nums">{{ documents().length }}</span>
-      </button>
-      <button type="button"
-        [class]="selectedStatus() === 'Ready' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold' : 'bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950 hover:text-slate-900 dark:hover:text-white'"
-        class="flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-        (click)="selectStatus('Ready')">
-        Ready <span class="bg-emerald-100 dark:bg-emerald-950/80 text-emerald-700 dark:text-emerald-300 px-1.5 py-0.5 rounded text-[0.65rem] min-w-5 text-center tabular-nums font-semibold">{{ readyCount() }}</span>
-      </button>
-      <button type="button"
-        [class]="selectedStatus() === 'Processing' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold' : 'bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950 hover:text-slate-900 dark:hover:text-white'"
-        class="flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-        (click)="selectStatus('Processing')">
-        Processing <span class="bg-blue-100 dark:bg-blue-950/80 text-blue-700 dark:text-blue-300 px-1.5 py-0.5 rounded text-[0.65rem] min-w-5 text-center tabular-nums font-semibold">{{ processingCount() }}</span>
-      </button>
-      <button type="button"
-        [class]="selectedStatus() === 'Failed' ? 'bg-slate-100 dark:bg-slate-800 text-slate-900 dark:text-white shadow-xs font-bold' : 'bg-transparent text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-950 hover:text-slate-900 dark:hover:text-white'"
-        class="flex items-center gap-2 h-8 px-3.5 rounded-lg text-xs font-semibold transition-all cursor-pointer"
-        (click)="selectStatus('Failed')">
-        Failed <span class="bg-rose-100 dark:bg-rose-950/80 text-rose-700 dark:text-rose-300 px-1.5 py-0.5 rounded text-[0.65rem] min-w-5 text-center tabular-nums font-semibold">{{ failedCount() }}</span>
-      </button>
-    </div>
+  <section class="overflow-x-auto custom-scrollbar" aria-label="Document filters">
+    <fast-segmented-control
+      [items]="statusFilterItems()"
+      [value]="selectedStatus()"
+      (valueChange)="onStatusFilterChange($event)"
+      aria-label="Filter documents by ingestion status"
+    />
   </section>
 
   <!-- Document list -->
@@ -117,13 +92,13 @@
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
         @for (_ of [1,2,3,4,5,6]; track $index) {
           <div class="flex items-center gap-4 px-5 py-4">
-            <ds-skeleton width="2.5rem" height="2.5rem" borderRadius="10px" />
+            <fast-skeleton-item width="2.5rem" height="2.5rem" />
             <div class="flex flex-col gap-2 flex-1">
-              <ds-skeleton width="45%" height="1rem" borderRadius="6px" />
-              <ds-skeleton width="30%" height="0.75rem" borderRadius="6px" />
+              <fast-skeleton-item width="45%" height="1rem" />
+              <fast-skeleton-item width="30%" height="0.75rem" />
             </div>
-            <ds-skeleton width="5rem" height="1.5rem" borderRadius="999px" />
-            <ds-skeleton width="2rem" height="2rem" borderRadius="8px" />
+            <fast-skeleton-item shape="pill" width="5rem" height="1.5rem" />
+            <fast-skeleton-item width="2rem" height="2rem" />
           </div>
         }
       </div>

@@ -1,15 +1,19 @@
 @if (isLoading()) {
   <div class="grid gap-8">
     <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div>
-        <ds-skeleton width="10rem" height="1rem" styleClass="mb-2"></ds-skeleton>
-        <ds-skeleton width="15rem" height="2rem"></ds-skeleton>
+      <div class="space-y-2">
+        <fast-skeleton-item width="10rem" height="1rem" />
+        <fast-skeleton-item width="15rem" height="2rem" />
       </div>
     </header>
     <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
       @for (i of [1,2,3,4]; track i) {
-        <ds-skeleton height="6rem"></ds-skeleton>
+        <fast-skeleton-item width="100%" height="7rem" />
       }
+    </div>
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <fast-skeleton-card [lines]="4" />
+      <fast-skeleton-card [lines]="4" />
     </div>
   </div>
 } @else if (summary(); as data) {
@@ -27,25 +31,23 @@
 
       <div class="flex items-center gap-3 flex-wrap">
         <div class="w-full sm:w-[min(22rem,38vw)]">
-          <ds-input
-            type="search"
+          <fast-search-input
+            [value]="searchWorkspaceQuery()"
+            (valueChange)="searchWorkspaceQuery.set($event)"
+            (submitted)="onSearchWorkspace()"
             placeholder="Search documents and press enter..."
-            prefixIcon="pi pi-search"
-            [clearable]="true"
-            [ngModel]="searchWorkspaceQuery()"
-            (ngModelChange)="searchWorkspaceQuery.set($event)"
-            (keydown.enter)="onSearchWorkspace()"
             aria-label="Search workspace"
           />
         </div>
-        <ds-button
+        <fast-button
           variant="outline"
-          icon="pi pi-bell"
-          (click)="goToAuditLogs()"
+          size="medium"
+          [iconOnly]="true"
+          icon="activity"
           aria-label="Audit Logs & Activity"
           title="View recent workspace audit logs"
-          styleClass="w-10! h-10! p-0!">
-        </ds-button>
+          (clicked)="goToAuditLogs()"
+        />
       </div>
     </header>
 
@@ -80,7 +82,7 @@
       <app-stat-card
         title="Answer quality"
         [value]="data.stats.answerQuality + '%'"
-        icon="pi-bullseye"
+        icon="pi-sparkles"
         colorClass="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
         trend="up"
         [trendText]="data.stats.answerQualityTrend + '% this month'">
@@ -88,35 +90,34 @@
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden p-4 min-h-72">
-        <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 -mx-4 px-4 -mt-4 pt-4">
+      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden p-5 min-h-72">
+        <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 -mx-5 px-5 -mt-5 pt-5">
           <div>
             <h2 class="text-[0.95rem] text-slate-900 dark:text-white m-0 font-bold">Document coverage</h2>
-            <p class="text-[0.9rem] text-slate-500 dark:text-slate-400 m-0 mt-1">Categories indexed for employee search.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">Categories indexed for employee search.</p>
           </div>
-          <a routerLink="../documents" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-lg transition-colors">View all</a>
+          <a routerLink="../documents" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-lg transition-colors no-underline">View all</a>
         </div>
-        <div class="relative h-62">
-          <ds-chart
-            type="doughnut"
-            [data]="documentChartData"
-            [options]="documentChartOptions"
-            class="block w-full h-full">
-          </ds-chart>
-          <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none" aria-hidden="true">
-            <strong class="text-2xl text-slate-900 dark:text-white font-bold">{{ data.stats.totalDocuments }}</strong>
-            <span class="text-xs text-slate-500 dark:text-slate-400">Total</span>
-          </div>
+        <div class="flex items-center justify-center min-h-56">
+          <fast-donut-chart
+            [slices]="documentChartSlices()"
+            [size]="200"
+            [thickness]="26"
+            [centerValue]="'' + data.stats.totalDocuments"
+            centerLabel="Total"
+            [showLegend]="true"
+            aria-label="Document coverage by department or category"
+          />
         </div>
       </article>
 
-      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden p-4 min-h-72">
-        <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 -mx-4 px-4 -mt-4 pt-4">
+      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-sm overflow-hidden p-5 min-h-72">
+        <div class="flex items-center justify-between gap-4 pb-4 mb-4 border-b border-slate-100 dark:border-slate-800 -mx-5 px-5 -mt-5 pt-5">
           <div>
             <h2 class="text-[0.95rem] text-slate-900 dark:text-white m-0 font-bold">Recent documents</h2>
-            <p class="text-[0.9rem] text-slate-500 dark:text-slate-400 m-0 mt-1">Latest files added to the knowledge base.</p>
+            <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">Latest files added to the knowledge base.</p>
           </div>
-          <a routerLink="../documents" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-lg transition-colors">View all</a>
+          <a routerLink="../documents" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-lg transition-colors no-underline">View all</a>
         </div>
         <div class="grid gap-1.5 max-h-62 overflow-y-auto custom-scrollbar">
           @for (doc of data.recentDocuments; track $index) {
@@ -130,9 +131,12 @@
                 <strong class="text-[0.875rem] text-slate-900 dark:text-white truncate font-bold">{{ doc.name }}</strong>
                 <span class="text-[0.75rem] text-slate-500 dark:text-slate-400">{{ doc.category }} / {{ doc.date | date:'mediumDate' }}</span>
               </div>
-              <span class="px-2.5 py-0.5 text-[0.72rem] font-bold rounded-full" [ngClass]="doc.status === 'Published' || doc.status === 'Ready' ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border border-emerald-500/20' : 'bg-slate-500/10 text-slate-500 dark:text-slate-400 border border-slate-500/20'">
-                {{ doc.status }}
-              </span>
+              <fast-status-badge
+                size="small"
+                [tone]="doc.status === 'Published' || doc.status === 'Ready' ? 'success' : doc.status === 'Failed' ? 'error' : doc.status === 'Processing' ? 'info' : 'neutral'"
+                [label]="doc.status"
+                [dot]="false"
+              />
             </div>
           }
         </div>
@@ -146,14 +150,14 @@
             <h2 class="text-[0.95rem] text-slate-900 dark:text-white m-0 font-bold">Top questions</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">Common employee asks this month.</p>
           </div>
-          <a routerLink="../conversations" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-xl transition-colors shadow-2xs">Review in Copilot</a>
+          <a routerLink="../conversations" class="inline-flex items-center justify-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 text-xs font-bold px-3 py-1.5 min-h-8 rounded-xl transition-colors shadow-2xs no-underline">Review in Copilot</a>
         </div>
         <div class="grid gap-1.5 max-h-62 overflow-y-auto custom-scrollbar">
           @for (q of data.topQuestions; track $index) {
             <div class="flex items-center gap-3 min-h-14 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-950 transition-colors">
               <i class="pi pi-question-circle text-primary-500"></i>
               <span class="flex-1 text-[0.875rem] text-slate-900 dark:text-white truncate font-medium">{{ q.question }}</span>
-              <strong class="px-2.5 py-0.5 bg-primary-500/10 text-primary-600 dark:text-primary-400 border border-primary-500/20 text-[0.72rem] font-bold rounded-full">{{ q.count }}</strong>
+              <fast-tag tone="brand" size="small">{{ q.count }}</fast-tag>
             </div>
           }
         </div>
@@ -165,15 +169,21 @@
             <h2 class="text-[0.95rem] text-slate-900 dark:text-white m-0 font-bold">Chat activity</h2>
             <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-1">Employee question volume over the last 7 days.</p>
           </div>
-          <ds-button variant="outline" icon="pi pi-calendar" iconPos="left" (click)="showRollingFilterNotice()" size="sm">Rolling 7 Days</ds-button>
+          <fast-button variant="outline" size="small" icon="calendar" (clicked)="showRollingFilterNotice()">
+            Rolling 7 Days
+          </fast-button>
         </div>
-        <div class="relative h-62">
-          <ds-chart
-            type="line"
-            [data]="activityChartData"
-            [options]="activityChartOptions"
-            class="block w-full h-full">
-          </ds-chart>
+        <div class="w-full pt-1">
+          <fast-line-chart
+            [data]="activityChartData()"
+            xKey="label"
+            [series]="activitySeries"
+            curve="monotone"
+            [height]="220"
+            [showDots]="true"
+            [showLegend]="false"
+            aria-label="Employee chat activity over the last 7 days"
+          />
         </div>
       </article>
     </section>
@@ -183,14 +193,26 @@
         <strong class="text-sm font-bold text-slate-900 dark:text-white">{{ data.kbReview.title }}</strong>
         <p class="text-xs text-slate-600 dark:text-slate-400 m-0 mt-1">{{ data.kbReview.description }}</p>
       </div>
-      <ds-button variant="primary" (click)="reviewKnowledgeBase()" icon="pi pi-arrow-right" iconPos="right">Review knowledge base</ds-button>
+      <fast-button
+        variant="primary"
+        size="medium"
+        [icon]="arrowRightIcon"
+        iconPosition="end"
+        (clicked)="reviewKnowledgeBase()"
+      >
+        Review knowledge base
+      </fast-button>
     </section>
   </div>
 } @else {
-  <div class="flex flex-col items-center justify-center p-8 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg min-h-[50vh]">
-    <i class="pi pi-exclamation-circle text-5xl text-slate-300 mb-4"></i>
-    <h2 class="text-xl font-bold text-slate-900 dark:text-white mb-2">Failed to load dashboard</h2>
-    <p class="text-slate-500 dark:text-slate-400 mb-6 max-w-md mx-auto">There was a problem retrieving your workspace overview data. This could be due to a network issue or a temporary server error.</p>
-    <ds-button variant="outline" icon="pi pi-refresh" (click)="ngOnInit()">Try again</ds-button>
-  </div>
+  <fast-result
+    status="error"
+    title="Failed to load dashboard"
+    description="There was a problem retrieving your workspace overview data. This could be due to a network issue or a temporary server error."
+    className="min-h-[50vh] bg-white dark:bg-slate-900"
+  >
+    <fast-button variant="outline" size="medium" [icon]="refreshIcon" (clicked)="ngOnInit()">
+      Try again
+    </fast-button>
+  </fast-result>
 }

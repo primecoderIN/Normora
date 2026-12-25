@@ -1,16 +1,20 @@
 import { Component, inject, signal, effect, OnInit } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { TenantBrandingService } from '@core/services/tenant-branding.service';
 import { UserService } from '@core/services/user.service';
 import { DashboardService } from '@core/services/dashboard.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
-  DsButtonComponent,
-  DsColorPickerComponent,
-  DsToastComponent,
-  DsToastService,
-} from '@design-system';
+  BreadcrumbItem,
+  FastBreadcrumbsComponent,
+  FastButtonComponent,
+  FastColorPickerComponent,
+  FastIconComponent,
+  FastSegmentedControlComponent,
+  FastUiToastService,
+  SegmentedItem,
+} from '@primecoderin/fast-ui-angular';
+import { Eye, Palette, RefreshCw, Upload } from 'lucide';
 
 export interface ColorPalette {
   name: string;
@@ -27,18 +31,42 @@ export interface ColorPalette {
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
-    DsButtonComponent,
-    DsColorPickerComponent,
-    DsToastComponent,
+    FastBreadcrumbsComponent,
+    FastButtonComponent,
+    FastColorPickerComponent,
+    FastIconComponent,
+    FastSegmentedControlComponent,
   ],
   templateUrl: './branding.component.html',
 })
 export class BrandingComponent implements OnInit {
   private brandingService = inject(TenantBrandingService);
   private dashboardService = inject(DashboardService);
-  private messageService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
   public userService = inject(UserService);
+
+  protected readonly refreshIcon = RefreshCw;
+  protected readonly paletteIcon = Palette;
+  protected readonly uploadIcon = Upload;
+  protected readonly eyeIcon = Eye;
+
+  readonly breadcrumbs: readonly BreadcrumbItem[] = [
+    { label: 'Settings' },
+    { label: 'Branding & Theme' },
+  ];
+
+  readonly primarySwatches: readonly string[] = [
+    '#4f46e5', '#6366f1', '#0ea5e9', '#10b981', '#f59e0b', '#f43f5e',
+  ];
+
+  readonly secondarySwatches: readonly string[] = [
+    '#10b981', '#8b5cf6', '#38bdf8', '#34d399', '#fbbf24', '#fb7185',
+  ];
+
+  readonly previewModeItems: readonly SegmentedItem[] = [
+    { value: 'light', label: 'Light' },
+    { value: 'dark', label: 'Dark' },
+  ];
 
   primaryColor = signal<string>('#6366F1');
   secondaryColor = signal<string>('#10B981');
@@ -93,6 +121,12 @@ export class BrandingComponent implements OnInit {
   resetToDefault() {
     this.primaryColor.set('#6366F1');
     this.secondaryColor.set('#10B981');
+  }
+
+  onPreviewModeChange(mode: string) {
+    if (mode === 'light' || mode === 'dark') {
+      this.previewMode.set(mode);
+    }
   }
 
   onLogoSelect(event: { files?: File[]; currentFiles?: File[] }) {
@@ -201,11 +235,11 @@ export class BrandingComponent implements OnInit {
 
     this.brandingService.updateBranding(formData).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: ApiMessages.BrandingSaved.summary, detail: ApiMessages.BrandingSaved.detail });
+        this.toastService.success(ApiMessages.BrandingSaved.detail);
         this.isSaving.set(false);
       },
       error: () => {
-        this.messageService.add({ severity: 'error', summary: ApiMessages.BrandingSaveFailed.summary, detail: ApiMessages.BrandingSaveFailed.detail });
+        this.toastService.error(ApiMessages.BrandingSaveFailed.detail);
         this.isSaving.set(false);
       }
     });

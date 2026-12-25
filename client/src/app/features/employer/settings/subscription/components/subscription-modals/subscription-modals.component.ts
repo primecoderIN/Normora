@@ -1,16 +1,39 @@
 import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastDialogComponent,
+  FastIconComponent,
+  FastProgressBarComponent,
+  FastTextAreaFieldComponent,
+  FastTextFieldComponent,
+} from '@primecoderin/fast-ui-angular';
+import { Database, FileText } from 'lucide';
 import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.service';
 
 @Component({
   selector: 'app-subscription-modals',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, DatePipe, DecimalPipe],
+  imports: [
+    CommonModule,
+    DatePipe,
+    DecimalPipe,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastDialogComponent,
+    FastIconComponent,
+    FastProgressBarComponent,
+    FastTextAreaFieldComponent,
+    FastTextFieldComponent,
+  ],
   templateUrl: './subscription-modals.component.html'
 })
 export class SubscriptionModalsComponent {
+  protected readonly fileTextIcon = FileText;
+  protected readonly databaseIcon = Database;
+
   showQuotaDetails = input<boolean>(false);
   showDowngradeModal = input<boolean>(false);
   showCancelModal = input<boolean>(false);
@@ -36,6 +59,11 @@ export class SubscriptionModalsComponent {
   supportMessage = signal('');
   cancellationReason = signal('cost');
   cancellationFeedback = signal('');
+
+  calcPercent(current: number, max: number): number {
+    if (!max || max <= 0 || current <= 0) return 0;
+    return Math.min(100, (current / max) * 100);
+  }
 
   formatPercent(current: number, max: number): string {
     if (!max || max <= 0 || current <= 0) return '0%';

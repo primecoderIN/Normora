@@ -1,7 +1,6 @@
 import { Component, OnDestroy, OnInit, computed, inject, signal, effect } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router, ActivatedRoute } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { DocumentService, Document } from '@core/services/document.service';
 import { AuthService } from '@core/services/auth.service';
 import { environment } from '@env/environment';
@@ -17,28 +16,37 @@ import { DocumentRealtimeService, DocumentStatusChanged } from '@core/services/d
 import { DepartmentService, Department } from '@core/services/department.service';
 import { RealtimeStateService } from '@core/services/realtime-state.service';
 import { ApiMessages } from '@core/constants/api-messages';
-import { DsSkeletonComponent, DsToastComponent, DsToastService, DsInputComponent } from '@design-system';
+import {
+  FastButtonComponent,
+  FastSearchInputComponent,
+  FastSegmentedControlComponent,
+  FastSkeletonItemComponent,
+  FastUiToastService,
+  SegmentedItem,
+} from '@primecoderin/fast-ui-angular';
+import { Upload } from 'lucide';
 
 @Component({
   selector: 'app-documents',
   standalone: true,
   imports: [
     CommonModule,
-    FormsModule,
     StatCardComponent,
     DocumentListComponent,
     EmptyStateComponent,
     DocumentUploadModalComponent,
-    DsSkeletonComponent,
-    DsToastComponent,
-    DsInputComponent,
+    FastButtonComponent,
+    FastSearchInputComponent,
+    FastSegmentedControlComponent,
+    FastSkeletonItemComponent,
   ],
   templateUrl: './documents.html',
 })
 export class Documents implements OnInit, OnDestroy {
   private documentService = inject(DocumentService);
   private documentRealtimeService = inject(DocumentRealtimeService);
-  private messageService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
+  protected readonly uploadIcon = Upload;
   private authService = inject(AuthService);
   private router = inject(Router);
   private route = inject(ActivatedRoute);
@@ -97,6 +105,13 @@ export class Documents implements OnInit, OnDestroy {
   processingCount = computed(() => this.countByStatus('Processing'));
   failedCount = computed(() => this.countByStatus('Failed'));
 
+  statusFilterItems = computed<SegmentedItem[]>(() => [
+    { value: 'All', label: `All (${this.documents().length})` },
+    { value: 'Ready', label: `Ready (${this.readyCount()})` },
+    { value: 'Processing', label: `Processing (${this.processingCount()})` },
+    { value: 'Failed', label: `Failed (${this.failedCount()})` },
+  ]);
+
   ngOnInit() {
     this.route.queryParams.subscribe(params => {
       if (params['search']) {
@@ -145,7 +160,7 @@ export class Documents implements OnInit, OnDestroy {
   }
 
   onUploadSuccess(_event: unknown) {
-    this.messageService.add({ severity: 'success', summary: ApiMessages.DocumentUploaded.summary, detail: ApiMessages.DocumentUploaded.detail });
+    this.toastService.success(ApiMessages.DocumentUploaded.detail);
     this.showUploadDialog.set(false);
     this.uploadingDocumentId.set(null);
     this.loadDocuments();
@@ -159,7 +174,7 @@ export class Documents implements OnInit, OnDestroy {
     } else if (errorObj?.error?.message && typeof errorObj.error.message === 'string') {
       errorDetail = errorObj.error.message;
     }
-    this.messageService.add({ severity: 'error', summary: ApiMessages.UploadFailed.summary, detail: errorDetail });
+    this.toastService.error(`${ApiMessages.UploadFailed.summary}: ${errorDetail}`);
   }
 
   private onDocumentStatusChanged(event: DocumentStatusChanged) {
@@ -177,9 +192,9 @@ export class Documents implements OnInit, OnDestroy {
         : document));
 
     if (event.status === 'Ready') {
-      this.messageService.add({ severity: 'success', summary: ApiMessages.DocumentReady.summary, detail: `${event.fileName} is ready for search.` });
+      this.toastService.success(`${ApiMessages.DocumentReady.summary}: ${event.fileName} is ready for search.`);
     } else if (event.status === 'Failed') {
-      this.messageService.add({ severity: 'error', summary: ApiMessages.DocumentProcessingFailed.summary, detail: `${event.fileName} could not be processed.` });
+      this.toastService.error(`${ApiMessages.DocumentProcessingFailed.summary}: ${event.fileName} could not be processed.`);
     }
   }
 
@@ -208,7 +223,7 @@ export class Documents implements OnInit, OnDestroy {
 
     this.documentService.deleteDocument(id).subscribe({
       next: () => {
-        this.messageService.add({ severity: 'success', summary: ApiMessages.DocumentDeleted.summary, detail: ApiMessages.DocumentDeleted.detail });
+        this.toastService.success(ApiMessages.DocumentDeleted.detail);
         this.isDeleting.set(false);
       },
       error: (err) => {
@@ -217,7 +232,7 @@ export class Documents implements OnInit, OnDestroy {
         if (documentToRemove) {
           this.documents.set([...this.documents(), documentToRemove]);
         }
-        this.messageService.add({ severity: 'error', summary: ApiMessages.DocumentDeleteFailed.summary, detail: ApiMessages.DocumentDeleteFailed.detail });
+        this.toastService.error(ApiMessages.DocumentDeleteFailed.detail);
         this.isDeleting.set(false);
       }
     });
@@ -237,6 +252,12 @@ export class Documents implements OnInit, OnDestroy {
 
   selectStatus(status: 'All' | Document['status']) {
     this.selectedStatus.set(status);
+  }
+
+  onStatusFilterChange(value: string) {
+    if (value === 'All' || value === 'Uploaded' || value === 'Processing' || value === 'Ready' || value === 'Failed') {
+      this.selectedStatus.set(value);
+    }
   }
 
   private countByStatus(status: Document['status']) {

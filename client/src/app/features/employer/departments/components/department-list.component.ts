@@ -1,6 +1,13 @@
-import { Component, ViewChild, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { DsMenuComponent, DsMenuItem } from '@design-system';
+import {
+  FastButtonComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastMenuSeparatorComponent,
+  FastTagComponent,
+} from '@primecoderin/fast-ui-angular';
+import { EllipsisVertical } from 'lucide';
 import { Department } from '@core/services/department.service';
 
 /**
@@ -9,12 +16,17 @@ import { Department } from '@core/services/department.service';
 @Component({
   selector: 'app-department-list',
   standalone: true,
-  imports: [CommonModule, DatePipe, DsMenuComponent],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FastButtonComponent,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastMenuSeparatorComponent,
+    FastTagComponent,
+  ],
   template: `
-
-    <ds-menu #menu [popup]="true" [model]="menuItems" styleClass="text-sm min-w-[150px]"></ds-menu>
-
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto custom-scrollbar">
       <table class="w-full text-left text-sm border-collapse">
         <thead>
           <tr class="border-b border-slate-200 dark:border-slate-700">
@@ -42,26 +54,28 @@ import { Department } from '@core/services/department.service';
               <span class="truncate block max-w-55">{{ dept.description || '—' }}</span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600">
-                0 employees
-              </span>
+              <fast-tag tone="info" size="small">0 employees</fast-tag>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-600">
-                0 documents
-              </span>
+              <fast-tag tone="brand" size="small">0 documents</fast-tag>
             </td>
             <td class="px-6 py-4 text-slate-500 dark:text-slate-400 whitespace-nowrap text-sm">
               {{ dept.createdAt | date:'MMM dd, yyyy' }}
             </td>
             <td class="px-6 py-4">
-              <button
-                type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors opacity-0 group-hover:opacity-100 focus:opacity-100"
-                (click)="openMenu($event, dept)"
-              >
-                <i class="pi pi-ellipsis-v text-base"></i>
-              </button>
+              <fast-menu placement="bottom-end" ariaLabel="Department actions">
+                <fast-button
+                  slot="trigger"
+                  variant="icon"
+                  size="small"
+                  [icon]="ellipsisIcon"
+                  aria-label="Department actions"
+                  className="opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                />
+                <fast-menu-item icon="edit" (selected)="edit.emit(dept)">Edit</fast-menu-item>
+                <fast-menu-separator />
+                <fast-menu-item icon="delete" tone="danger" (selected)="delete.emit(dept)">Delete</fast-menu-item>
+              </fast-menu>
             </td>
           </tr>
           } @empty {
@@ -77,13 +91,11 @@ import { Department } from '@core/services/department.service';
   `
 })
 export class DepartmentListComponent {
-  @ViewChild('menu') menu!: DsMenuComponent;
+  protected readonly ellipsisIcon = EllipsisVertical;
 
   departments = input.required<Department[]>();
   edit = output<Department>();
   delete = output<Department>();
-
-  menuItems: DsMenuItem[] = [];
 
   private readonly avatarColors = [
     '#e11d48', '#db2777', '#9333ea', '#7c3aed',
@@ -93,25 +105,5 @@ export class DepartmentListComponent {
   getAvatarColor(name: string): string {
     const idx = name.charCodeAt(0) % this.avatarColors.length;
     return this.avatarColors[idx];
-  }
-
-  openMenu(event: MouseEvent, dept: Department): void {
-    this.menuItems = [
-      {
-        label: 'Edit',
-        icon: 'pi pi-pencil',
-        command: () => this.edit.emit(dept)
-      },
-      {
-        separator: true
-      },
-      {
-        label: 'Delete',
-        icon: 'pi pi-trash',
-        styleClass: 'text-red-600!',
-        command: () => this.delete.emit(dept)
-      }
-    ];
-    this.menu.toggle(event);
   }
 }

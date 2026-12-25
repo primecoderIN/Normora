@@ -4,7 +4,7 @@
     <div>
       <div class="flex items-center gap-3">
         <div class="w-10 h-10 rounded-xl bg-primary-500/10 dark:bg-primary-500/20 text-primary-600 dark:text-primary-400 flex items-center justify-center">
-          <i class="pi pi-shield text-xl"></i>
+          <fast-icon [icon]="shieldIcon" className="w-5 h-5" />
         </div>
         <div>
           <h1 class="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Audit Logs</h1>
@@ -15,88 +15,87 @@
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-700">
+      <fast-tag tone="neutral" size="small">
         {{ totalRecords() }} total entries
-      </span>
-      <button
-        type="button"
-        (click)="loadLogs()"
-        [disabled]="isLoading()"
-        class="inline-flex items-center gap-2 px-3.5 py-2 text-sm font-medium rounded-lg text-slate-700 dark:text-slate-200 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800 transition-colors shadow-xs">
-        <i class="pi pi-refresh" [class.animate-spin]="isLoading()"></i>
-        <span>Refresh</span>
-      </button>
+      </fast-tag>
+      <fast-button
+        variant="outline"
+        size="small"
+        [icon]="refreshIcon"
+        [isLoading]="isLoading()"
+        (clicked)="loadLogs()"
+      >
+        Refresh
+      </fast-button>
     </div>
   </div>
 
   <!-- Filters Bar -->
   <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 p-4 shadow-xs space-y-4">
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-center">
       <!-- Search -->
-      <div>
-        <ds-input
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          (keyup.enter)="onSearch()"
-          prefixIcon="pi pi-search"
-          placeholder="Search actor, target, metadata..."
-        />
-      </div>
+      <fast-search-input
+        [value]="searchQuery()"
+        (valueChange)="searchQuery.set($event)"
+        (submitted)="onSearch()"
+        placeholder="Search actor, target, metadata..."
+        size="small"
+        aria-label="Search audit logs"
+      />
 
       <!-- Action Type Filter -->
-      <div>
-        <ds-select
-          [options]="actionOptions"
-          [ngModel]="selectedAction()"
-          (ngModelChange)="selectedAction.set($event); onFilterChange()"
-          optionLabel="label"
-          optionValue="value"
-          placeholder="Filter by action"
-          styleClass="w-full text-sm rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700" />
-      </div>
+      <fast-select-field
+        [options]="actionOptions"
+        [value]="selectedAction()"
+        (valueChange)="selectedAction.set($event); onFilterChange()"
+        placeholder="Filter by action"
+        label="Action filter"
+        [hideLabel]="true"
+        size="small"
+      />
 
       <!-- Date Range Filter -->
-      <div>
-        <ds-select
-          [options]="dateRangeOptions"
-          [ngModel]="selectedDateRange()"
-          (ngModelChange)="selectedDateRange.set($event); onFilterChange()"
-          optionLabel="label"
-          optionValue="value"
-          styleClass="w-full text-sm rounded-lg bg-slate-50 dark:bg-slate-800/70 border border-slate-200 dark:border-slate-700" />
-      </div>
+      <fast-select-field
+        [options]="dateRangeOptions"
+        [value]="selectedDateRange()"
+        (valueChange)="selectedDateRange.set($event); onFilterChange()"
+        label="Date range filter"
+        [hideLabel]="true"
+        size="small"
+      />
 
       <!-- Actions (Filter / Reset) -->
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          (click)="onSearch()"
-          class="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2 text-sm font-medium rounded-lg text-white bg-primary-600 hover:bg-primary-700 transition-colors shadow-xs">
-          <i class="pi pi-filter"></i>
-          <span>Apply</span>
-        </button>
-        <button
-          type="button"
-          (click)="resetFilters()"
+        <fast-button
+          variant="primary"
+          size="small"
+          icon="filter"
+          className="flex-1"
+          (clicked)="onSearch()"
+        >
+          Apply
+        </fast-button>
+        <fast-button
+          variant="outline"
+          size="small"
+          [iconOnly]="true"
+          icon="close"
           title="Reset filters"
-          class="inline-flex items-center justify-center p-2 text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 rounded-lg transition-colors">
-          <i class="pi pi-times"></i>
-        </button>
+          aria-label="Reset filters"
+          (clicked)="resetFilters()"
+        />
       </div>
     </div>
   </div>
 
   <!-- Error Alert -->
   @if (errorMessage()) {
-    <div class="rounded-xl border border-rose-200 dark:border-rose-900/50 bg-rose-50 dark:bg-rose-950/30 p-4 flex items-center justify-between">
-      <div class="flex items-center gap-3">
-        <i class="pi pi-exclamation-circle text-rose-500 text-lg"></i>
-        <span class="text-sm font-medium text-rose-700 dark:text-rose-300">{{ errorMessage() }}</span>
-      </div>
-      <button type="button" (click)="loadLogs()" class="text-xs font-semibold text-rose-600 dark:text-rose-400 hover:underline">
-        Try Again
-      </button>
-    </div>
+    <fast-alert
+      tone="error"
+      [description]="errorMessage()!"
+      actionLabel="Try Again"
+      (actionClick)="loadLogs()"
+    />
   }
 
   <!-- Logs Table Container -->
@@ -117,37 +116,32 @@
           <!-- Loading Skeletons -->
           @if (isLoading()) {
             @for (i of [1,2,3,4,5,6]; track i) {
-              <tr class="animate-pulse">
-                <td class="py-3.5 px-4"><div class="h-4 w-32 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
-                <td class="py-3.5 px-4"><div class="h-6 w-28 bg-slate-200 dark:bg-slate-800 rounded-full"></div></td>
-                <td class="py-3.5 px-4"><div class="h-4 w-36 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
-                <td class="py-3.5 px-4"><div class="h-4 w-24 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
-                <td class="py-3.5 px-4"><div class="h-4 w-40 bg-slate-200 dark:bg-slate-800 rounded"></div></td>
-                <td class="py-3.5 px-4 text-right"><div class="h-8 w-16 bg-slate-200 dark:bg-slate-800 rounded ml-auto"></div></td>
+              <tr>
+                <td class="py-3.5 px-4"><fast-skeleton-item width="8rem" height="1rem" /></td>
+                <td class="py-3.5 px-4"><fast-skeleton-item shape="pill" width="7rem" height="1.5rem" /></td>
+                <td class="py-3.5 px-4"><fast-skeleton-item width="9rem" height="1rem" /></td>
+                <td class="py-3.5 px-4"><fast-skeleton-item width="6rem" height="1rem" /></td>
+                <td class="py-3.5 px-4"><fast-skeleton-item width="10rem" height="1rem" /></td>
+                <td class="py-3.5 px-4 text-right"><fast-skeleton-item width="4rem" height="2rem" className="ml-auto" /></td>
               </tr>
             }
           } @else if (logs().length === 0) {
             <!-- Empty State -->
             <tr>
-              <td colspan="6" class="py-12 px-4 text-center">
-                <div class="flex flex-col items-center justify-center max-w-sm mx-auto space-y-3">
-                  <div class="w-12 h-12 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-400 flex items-center justify-center">
-                    <i class="pi pi-inbox text-2xl"></i>
-                  </div>
-                  <h3 class="text-base font-semibold text-slate-900 dark:text-white">No audit records found</h3>
-                  <p class="text-xs text-slate-500 dark:text-slate-400">
-                    No actions match your current search or date filters. Try broadening your query criteria.
-                  </p>
+              <td colspan="6" class="p-6">
+                <fast-empty-state
+                  title="No audit records found"
+                  description="No actions match your current search or date filters. Try broadening your query criteria."
+                  [icon]="shieldIcon"
+                  variant="inline"
+                  [compact]="true"
+                >
                   @if (searchQuery() || selectedAction() || selectedDateRange() !== 'all') {
-                    <button
-                      type="button"
-                      (click)="resetFilters()"
-                      class="inline-flex items-center gap-2 px-3 py-1.5 text-xs font-semibold rounded-lg text-primary-600 dark:text-primary-400 bg-primary-50 dark:bg-primary-950/40 hover:bg-primary-100 dark:hover:bg-primary-900/50 transition-colors">
-                      <i class="pi pi-times"></i>
-                      <span>Reset Filters</span>
-                    </button>
+                    <fast-button variant="outline" size="small" icon="close" (clicked)="resetFilters()">
+                      Reset Filters
+                    </fast-button>
                   }
-                </div>
+                </fast-empty-state>
               </td>
             </tr>
           } @else {
@@ -166,12 +160,9 @@
 
                 <!-- Action Badge -->
                 <td class="py-3.5 px-4 whitespace-nowrap">
-                  <span
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold border"
-                    [ngClass]="getActionBadgeClass(log.action)">
-                    <i [ngClass]="getActionIcon(log.action)" class="text-xs"></i>
-                    <span>{{ log.action }}</span>
-                  </span>
+                  <fast-tag [tone]="getActionTone(log.action)" size="small">
+                    {{ log.action }}
+                  </fast-tag>
                 </td>
 
                 <!-- Actor -->
@@ -216,13 +207,14 @@
 
                 <!-- Details Action Button -->
                 <td class="py-3.5 px-4 text-right whitespace-nowrap">
-                  <button
-                    type="button"
-                    (click)="viewDetails(log)"
-                    class="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:text-primary-600 dark:hover:text-primary-400 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg transition-colors">
-                    <i class="pi pi-eye text-xs"></i>
-                    <span>Inspect</span>
-                  </button>
+                  <fast-button
+                    variant="outline"
+                    size="small"
+                    [icon]="eyeIcon"
+                    (clicked)="viewDetails(log)"
+                  >
+                    Inspect
+                  </fast-button>
                 </td>
               </tr>
             }
@@ -233,34 +225,35 @@
 
     <!-- Paginator Footer -->
     @if (!isLoading() && totalRecords() > 0) {
-      <div class="border-t border-slate-200 dark:border-slate-800 p-2 sm:p-3 bg-slate-50/50 dark:bg-slate-900">
-        <ds-pagination
-          [rows]="pageSize()"
-          [totalRecords]="totalRecords()"
-          [rowsPerPageOptions]="[10, 20, 50]"
-          (onPageChange)="onPageChange($event)" />
+      <div class="border-t border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/50 dark:bg-slate-900">
+        <fast-pagination
+          [page]="currentPage()"
+          (pageChange)="onPageChange($event)"
+          [pageSize]="pageSize()"
+          (pageSizeChange)="onPageSizeChange($event)"
+          [totalItems]="totalRecords()"
+          [pageSizeOptions]="[10, 20, 50]"
+        />
       </div>
     }
   </div>
 
   <!-- Detail Inspection Dialog -->
-  <ds-dialog
-    [visible]="isDetailDialogOpen()"
-    (visibleChange)="isDetailDialogOpen.set($event)"
+  <fast-dialog
+    [open]="isDetailDialogOpen()"
+    (openChange)="!$event && closeDetails()"
     title="Audit Event Details"
-    widthClass="w-full max-w-2xl"
+    [icon]="shieldIcon"
+    size="wide"
   >
     @if (selectedLog(); as log) {
-      <div class="space-y-4 pt-2">
+      <div class="space-y-4">
         <!-- Top Banner -->
-        <div class="flex items-center justify-between p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
+        <div class="flex flex-wrap items-center justify-between gap-2 p-3.5 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200 dark:border-slate-700">
           <div class="flex items-center gap-2">
-            <span
-              class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold border"
-              [ngClass]="getActionBadgeClass(log.action)">
-              <i [ngClass]="getActionIcon(log.action)"></i>
-              <span>{{ log.action }}</span>
-            </span>
+            <fast-tag [tone]="getActionTone(log.action)" size="medium">
+              {{ log.action }}
+            </fast-tag>
             <span class="text-xs text-slate-500 dark:text-slate-400">
               Target: {{ log.targetType || 'Workspace' }}
             </span>
@@ -271,7 +264,7 @@
         </div>
 
         <!-- Key Properties Grid -->
-        <div class="grid grid-cols-2 gap-3 text-xs">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div class="p-3 rounded-lg border border-slate-200 dark:border-slate-800 bg-slate-50/50 dark:bg-slate-800/30">
             <div class="text-slate-400 uppercase font-semibold text-[10px]">Actor Name</div>
             <div class="font-medium text-slate-800 dark:text-slate-200 mt-1">{{ log.actorName || 'N/A' }}</div>
@@ -296,19 +289,22 @@
             <span>Event Metadata Payload</span>
             <span class="text-[10px] text-slate-400 font-mono">Immutable JSON</span>
           </div>
-          <pre class="p-4 rounded-xl bg-slate-950 text-emerald-400 text-xs font-mono overflow-x-auto max-h-56 custom-scrollbar border border-slate-800">{{ formatMetadata(log.metadata) }}</pre>
-        </div>
-
-        <!-- Footer Action -->
-        <div class="flex justify-end pt-2">
-          <ds-button
-            variant="outline"
-            (click)="closeDetails()"
-          >
-            Close
-          </ds-button>
+          <fast-code-snippet
+            [code]="formatMetadata(log.metadata)"
+            variant="block"
+            language="json"
+            className="max-h-56 overflow-y-auto"
+          />
         </div>
       </div>
     }
-  </ds-dialog>
+
+    @if (selectedLog()) {
+      <div slot="actions" class="flex justify-end w-full">
+        <fast-button variant="outline" size="medium" (clicked)="closeDetails()">
+          Close
+        </fast-button>
+      </div>
+    }
+  </fast-dialog>
 </div>

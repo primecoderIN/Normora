@@ -1,36 +1,51 @@
-import { Component, OnInit, inject, signal, effect } from '@angular/core';
+import { Component, OnInit, computed, inject, signal, effect } from '@angular/core';
 import { DatePipe, CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators, FormsModule } from '@angular/forms';
+import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { InvitationService } from '@core/services/invitation.service';
 import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
 import { DepartmentService, Department } from '@core/services/department.service';
 import { RealtimeStateService } from '@core/services/realtime-state.service';
 import { ApiMessages } from '@core/constants/api-messages';
+import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 import {
-  DsButtonComponent,
-  DsInputComponent,
-  DsMenuComponent,
-  DsMenuItem,
-  DsPaginationComponent,
-  DsPageState,
-  DsSelectComponent,
-  DsToastService,
-} from '@design-system';
+  FastAlertComponent,
+  FastButtonComponent,
+  FastEmptyStateComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastMenuSeparatorComponent,
+  FastPaginationComponent,
+  FastSearchInputComponent,
+  FastSelectFieldComponent,
+  FastSkeletonItemComponent,
+  FastTagComponent,
+  FastUiToastService,
+  SelectOption,
+} from '@primecoderin/fast-ui-angular';
+import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
+import { EllipsisVertical, Send, UserMinus } from 'lucide';
 
 @Component({
   selector: 'app-employees',
   standalone: true,
   imports: [
-    CommonModule, 
-    ReactiveFormsModule, 
-    FormsModule,
+    CommonModule,
+    ReactiveFormsModule,
     DatePipe,
-    DsButtonComponent,
-    DsInputComponent,
-    DsMenuComponent,
-    DsPaginationComponent,
-    DsSelectComponent,
+    StatCardComponent,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastEmptyStateComponent,
+    FastFormTextFieldComponent,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastMenuSeparatorComponent,
+    FastPaginationComponent,
+    FastSearchInputComponent,
+    FastSelectFieldComponent,
+    FastSkeletonItemComponent,
+    FastTagComponent,
   ],
   templateUrl: './employees.html',
 })
@@ -39,9 +54,15 @@ export class Employees implements OnInit {
   private invitationService = inject(InvitationService);
   private tenantService = inject(TenantService);
   private departmentService = inject(DepartmentService);
-  private messageService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
   private realtimeStateService = inject(RealtimeStateService);
   private router = inject(Router);
+
+  protected readonly ellipsisIcon = EllipsisVertical;
+  protected readonly sendIcon = Send;
+  protected readonly userMinusIcon = UserMinus;
+
+  readonly formatInviteEmailError = (): string => 'Please enter a valid work email address.';
 
   constructor() {
     effect(() => {
@@ -63,6 +84,10 @@ export class Employees implements OnInit {
   // Data
   employees = signal<TenantEmployeeDto[]>([]);
   departments = signal<Department[]>([]);
+  readonly departmentOptions = computed<SelectOption[]>(() => [
+    { value: '', label: 'All departments' },
+    ...this.departments().map(d => ({ value: d.id, label: d.name })),
+  ]);
   
   // Stats
   pendingInvites = signal<number>(0);
@@ -81,10 +106,6 @@ export class Employees implements OnInit {
   searchQuery = signal('');
   selectedDepartmentId = signal<string | null>(null);
 
-  // Actions
-  menuItems: DsMenuItem[] = [];
-  targetEmployee = signal<TenantEmployeeDto | null>(null);
-  
   employeeToRemoveId = signal<string | null>(null);
   isRemoving = signal(false);
 
@@ -96,42 +117,13 @@ export class Employees implements OnInit {
     this.loadDepartments();
     this.loadEmployees();
     this.loadStats();
-    this.initMenu();
   }
 
-  private initMenu() {
-    this.menuItems = [
-      {
-        label: 'Manage Assignments',
-        icon: 'pi pi-sitemap',
-        command: () => {
-          this.router.navigate(['../settings/user-groups']);
-          this.messageService.add({
-            severity: 'info',
-            summary: 'User Assignments',
-            detail: 'Manage department and user group access in the User Groups settings.'
-          });
-        }
-      },
-      {
-        separator: true
-      },
-      {
-        label: 'Remove from workspace',
-        icon: 'pi pi-user-minus',
-        styleClass: 'text-red-600',
-        command: () => {
-          const target = this.targetEmployee();
-          if (target) {
-            this.confirmRemove(target.membershipId);
-          }
-        }
-      }
-    ];
-  }
-
-  setMenuTarget(emp: TenantEmployeeDto) {
-    this.targetEmployee.set(emp);
+  openAssignmentsSettings() {
+    this.router.navigate(['../settings/user-groups']);
+    this.toastService.info(
+      'User Assignments: Manage department and user group access in the User Groups settings.'
+    );
   }
 
   loadDepartments() {
@@ -184,11 +176,14 @@ export class Employees implements OnInit {
     });
   }
 
-  onPageChange(event: DsPageState) {
-    const first = event.first ?? 0;
-    const rows = event.rows ?? 10;
-    this.currentPage.set(Math.floor(first / rows) + 1);
-    this.pageSize.set(rows);
+  onPageChange(page: number) {
+    this.currentPage.set(page);
+    this.loadEmployees();
+  }
+
+  onPageSizeChange(size: number) {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
     this.loadEmployees();
   }
 
@@ -206,10 +201,10 @@ export class Employees implements OnInit {
     }, 350);
   }
 
-  onDepartmentChange(value: string | null) {
+  onDepartmentChange(value: string) {
     // Relational Department Roster Filtering:
     // Filters employees belonging to a specific department either directly or through user groups.
-    this.selectedDepartmentId.set(value);
+    this.selectedDepartmentId.set(value || null);
     this.currentPage.set(1);
     this.loadEmployees();
   }
@@ -245,14 +240,14 @@ export class Employees implements OnInit {
       next: () => {
         this.isRemoving.set(false);
         this.employeeToRemoveId.set(null);
-        this.messageService.add({ severity: 'success', summary: ApiMessages.EmployeeRemoved.summary, detail: ApiMessages.EmployeeRemoved.detail });
+        this.toastService.success(ApiMessages.EmployeeRemoved.detail);
         this.loadEmployees();
         this.loadStats();
       },
       error: (err: { error?: { message?: string } }) => {
         console.error('Failed to remove employee', err);
         this.isRemoving.set(false);
-        this.messageService.add({ severity: 'error', summary: ApiMessages.EmployeeRemoveFailed.summary, detail: err.error?.message || ApiMessages.EmployeeRemoveFailed.detail });
+        this.toastService.error(err.error?.message || ApiMessages.EmployeeRemoveFailed.detail);
       }
     });
   }
@@ -287,11 +282,7 @@ export class Employees implements OnInit {
   exportEmployees() {
     const list = this.employees();
     if (!list || list.length === 0) {
-      this.messageService.add({
-        severity: 'warn',
-        summary: 'Export Notice',
-        detail: 'No employee records currently available to export.'
-      });
+      this.toastService.warning('Export Notice: No employee records currently available to export.');
       return;
     }
 
@@ -315,10 +306,6 @@ export class Employees implements OnInit {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    this.messageService.add({
-      severity: 'success',
-      summary: 'Export Complete',
-      detail: `Successfully downloaded CSV report with ${list.length} employee records.`
-    });
+    this.toastService.success(`Successfully downloaded CSV report with ${list.length} employee records.`);
   }
 }

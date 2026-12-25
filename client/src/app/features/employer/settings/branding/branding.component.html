@@ -7,20 +7,19 @@
 <div class="w-full">
 
   <!-- Breadcrumb + Header -->
-  <div class="flex items-start justify-between gap-4 mb-6">
+  <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
     <div>
-      <div class="text-xs text-slate-400 mb-1 flex items-center gap-1.5">
-        <i class="pi pi-chevron-left text-base"></i>
-        <span>Settings</span>
-        <i class="pi pi-chevron-right text-base"></i>
-        <span class="text-slate-600 dark:text-slate-300 font-medium">Branding &amp; Theme</span>
-      </div>
+      <fast-breadcrumbs [items]="breadcrumbs" className="mb-1.5" />
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white leading-tight">White-Label Branding</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Customize the look and feel of your tenant workspace. Changes are applied instantly for all users in your organization.</p>
     </div>
     <div class="flex items-center gap-2 flex-none pt-1">
-      <ds-button variant="outline" icon="pi pi-refresh" size="sm" (click)="resetToDefault()">Reset to default</ds-button>
-      <ds-button variant="primary" icon="pi pi-check" size="sm" [loading]="isSaving()" (click)="save()">Save changes</ds-button>
+      <fast-button variant="outline" size="small" [icon]="refreshIcon" (clicked)="resetToDefault()">
+        Reset to default
+      </fast-button>
+      <fast-button variant="primary" size="small" icon="check" [isLoading]="isSaving()" (clicked)="save()">
+        Save changes
+      </fast-button>
     </div>
   </div>
 
@@ -33,12 +32,12 @@
       <!-- Brand Colors Card -->
       <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
         <div class="flex items-start gap-3 mb-5">
-          <div class="w-9 h-9 rounded-lg bg-primary-50 flex items-center justify-center flex-none">
-            <i class="pi pi-palette text-primary-600"></i>
+          <div class="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-950/60 flex items-center justify-center flex-none text-primary-600 dark:text-primary-400">
+            <fast-icon [icon]="paletteIcon" className="w-4 h-4" />
           </div>
           <div>
             <div class="font-semibold text-slate-800 dark:text-slate-100">Brand Colors</div>
-            <div class="text-sm text-primary-500">Choose your brand colors. These colors will be used across the application.</div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">Choose your brand colors. These colors will be used across the application.</div>
           </div>
         </div>
 
@@ -49,9 +48,11 @@
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-1">Primary Color</div>
             <div class="text-xs text-slate-400 mb-3">Used for primary buttons, focus rings, and active states.</div>
-            <ds-color-picker
-              [ngModel]="primaryColor()"
-              (ngModelChange)="primaryColor.set($event)"
+            <fast-color-picker
+              [value]="primaryColor()"
+              (valueChange)="primaryColor.set($event)"
+              [swatches]="primarySwatches"
+              aria-label="Primary brand color"
             />
           </div>
 
@@ -59,9 +60,11 @@
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-1">Secondary Color</div>
             <div class="text-xs text-slate-400 mb-3">Used for secondary accents and illustrations.</div>
-            <ds-color-picker
-              [ngModel]="secondaryColor()"
-              (ngModelChange)="secondaryColor.set($event)"
+            <fast-color-picker
+              [value]="secondaryColor()"
+              (valueChange)="secondaryColor.set($event)"
+              [swatches]="secondarySwatches"
+              aria-label="Secondary brand color"
             />
           </div>
 
@@ -114,9 +117,9 @@
             </div>
             <div class="text-xs text-slate-400 mb-3">Recommended size: 200×50px PNG or SVG</div>
             <div class="flex items-center gap-2">
-              <ds-button variant="outline" icon="pi pi-upload" size="sm" styleClass="flex-1" (click)="triggerLogoUpload()">Change</ds-button>
+              <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerLogoUpload()">Change</fast-button>
               @if (logoPreviewUrl()) {
-                <ds-button variant="danger" icon="pi pi-trash" size="sm" (click)="removeLogo()"></ds-button>
+                <fast-button variant="destructive" icon="delete" size="small" [iconOnly]="true" aria-label="Remove light logo" (clicked)="removeLogo()" />
               }
             </div>
           </div>
@@ -136,9 +139,9 @@
             </div>
             <div class="text-xs text-slate-400 mb-3">Used when users switch to dark mode.</div>
             <div class="flex items-center gap-2">
-              <ds-button variant="outline" icon="pi pi-upload" size="sm" styleClass="flex-1" (click)="triggerLogoDarkUpload()">Change</ds-button>
+              <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerLogoDarkUpload()">Change</fast-button>
               @if (logoDarkPreviewUrl()) {
-                <ds-button variant="danger" icon="pi pi-trash" size="sm" (click)="removeLogoDark()"></ds-button>
+                <fast-button variant="destructive" icon="delete" size="small" [iconOnly]="true" aria-label="Remove dark logo" (clicked)="removeLogoDark()" />
               }
             </div>
           </div>
@@ -151,9 +154,9 @@
             </div>
             <div class="text-xs text-slate-400 mb-3">Recommended size: 32×32px ICO or PNG</div>
             <div class="flex items-center gap-2">
-              <ds-button variant="outline" icon="pi pi-upload" size="sm" styleClass="flex-1" (click)="triggerFaviconUpload()">Change</ds-button>
+              <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerFaviconUpload()">Change</fast-button>
               @if (faviconFile()) {
-                <ds-button variant="danger" icon="pi pi-trash" size="sm" (click)="removeFavicon()"></ds-button>
+                <fast-button variant="destructive" icon="delete" size="small" [iconOnly]="true" aria-label="Remove favicon" (clicked)="removeFavicon()" />
               }
             </div>
           </div>
@@ -166,34 +169,23 @@
     <!-- RIGHT COLUMN: Live Preview -->
     <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 flex flex-col">
 
-      <div class="flex items-start justify-between mb-4">
+      <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
         <div class="flex items-start gap-3">
-          <div class="w-9 h-9 rounded-lg bg-emerald-50 flex items-center justify-center flex-none">
-            <i class="pi pi-eye text-emerald-600"></i>
+          <div class="w-9 h-9 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-emerald-600 dark:text-emerald-400 flex items-center justify-center flex-none">
+            <fast-icon [icon]="eyeIcon" className="w-4 h-4" />
           </div>
           <div>
             <div class="font-semibold text-slate-800 dark:text-slate-100">Live Preview</div>
             <div class="text-xs text-slate-400">See how the app will look with your brand settings.</div>
           </div>
         </div>
-        <div class="flex items-center border border-slate-200 dark:border-slate-700 rounded-lg overflow-hidden text-xs font-medium flex-none">
-          <button type="button" class="px-3 py-1.5 flex items-center gap-1.5 transition-colors"
-                  [class.bg-white]="previewMode() === 'light'" [class.dark:bg-slate-900]="previewMode() === 'light'"
-                  [class.text-slate-700]="previewMode() === 'light'" [class.dark:text-slate-200]="previewMode() === 'light'"
-                  [class.bg-slate-50]="previewMode() !== 'light'" [class.dark:bg-slate-950]="previewMode() !== 'light'"
-                  [class.text-slate-400]="previewMode() !== 'light'"
-                  (click)="previewMode.set('light')">
-            <i class="pi pi-sun text-base"></i> Light mode
-          </button>
-          <button type="button" class="px-3 py-1.5 flex items-center gap-1.5 transition-colors"
-                  [class.bg-slate-900]="previewMode() === 'dark'"
-                  [class.text-white]="previewMode() === 'dark'"
-                  [class.bg-slate-50]="previewMode() !== 'dark'" [class.dark:bg-slate-950]="previewMode() !== 'dark'"
-                  [class.text-slate-400]="previewMode() !== 'dark'"
-                  (click)="previewMode.set('dark')">
-            <i class="pi pi-moon text-base"></i> Dark mode
-          </button>
-        </div>
+        <fast-segmented-control
+          [items]="previewModeItems"
+          [value]="previewMode()"
+          (valueChange)="onPreviewModeChange($event)"
+          size="small"
+          aria-label="Preview color mode"
+        />
       </div>
 
       <!-- App Mockup -->
@@ -342,5 +334,3 @@
 
   </div>
 </div>
-
-<ds-toast></ds-toast>

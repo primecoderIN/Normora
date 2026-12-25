@@ -1,16 +1,21 @@
 import { Component, OnInit, inject, signal, computed, effect } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { DepartmentService, Department } from '@core/services/department.service';
 import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
 import { DocumentService } from '@core/services/document.service';
 import { RealtimeStateService } from '@core/services/realtime-state.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
+import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { DepartmentListComponent } from './components/department-list.component';
 import { DepartmentFormComponent } from './components/department-form.component';
-import { DsSkeletonComponent, DsInputComponent } from '@design-system';
+import {
+  FastButtonComponent,
+  FastEmptyStateComponent,
+  FastSearchInputComponent,
+  FastSkeletonItemComponent,
+} from '@primecoderin/fast-ui-angular';
 
 /**
  * Employer department management feature view.
@@ -19,7 +24,18 @@ import { DsSkeletonComponent, DsInputComponent } from '@design-system';
 @Component({
   selector: 'app-departments',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ConfirmDialogComponent, DepartmentListComponent, DepartmentFormComponent, DsSkeletonComponent, DsInputComponent],
+  imports: [
+    CommonModule,
+    PageHeaderComponent,
+    StatCardComponent,
+    ConfirmDialogComponent,
+    DepartmentListComponent,
+    DepartmentFormComponent,
+    FastButtonComponent,
+    FastEmptyStateComponent,
+    FastSearchInputComponent,
+    FastSkeletonItemComponent,
+  ],
   templateUrl: './departments.html',
 })
 export class Departments implements OnInit {

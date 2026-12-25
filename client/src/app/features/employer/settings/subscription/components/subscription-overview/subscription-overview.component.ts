@@ -1,6 +1,11 @@
-import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FastProgressBarComponent,
+  FastSelectFieldComponent,
+  FastTagComponent,
+  SelectOption,
+} from '@primecoderin/fast-ui-angular';
 import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.service';
 import { BillingCycle, CurrencyConfig, PlanTierDefinition, SubscriptionTab } from '../../models/subscription.models';
 import { SUPPORTED_CURRENCIES } from '../../helpers/subscription-currency.helper';
@@ -9,7 +14,14 @@ import { SUPPORTED_CURRENCIES } from '../../helpers/subscription-currency.helper
   selector: 'app-subscription-overview',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule, DatePipe, DecimalPipe],
+  imports: [
+    CommonModule,
+    DatePipe,
+    DecimalPipe,
+    FastProgressBarComponent,
+    FastSelectFieldComponent,
+    FastTagComponent,
+  ],
   templateUrl: './subscription-overview.component.html'
 })
 export class SubscriptionOverviewComponent {
@@ -28,6 +40,13 @@ export class SubscriptionOverviewComponent {
   empPercent = input<number>(0);
   storagePercent = input<number>(0);
   isFreePlan = input<boolean>(true);
+
+  readonly currencyOptions = computed<SelectOption[]>(() =>
+    this.currencies().map(c => ({
+      value: c.code,
+      label: `${c.flag} ${c.label}`,
+    }))
+  );
 
   onBillingCycleChange = output<BillingCycle>();
   onCurrencyChange = output<string>();
@@ -72,6 +91,18 @@ export class SubscriptionOverviewComponent {
     const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  }
+
+  getProgressTone(percent: number): 'brand' | 'warning' | 'error' {
+    if (percent >= 100) return 'error';
+    if (percent >= 80) return 'warning';
+    return 'brand';
+  }
+
+  getBadgeTone(percent: number): 'success' | 'warning' | 'error' {
+    if (percent >= 100) return 'error';
+    if (percent >= 80) return 'warning';
+    return 'success';
   }
 
   getBarColorClass(percent: number): string {

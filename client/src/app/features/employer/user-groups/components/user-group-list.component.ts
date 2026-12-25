@@ -1,6 +1,13 @@
-import { Component, ViewChild, input, output } from '@angular/core';
+import { Component, input, output } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { DsMenuComponent, DsMenuItem } from '@design-system';
+import {
+  FastButtonComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastMenuSeparatorComponent,
+  FastTagComponent,
+} from '@primecoderin/fast-ui-angular';
+import { EllipsisVertical, SlidersHorizontal } from 'lucide';
 import { UserGroup } from '@core/services/user-group.service';
 
 /**
@@ -9,12 +16,17 @@ import { UserGroup } from '@core/services/user-group.service';
 @Component({
   selector: 'app-user-group-list',
   standalone: true,
-  imports: [CommonModule, DatePipe, DsMenuComponent],
+  imports: [
+    CommonModule,
+    DatePipe,
+    FastButtonComponent,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastMenuSeparatorComponent,
+    FastTagComponent,
+  ],
   template: `
-
-    <ds-menu #menu [popup]="true" [model]="menuItems" styleClass="text-sm min-w-[160px]"></ds-menu>
-
-    <div class="overflow-x-auto">
+    <div class="overflow-x-auto custom-scrollbar">
       <table class="w-full text-left text-sm border-collapse">
         <thead>
           <tr class="border-b border-slate-200 dark:border-slate-700">
@@ -44,15 +56,13 @@ import { UserGroup } from '@core/services/user-group.service';
               <span class="truncate block max-w-55">{{ group.description || '—' }}</span>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
-              <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-600">
-                {{ group.memberCount }} members
-              </span>
+              <fast-tag tone="info" size="small">{{ group.memberCount }} members</fast-tag>
             </td>
             <td class="px-6 py-4 whitespace-nowrap">
               @if (group.departmentCount > 0) {
-                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-purple-50 text-purple-600">
+                <fast-tag tone="brand" size="small">
                   {{ group.departmentCount }} dept{{ group.departmentCount !== 1 ? 's' : '' }}
-                </span>
+                </fast-tag>
               } @else {
                 <span class="text-slate-400 text-xs">—</span>
               }
@@ -61,13 +71,20 @@ import { UserGroup } from '@core/services/user-group.service';
               {{ group.createdAt | date:'MMM dd, yyyy' }}
             </td>
             <td class="px-6 py-4">
-              <button
-                type="button"
-                class="w-8 h-8 flex items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors opacity-0 group-hover/row:opacity-100 focus:opacity-100"
-                (click)="openMenu($event, group)"
-              >
-                <i class="pi pi-ellipsis-v text-base"></i>
-              </button>
+              <fast-menu placement="bottom-end" ariaLabel="User group actions">
+                <fast-button
+                  slot="trigger"
+                  variant="icon"
+                  size="small"
+                  [icon]="ellipsisIcon"
+                  aria-label="User group actions"
+                  className="opacity-100 md:opacity-0 md:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity"
+                />
+                <fast-menu-item [icon]="slidersIcon" (selected)="manage.emit(group)">Manage members</fast-menu-item>
+                <fast-menu-item icon="edit" (selected)="edit.emit(group)">Edit</fast-menu-item>
+                <fast-menu-separator />
+                <fast-menu-item icon="delete" tone="danger" (selected)="delete.emit(group)">Delete</fast-menu-item>
+              </fast-menu>
             </td>
           </tr>
           } @empty {
@@ -83,14 +100,13 @@ import { UserGroup } from '@core/services/user-group.service';
   `
 })
 export class UserGroupListComponent {
-  @ViewChild('menu') menu!: DsMenuComponent;
+  protected readonly ellipsisIcon = EllipsisVertical;
+  protected readonly slidersIcon = SlidersHorizontal;
 
   groups = input.required<UserGroup[]>();
   manage = output<UserGroup>();
   edit = output<UserGroup>();
   delete = output<UserGroup>();
-
-  menuItems: DsMenuItem[] = [];
 
   private readonly avatarColors = [
     '#e11d48', '#db2777', '#9333ea', '#7c3aed',
@@ -100,30 +116,5 @@ export class UserGroupListComponent {
   getAvatarColor(name: string): string {
     const idx = name.charCodeAt(0) % this.avatarColors.length;
     return this.avatarColors[idx];
-  }
-
-  openMenu(event: MouseEvent, group: UserGroup): void {
-    this.menuItems = [
-      {
-        label: 'Manage members',
-        icon: 'pi pi-sliders-h',
-        command: () => this.manage.emit(group)
-      },
-      {
-        label: 'Edit',
-        icon: 'pi pi-pencil',
-        command: () => this.edit.emit(group)
-      },
-      {
-        separator: true
-      },
-      {
-        label: 'Delete',
-        icon: 'pi pi-trash',
-        styleClass: 'text-red-600!',
-        command: () => this.delete.emit(group)
-      }
-    ];
-    this.menu.toggle(event);
   }
 }

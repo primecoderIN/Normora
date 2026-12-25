@@ -1,26 +1,22 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { AuditLogService, AuditLogDto } from '@core/services/audit-log.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
-  DsButtonComponent,
-  DsDialogComponent,
-  DsInputComponent,
-  DsPaginationComponent,
-  DsPageState,
-  DsSelectComponent,
-} from '@design-system';
-
-interface ActionOption {
-  label: string;
-  value: string | null;
-}
-
-interface DateFilterOption {
-  label: string;
-  value: string;
-}
+  FastAlertComponent,
+  FastButtonComponent,
+  FastCodeSnippetComponent,
+  FastDialogComponent,
+  FastEmptyStateComponent,
+  FastIconComponent,
+  FastPaginationComponent,
+  FastSearchInputComponent,
+  FastSelectFieldComponent,
+  FastSkeletonItemComponent,
+  FastTagComponent,
+  SelectOption,
+} from '@primecoderin/fast-ui-angular';
+import { Eye, RefreshCw, Shield } from 'lucide';
 
 @Component({
   selector: 'app-audit-logs',
@@ -28,17 +24,26 @@ interface DateFilterOption {
   imports: [
     CommonModule,
     DatePipe,
-    FormsModule,
-    DsButtonComponent,
-    DsDialogComponent,
-    DsInputComponent,
-    DsPaginationComponent,
-    DsSelectComponent,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastCodeSnippetComponent,
+    FastDialogComponent,
+    FastEmptyStateComponent,
+    FastIconComponent,
+    FastPaginationComponent,
+    FastSearchInputComponent,
+    FastSelectFieldComponent,
+    FastSkeletonItemComponent,
+    FastTagComponent,
   ],
   templateUrl: './audit-logs.component.html'
 })
 export class AuditLogsComponent implements OnInit {
   private auditLogService = inject(AuditLogService);
+
+  protected readonly shieldIcon = Shield;
+  protected readonly refreshIcon = RefreshCw;
+  protected readonly eyeIcon = Eye;
 
   // Data & State
   logs = signal<AuditLogDto[]>([]);
@@ -50,7 +55,7 @@ export class AuditLogsComponent implements OnInit {
   pageSize = signal(20);
   totalRecords = signal(0);
   searchQuery = signal('');
-  selectedAction = signal<string | null>(null);
+  selectedAction = signal<string>('');
   selectedDateRange = signal<string>('all');
 
   // Inspection Drawer
@@ -58,8 +63,8 @@ export class AuditLogsComponent implements OnInit {
   isDetailDialogOpen = signal(false);
 
   // Filter Dropdown Options
-  actionOptions: ActionOption[] = [
-    { label: 'All Actions', value: null },
+  actionOptions: SelectOption[] = [
+    { label: 'All Actions', value: '' },
     { label: 'Document Uploaded', value: 'Document.Uploaded' },
     { label: 'Document Version Created', value: 'Document.VersionCreated' },
     { label: 'Document Deleted', value: 'Document.Deleted' },
@@ -76,7 +81,7 @@ export class AuditLogsComponent implements OnInit {
     { label: 'Tenant Suspended', value: 'Tenant.Suspended' }
   ];
 
-  dateRangeOptions: DateFilterOption[] = [
+  dateRangeOptions: SelectOption[] = [
     { label: 'All Time', value: 'all' },
     { label: 'Past 24 Hours', value: '24h' },
     { label: 'Past 7 Days', value: '7d' },
@@ -115,7 +120,7 @@ export class AuditLogsComponent implements OnInit {
     this.auditLogService.getAuditLogs({
       page: this.currentPage(),
       pageSize: this.pageSize(),
-      action: this.selectedAction() ?? undefined,
+      action: this.selectedAction() || undefined,
       search: this.searchQuery().trim() || undefined,
       from
     }).subscribe({
@@ -141,20 +146,36 @@ export class AuditLogsComponent implements OnInit {
     this.loadLogs();
   }
 
-  onPageChange(event: DsPageState): void {
-    const first = event.first ?? 0;
-    const rows = event.rows ?? 20;
-    this.currentPage.set(Math.floor(first / rows) + 1);
-    this.pageSize.set(rows);
+  onPageChange(page: number): void {
+    this.currentPage.set(page);
+    this.loadLogs();
+  }
+
+  onPageSizeChange(size: number): void {
+    this.pageSize.set(size);
+    this.currentPage.set(1);
     this.loadLogs();
   }
 
   resetFilters(): void {
     this.searchQuery.set('');
-    this.selectedAction.set(null);
+    this.selectedAction.set('');
     this.selectedDateRange.set('all');
     this.currentPage.set(1);
     this.loadLogs();
+  }
+
+  getActionTone(action: string): 'error' | 'success' | 'info' | 'warning' {
+    if (action.includes('Deleted') || action.includes('Removed') || action.includes('Suspended')) {
+      return 'error';
+    }
+    if (action.includes('Uploaded') || action.includes('Created') || action.includes('Accepted')) {
+      return 'success';
+    }
+    if (action.includes('Updated') || action.includes('VersionCreated')) {
+      return 'info';
+    }
+    return 'warning';
   }
 
   viewDetails(log: AuditLogDto): void {

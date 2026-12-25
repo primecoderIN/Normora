@@ -1,12 +1,11 @@
 import { Component, input, output, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
 import {
-  DsButtonComponent,
-  DsDialogComponent,
-  DsInputComponent,
-  DsTextareaComponent,
-} from '@design-system';
+  FastFormTextAreaFieldComponent,
+  FastFormTextFieldComponent,
+} from '@primecoderin/fast-ui-angular/forms';
 import { Department } from '@core/services/department.service';
 import { FormErrorComponent } from '@shared/components/form-error/form-error.component';
 
@@ -19,53 +18,53 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
   imports: [
     CommonModule,
     ReactiveFormsModule,
-    DsButtonComponent,
-    DsDialogComponent,
-    DsInputComponent,
-    DsTextareaComponent,
+    FastButtonComponent,
+    FastDialogComponent,
+    FastFormTextFieldComponent,
+    FastFormTextAreaFieldComponent,
     FormErrorComponent,
   ],
   template: `
-    <ds-dialog
-      [visible]="true"
-      (visibleChange)="onCancel()"
+    <fast-dialog
+      [open]="true"
+      (openChange)="!$event && onCancel()"
       [title]="department() ? 'Edit department' : 'New department'"
-      maxWidthClass="max-w-md"
+      description="Organize your workspace knowledge base by department."
+      size="narrow"
     >
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
-        <ds-input
+        <fast-form-text-field
           label="Name"
           [required]="true"
-          formControlName="name"
+          [control]="form.get('name')"
           placeholder="e.g. Engineering"
-          id="dept-name"
-          [errorMessage]="form.get('name')?.invalid && form.get('name')?.touched ? 'Department name is required.' : undefined"
+          [formatError]="formatNameError"
         />
 
-        <ds-textarea
+        <fast-form-text-area-field
           label="Description"
-          formControlName="description"
-          placeholder="Optional description…"
-          id="dept-description"
+          [control]="form.get('description')"
+          placeholder="Optional description..."
           [rows]="3"
         />
-        
-        <app-form-error [error]="error()"></app-form-error>
 
-        <div class="flex items-center justify-end gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
-          <ds-button variant="outline" size="sm" (clicked)="onCancel()">Cancel</ds-button>
-          <ds-button
-            variant="primary"
-            size="sm"
-            type="submit"
-            [disabled]="form.invalid || isSaving()"
-            [loading]="isSaving()"
-          >
-            {{ department() ? 'Save changes' : 'Create department' }}
-          </ds-button>
-        </div>
+        <app-form-error [error]="error()"></app-form-error>
       </form>
-    </ds-dialog>
+
+      <div slot="actions" class="flex items-center justify-end gap-2 w-full">
+        <fast-button variant="outline" size="medium" [disabled]="isSaving()" (clicked)="onCancel()">Cancel</fast-button>
+        <fast-button
+          variant="primary"
+          size="medium"
+          type="submit"
+          [disabled]="form.invalid || isSaving()"
+          [isLoading]="isSaving()"
+          (clicked)="onSubmit()"
+        >
+          {{ department() ? 'Save changes' : 'Create department' }}
+        </fast-button>
+      </div>
+    </fast-dialog>
   `
 })
 export class DepartmentFormComponent implements OnInit {
@@ -74,9 +73,11 @@ export class DepartmentFormComponent implements OnInit {
   department = input<Department | null>(null);
   isSaving = input<boolean>(false);
   error = input<string | null | undefined>('');
-  
+
   save = output<{ name: string; description: string }>();
   cancel = output<void>();
+
+  readonly formatNameError = (): string => 'Department name must be at least 2 characters.';
 
   form: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(2)]],
@@ -91,7 +92,8 @@ export class DepartmentFormComponent implements OnInit {
   }
 
   onSubmit() {
-    if (this.form.invalid) return;
+    this.form.markAllAsTouched();
+    if (this.form.invalid || this.isSaving()) return;
     this.save.emit(this.form.value);
   }
 

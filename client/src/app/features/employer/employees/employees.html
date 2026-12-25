@@ -5,45 +5,37 @@
       <h1 class="text-2xl sm:text-[1.75rem] font-bold text-slate-900 dark:text-white leading-[1.15] m-0">Employees</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 m-0 mt-1.5">Invite employees and manage who can use company knowledge.</p>
     </div>
-    <ds-button
+    <fast-button
       variant="outline"
-      icon="pi pi-download"
-      (click)="exportEmployees()"
-      styleClass="self-start"
+      size="medium"
+      icon="download"
+      (clicked)="exportEmployees()"
+      className="self-start"
     >
       Export
-    </ds-button>
+    </fast-button>
   </header>
 
   <!-- Stat cards -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs flex items-center gap-4">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border border-primary-100 dark:border-primary-800/40 rounded-xl">
-        <i class="pi pi-users text-lg"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Active employees</p>
-        <strong class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{{ totalEmployees() }}</strong>
-      </div>
-    </div>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs flex items-center gap-4">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400 border border-amber-100 dark:border-amber-800/40 rounded-xl">
-        <i class="pi pi-envelope text-lg"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Pending invites</p>
-        <strong class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{{ pendingInvites() }}</strong>
-      </div>
-    </div>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 shadow-xs flex items-center gap-4">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-purple-50 dark:bg-purple-950/60 text-purple-600 dark:text-purple-400 border border-purple-100 dark:border-purple-800/40 rounded-xl">
-        <i class="pi pi-shield text-lg"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Admin seats</p>
-        <strong class="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">{{ adminSeats() }}</strong>
-      </div>
-    </div>
+    <app-stat-card
+      title="Active employees"
+      [value]="totalEmployees()"
+      icon="pi-users"
+      colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
+    />
+    <app-stat-card
+      title="Pending invites"
+      [value]="pendingInvites()"
+      icon="pi-clock"
+      colorClass="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
+    />
+    <app-stat-card
+      title="Admin seats"
+      [value]="adminSeats()"
+      icon="pi-shield"
+      colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
+    />
   </div>
 
   <!-- Invite section -->
@@ -54,48 +46,48 @@
     </div>
     <div class="px-6 py-5">
       @if (successMessage()) {
-        <div class="flex items-center gap-2 p-4 mb-5 bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800 rounded-xl text-emerald-800 dark:text-emerald-300">
-          <div class="flex items-center justify-center flex-none w-8 h-8 bg-emerald-100 dark:bg-emerald-900/40 rounded-lg">
-            <i class="pi pi-check-circle text-emerald-600 dark:text-emerald-400"></i>
-          </div>
-          <div class="min-w-0 flex-1">
-            <p class="text-sm font-bold m-0">Invitation sent!</p>
-            <p class="text-xs text-emerald-700 dark:text-emerald-400 m-0 mt-0.5 truncate">{{ successMessage() }}</p>
-          </div>
-          <button type="button" class="flex-none ml-auto flex items-center justify-center w-6 h-6 rounded-md hover:bg-emerald-100 dark:hover:bg-emerald-900/40 text-emerald-500 border-none cursor-pointer transition-colors" (click)="successMessage.set('')">
-            <i class="pi pi-times text-base"></i>
-          </button>
-        </div>
+        <fast-alert
+          tone="success"
+          title="Invitation sent!"
+          [description]="successMessage()"
+          [dismissible]="true"
+          (dismissed)="successMessage.set('')"
+          className="mb-5"
+        />
       }
       @if (errorMessage()) {
-        <div class="flex items-start gap-2.5 p-3 mb-5 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-800 rounded-xl text-red-700 dark:text-red-400 text-sm" role="alert">
-          <i class="pi pi-exclamation-circle mt-0.5 flex-none"></i>
-          <span>{{ errorMessage() }}</span>
-        </div>
+        <fast-alert
+          tone="error"
+          [description]="errorMessage()"
+          className="mb-5"
+        />
       }
       <form
         [formGroup]="inviteForm"
         (ngSubmit)="onSubmit()"
-        class="flex flex-col sm:flex-row gap-3 w-full"
+        class="flex flex-col sm:flex-row sm:items-start gap-3 w-full"
       >
         <div class="flex-1">
-          <ds-input
+          <fast-form-text-field
             type="email"
-            formControlName="email"
-            prefixIcon="pi pi-envelope"
+            [control]="inviteForm.get('email')"
+            label="Employee email"
+            [hideLabel]="true"
             placeholder="employee@company.com"
+            [formatError]="formatInviteEmailError"
           />
         </div>
-        <ds-button
+        <fast-button
           variant="primary"
+          size="medium"
           type="submit"
           [disabled]="inviteForm.invalid || isInviting()"
-          [loading]="isInviting()"
-          icon="pi pi-send"
-          styleClass="whitespace-nowrap"
+          [isLoading]="isInviting()"
+          [icon]="sendIcon"
+          className="whitespace-nowrap shrink-0"
         >
           {{ isInviting() ? 'Sending...' : 'Send invite' }}
-        </ds-button>
+        </fast-button>
       </form>
     </div>
   </section>
@@ -104,49 +96,48 @@
   <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden">
     <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 px-6 py-4">
       <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">Members</h2>
-      <div class="flex flex-wrap items-center gap-3">
+      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
         <!-- Search -->
-        <div class="w-full sm:w-52">
-          <ds-input
-            type="search"
-            [ngModel]="searchQuery()"
-            (ngModelChange)="onSearchChange($event)"
-            placeholder="Search members"
-            prefixIcon="pi pi-search"
-            [clearable]="true"
-            size="sm"
+        <div class="w-full sm:w-56">
+          <fast-search-input
+            [value]="searchQuery()"
+            (valueChange)="onSearchChange($event)"
+            placeholder="Search members..."
+            size="small"
+            aria-label="Search members"
           />
         </div>
         <!-- Department Filter -->
-        <ds-select 
-          [options]="departments()" 
-          optionLabel="name" 
-          optionValue="id" 
-          [ngModel]="selectedDepartmentId()" 
-          (ngModelChange)="onDepartmentChange($event)"
-          placeholder="All departments" 
-          [showClear]="true"
-          styleClass="h-9! w-full sm:w-48 text-sm!">
-        </ds-select>
+        <div class="w-full sm:w-48">
+          <fast-select-field
+            [options]="departmentOptions()"
+            [value]="selectedDepartmentId() ?? ''"
+            (valueChange)="onDepartmentChange($event)"
+            placeholder="All departments"
+            label="Filter by department"
+            [hideLabel]="true"
+            size="small"
+          />
+        </div>
       </div>
     </div>
-    
+
     @if (isLoadingEmployees()) {
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
         @for (row of skeletonRows; track row) {
-          <div class="flex items-center gap-4 px-6 py-4 animate-pulse">
-            <div class="flex-none w-9 h-9 bg-slate-200 dark:bg-slate-800 rounded-full"></div>
+          <div class="flex items-center gap-4 px-6 py-4">
+            <fast-skeleton-item shape="circle" width="2.25rem" height="2.25rem" />
             <div class="flex-1 space-y-2">
-              <div class="h-3 bg-slate-200 dark:bg-slate-800 rounded-full w-1/4"></div>
-              <div class="h-2.5 bg-slate-100 dark:bg-slate-800 rounded-full w-1/3"></div>
+              <fast-skeleton-item width="25%" height="0.875rem" />
+              <fast-skeleton-item width="35%" height="0.75rem" />
             </div>
-            <div class="h-6 w-16 bg-slate-100 dark:bg-slate-800 rounded-full"></div>
-            <div class="h-6 w-14 bg-slate-100 dark:bg-slate-800 rounded-full"></div>
+            <fast-skeleton-item shape="pill" width="4rem" height="1.5rem" />
+            <fast-skeleton-item shape="pill" width="3.5rem" height="1.5rem" />
           </div>
         }
       </div>
     } @else if (employees().length > 0) {
-      <div class="overflow-x-auto">
+      <div class="overflow-x-auto custom-scrollbar">
         <table class="w-full text-left text-sm border-collapse">
           <thead>
             <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/50">
@@ -172,15 +163,14 @@
                   </div>
                 </td>
                 <td class="px-6 py-3 whitespace-nowrap">
-                  <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium" 
-                    [ngClass]="emp.role === 'Admin' ? 'bg-purple-50 dark:bg-purple-900/30 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800' : 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700'">
+                  <fast-tag [tone]="emp.role === 'Admin' ? 'brand' : 'neutral'" size="small">
                     {{ emp.role }}
-                  </span>
+                  </fast-tag>
                 </td>
                 <td class="px-4 sm:px-6 py-3 text-slate-500 dark:text-slate-400 hidden sm:table-cell">
                   <div class="flex flex-wrap gap-1 max-w-50">
                     @for (dept of emp.departments; track dept.id) {
-                      <span class="inline-flex items-center px-2 py-0.5 rounded text-[0.65rem] font-medium bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300">{{ dept.name }}</span>
+                      <fast-tag tone="neutral" size="small">{{ dept.name }}</fast-tag>
                     }
                     @if (emp.departments.length === 0) {
                       <span class="text-slate-400 text-xs italic">None</span>
@@ -191,9 +181,23 @@
                   {{ emp.joinedAt | date:'mediumDate' }}
                 </td>
                 <td class="px-6 py-3 whitespace-nowrap text-right">
-                  <button type="button" (click)="menu.toggle($event); setMenuTarget(emp)" class="w-8 h-8 rounded-md flex items-center justify-center text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-700 dark:hover:text-slate-200 transition-colors ml-auto">
-                    <i class="pi pi-ellipsis-v text-base"></i>
-                  </button>
+                  <fast-menu placement="bottom-end" ariaLabel="Member actions">
+                    <fast-button
+                      slot="trigger"
+                      variant="icon"
+                      size="small"
+                      [icon]="ellipsisIcon"
+                      aria-label="Member actions"
+                      className="ml-auto"
+                    />
+                    <fast-menu-item icon="groups" (selected)="openAssignmentsSettings()">
+                      Manage Assignments
+                    </fast-menu-item>
+                    <fast-menu-separator />
+                    <fast-menu-item [icon]="userMinusIcon" tone="danger" (selected)="confirmRemove(emp.membershipId)">
+                      Remove from workspace
+                    </fast-menu-item>
+                  </fast-menu>
                 </td>
               </tr>
               
@@ -207,27 +211,22 @@
                         <span class="text-sm font-medium">Remove <b>{{ emp.displayName || emp.email }}</b> from this workspace? They will lose access immediately.</span>
                       </div>
                       <div class="flex items-center gap-2">
-                        <button
-                          type="button"
-                          class="px-3 py-1.5 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-200 dark:hover:bg-slate-800 rounded-md transition-colors disabled:opacity-50"
-                          (click)="cancelRemove()"
+                        <fast-button
+                          variant="outline"
+                          size="small"
+                          (clicked)="cancelRemove()"
                           [disabled]="isRemoving()"
                         >
                           Cancel
-                        </button>
-                        <button
-                          type="button"
-                          class="flex items-center justify-center gap-2 px-3 py-1.5 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 rounded-md shadow-sm transition-colors disabled:opacity-50 min-w-30"
-                          (click)="executeRemove()"
-                          [disabled]="isRemoving()"
+                        </fast-button>
+                        <fast-button
+                          variant="destructive"
+                          size="small"
+                          (clicked)="executeRemove()"
+                          [isLoading]="isRemoving()"
                         >
-                          @if (isRemoving()) {
-                            <i class="pi pi-spinner pi-spin"></i>
-                            <span>Removing...</span>
-                          } @else {
-                            <span>Remove member</span>
-                          }
-                        </button>
+                          {{ isRemoving() ? 'Removing...' : 'Remove member' }}
+                        </fast-button>
                       </div>
                     </div>
                   </td>
@@ -237,31 +236,32 @@
           </tbody>
         </table>
       </div>
-      
+
       <!-- Paginator -->
       @if (totalPages() > 1) {
-        <div class="border-t border-slate-100 dark:border-slate-800">
-          <ds-pagination 
-            [rows]="pageSize()" 
-            [totalRecords]="totalRecords()" 
-            [first]="(currentPage() - 1) * pageSize()"
-            (onPageChange)="onPageChange($event)">
-          </ds-pagination>
+        <div class="border-t border-slate-100 dark:border-slate-800 px-4 py-2">
+          <fast-pagination
+            [page]="currentPage()"
+            (pageChange)="onPageChange($event)"
+            [pageSize]="pageSize()"
+            (pageSizeChange)="onPageSizeChange($event)"
+            [totalItems]="totalRecords()"
+            [pageSizeOptions]="[10, 20, 50]"
+          />
         </div>
       }
     } @else {
-      <div class="flex flex-col items-center justify-center gap-3 py-12 text-center">
-        <div class="flex items-center justify-center w-14 h-14 rounded-2xl bg-primary-50 dark:bg-primary-950/50 text-primary-400">
-          <i class="pi pi-users text-2xl"></i>
-        </div>
-        <p class="text-sm font-medium text-slate-500 dark:text-slate-400 m-0">No members found matching your filters.</p>
-        @if (searchQuery() || selectedDepartmentId()) {
-          <button type="button" class="mt-2 text-primary-600 hover:text-primary-700 text-sm font-semibold transition-colors" (click)="clearFilters()">Clear filters</button>
-        }
+      <div class="p-6">
+        <fast-empty-state
+          title="No members found matching your filters"
+          description="Try clearing your search or department filter to see all workspace members."
+          icon="users"
+        >
+          @if (searchQuery() || selectedDepartmentId()) {
+            <fast-button variant="outline" size="small" (clicked)="clearFilters()">Clear filters</fast-button>
+          }
+        </fast-empty-state>
       </div>
     }
   </section>
-
-  <!-- Action Menu Template -->
-  <ds-menu #menu [model]="menuItems" [popup]="true"></ds-menu>
 </div>

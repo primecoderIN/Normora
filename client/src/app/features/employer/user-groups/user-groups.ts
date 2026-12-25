@@ -1,22 +1,39 @@
 import { Component, OnInit, inject, signal, computed, effect } from '@angular/core';
 import { Observable } from 'rxjs';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
 import { UserGroupService, UserGroup, UserGroupDetail } from '@core/services/user-group.service';
 import { DepartmentService, Department } from '@core/services/department.service';
 import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
 import { RealtimeStateService } from '@core/services/realtime-state.service';
 import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
+import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { UserGroupListComponent } from './components/user-group-list.component';
 import { UserGroupFormComponent } from './components/user-group-form.component';
 import { UserGroupAssignmentsComponent } from './components/user-group-assignments.component';
-import { DsSkeletonComponent, DsInputComponent } from '@design-system';
+import {
+  FastButtonComponent,
+  FastEmptyStateComponent,
+  FastSearchInputComponent,
+  FastSkeletonItemComponent,
+} from '@primecoderin/fast-ui-angular';
 
 @Component({
   selector: 'app-user-groups',
   standalone: true,
-  imports: [CommonModule, FormsModule, PageHeaderComponent, ConfirmDialogComponent, UserGroupListComponent, UserGroupFormComponent, UserGroupAssignmentsComponent, DsSkeletonComponent, DsInputComponent],
+  imports: [
+    CommonModule,
+    PageHeaderComponent,
+    StatCardComponent,
+    ConfirmDialogComponent,
+    UserGroupListComponent,
+    UserGroupFormComponent,
+    UserGroupAssignmentsComponent,
+    FastButtonComponent,
+    FastEmptyStateComponent,
+    FastSearchInputComponent,
+    FastSkeletonItemComponent,
+  ],
   templateUrl: './user-groups.html',
 })
 export class UserGroups implements OnInit {

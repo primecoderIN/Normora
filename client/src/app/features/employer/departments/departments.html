@@ -10,33 +10,24 @@
 
   <!-- Stats -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-center gap-4 shadow-xs">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-pink-50 dark:bg-pink-950/60 border border-pink-100 dark:border-pink-800/40 rounded-xl">
-        <i class="pi pi-building text-lg text-pink-600 dark:text-pink-400"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Total departments</p>
-        <strong class="block text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-none tabular-nums">{{ departments().length }}</strong>
-      </div>
-    </div>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-center gap-4 shadow-xs">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-blue-50 dark:bg-blue-950/60 border border-blue-100 dark:border-blue-800/40 rounded-xl">
-        <i class="pi pi-users text-lg text-blue-600 dark:text-blue-400"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Employees assigned</p>
-        <strong class="block text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-none tabular-nums">{{ assignedEmployeesCount() }}</strong>
-      </div>
-    </div>
-    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl p-5 flex items-center gap-4 shadow-xs">
-      <div class="flex items-center justify-center flex-none w-11 h-11 bg-purple-50 dark:bg-purple-950/60 border border-purple-100 dark:border-purple-800/40 rounded-xl">
-        <i class="pi pi-file text-lg text-purple-600 dark:text-purple-400"></i>
-      </div>
-      <div>
-        <p class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 m-0 mb-1">Documents scoped</p>
-        <strong class="block text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white leading-none tabular-nums">{{ scopedDocumentsCount() }}</strong>
-      </div>
-    </div>
+    <app-stat-card
+      title="Total departments"
+      [value]="departments().length"
+      icon="pi-building"
+      colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
+    />
+    <app-stat-card
+      title="Employees assigned"
+      [value]="assignedEmployeesCount()"
+      icon="pi-users"
+      colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
+    />
+    <app-stat-card
+      title="Documents scoped"
+      [value]="scopedDocumentsCount()"
+      icon="pi-file"
+      colorClass="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
+    />
   </div>
 
   <!-- List Container -->
@@ -47,14 +38,12 @@
         <p class="text-sm text-slate-500 dark:text-slate-400 m-0 mt-0.5">Manage membership and document access.</p>
       </div>
       <div class="w-full sm:w-56 shrink-0">
-        <ds-input
-          type="search"
-          placeholder="Search departments…"
-          [ngModel]="searchTerm()"
-          (ngModelChange)="searchTerm.set($event)"
-          prefixIcon="pi pi-search"
-          [clearable]="true"
-          size="sm"
+        <fast-search-input
+          [value]="searchTerm()"
+          (valueChange)="searchTerm.set($event)"
+          placeholder="Search departments..."
+          size="small"
+          aria-label="Search departments"
         />
       </div>
     </div>
@@ -64,28 +53,27 @@
         @for (_ of [1,2,3,4,5]; track $index) {
           <div class="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
             <div class="flex flex-col gap-2 flex-1">
-              <ds-skeleton width="40%" height="1rem" borderRadius="6px" />
-              <ds-skeleton width="65%" height="0.75rem" borderRadius="6px" />
+              <fast-skeleton-item width="40%" height="1rem" />
+              <fast-skeleton-item width="65%" height="0.75rem" />
             </div>
             <div class="flex items-center gap-2">
-              <ds-skeleton width="4rem" height="2rem" borderRadius="8px" />
-              <ds-skeleton width="2rem" height="2rem" borderRadius="8px" />
+              <fast-skeleton-item width="4rem" height="2rem" />
+              <fast-skeleton-item width="2rem" height="2rem" />
             </div>
           </div>
         }
       </div>
     } @else if (filtered().length === 0) {
-      <div class="flex flex-col items-center justify-center py-14 px-6 text-center">
-        <div class="flex items-center justify-center w-14 h-14 bg-primary-50 dark:bg-primary-900/20 rounded-2xl mb-4">
-          <i class="pi pi-sitemap text-2xl text-primary-600"></i>
-        </div>
-        <p class="text-base font-bold text-slate-900 dark:text-white m-0 mb-1">No departments yet</p>
-        <p class="text-sm text-slate-500 dark:text-slate-400 m-0 mb-6 max-w-xs leading-relaxed">Create your first department to start scoping document access.</p>
-        <button type="button"
-          class="flex items-center justify-center gap-2 h-10 px-5 bg-primary-600 text-white rounded-lg font-semibold text-sm hover:bg-primary-700 active:scale-95 transition-all shadow-sm shadow-primary-500/20"
-          (click)="openCreate()">
-          <i class="pi pi-plus"></i> New department
-        </button>
+      <div class="p-6">
+        <fast-empty-state
+          title="No departments yet"
+          description="Create your first department to start scoping document access."
+          icon="groups"
+        >
+          <fast-button variant="primary" size="medium" icon="add" (clicked)="openCreate()">
+            New department
+          </fast-button>
+        </fast-empty-state>
       </div>
     } @else {
       <app-department-list
