@@ -1,7 +1,15 @@
 import { Component, OnInit, inject, signal, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
-import { DsTooltipDirective } from '@design-system';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastResultComponent,
+  FastSkeletonItemComponent,
+  FastTagComponent,
+  FastTooltipComponent,
+} from '@primecoderin/fast-ui-angular';
+import { ArrowLeft } from 'lucide';
 import { ConversationService, SharedConversationDetailDto } from '@core/services/conversation.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-drawer/chunk-preview-drawer.component';
@@ -17,7 +25,18 @@ import { AppRoutes } from '@core/constants/app-routes';
 @Component({
   selector: 'app-shared-conversation',
   standalone: true,
-  imports: [CommonModule, RouterModule, DsTooltipDirective, DatePipe, ChunkPreviewDrawerComponent],
+  imports: [
+    CommonModule,
+    RouterModule,
+    DatePipe,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastResultComponent,
+    FastSkeletonItemComponent,
+    FastTagComponent,
+    FastTooltipComponent,
+    ChunkPreviewDrawerComponent,
+  ],
   templateUrl: './shared-conversation.html',
 })
 export class SharedConversationComponent implements OnInit {
@@ -26,6 +45,8 @@ export class SharedConversationComponent implements OnInit {
   private conversationService = inject(ConversationService);
   private userService = inject(UserService);
   public sanitizer = inject(MarkdownSanitizerService);
+
+  protected readonly arrowLeftIcon = ArrowLeft;
 
   @ViewChild('chunkDrawer') private chunkDrawer!: ChunkPreviewDrawerComponent;
 

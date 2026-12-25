@@ -3,24 +3,23 @@
   <!-- Top Bar / Header -->
   <header class="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 shadow-xs flex-none">
     <div class="flex items-center gap-4 min-w-0">
-      <button
-        type="button"
-        class="flex items-center justify-center w-9 h-9 bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 rounded-lg text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
-        (click)="goToConversations()"
-        [dsTooltip]="'Back to conversations'"
-        dsTooltipPosition="bottom"
-      >
-        <i class="pi pi-arrow-left text-sm"></i>
-      </button>
+      <fast-tooltip content="Back to conversations" placement="bottom">
+        <fast-button
+          variant="outline"
+          size="small"
+          [iconOnly]="true"
+          [icon]="arrowLeftIcon"
+          aria-label="Back to conversations"
+          (clicked)="goToConversations()"
+        />
+      </fast-tooltip>
 
       <div class="min-w-0">
         <div class="flex items-center gap-2">
           <h1 class="text-lg font-bold text-slate-900 dark:text-white truncate m-0">
             {{ conversation()?.title || 'Shared Conversation' }}
           </h1>
-          <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold bg-amber-50 dark:bg-amber-950/50 text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-            <i class="pi pi-lock text-[0.65rem] mr-1"></i> Read-only
-          </span>
+          <fast-tag tone="warning" size="small">Read-only</fast-tag>
         </div>
         @if (conversation()?.sharedByName) {
           <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">
@@ -31,14 +30,15 @@
     </div>
 
     <div class="flex items-center gap-3">
-      <button
-        type="button"
-        class="hidden sm:inline-flex items-center gap-2 px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer"
-        (click)="goToConversations()"
+      <fast-button
+        variant="primary"
+        size="small"
+        icon="add"
+        className="hidden sm:inline-flex"
+        (clicked)="goToConversations()"
       >
-        <i class="pi pi-plus text-xs"></i>
-        <span>Start your own conversation</span>
-      </button>
+        Start your own conversation
+      </fast-button>
     </div>
   </header>
 
@@ -48,47 +48,45 @@
 
       <!-- Loading Skeleton -->
       @if (isLoading()) {
-        <div class="flex flex-col gap-4 animate-pulse pt-4">
+        <div class="flex flex-col gap-4 pt-4">
           <div class="flex justify-end">
-            <div class="w-2/3 h-16 bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
+            <fast-skeleton-item width="66%" height="4rem" />
           </div>
           <div class="flex justify-start">
-            <div class="w-3/4 h-28 bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
+            <fast-skeleton-item width="75%" height="7rem" />
           </div>
           <div class="flex justify-end">
-            <div class="w-1/2 h-14 bg-slate-200 dark:bg-slate-800 rounded-2xl"></div>
+            <fast-skeleton-item width="50%" height="3.5rem" />
           </div>
         </div>
       }
 
       <!-- Error / Link Invalid State -->
       @else if (errorMessage()) {
-        <div class="flex flex-col items-center justify-center p-12 text-center bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-xs mt-8">
-          <div class="w-16 h-16 rounded-2xl bg-red-50 dark:bg-red-950/50 text-red-500 dark:text-red-400 flex items-center justify-center mb-4">
-            <i class="pi pi-exclamation-circle text-2xl"></i>
-          </div>
-          <h2 class="text-xl font-bold text-slate-900 dark:text-white m-0 mb-2">Conversation Not Found</h2>
-          <p class="text-sm text-slate-500 dark:text-slate-400 max-w-md m-0 mb-6">
-            {{ errorMessage() }}
-          </p>
-          <button
-            type="button"
-            class="inline-flex items-center gap-2 px-5 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-sm font-semibold rounded-xl shadow-xs transition-colors cursor-pointer"
-            (click)="goToConversations()"
+        <fast-result
+          status="not-found"
+          title="Conversation Not Found"
+          [description]="errorMessage()"
+          className="mt-8 bg-white dark:bg-slate-900"
+        >
+          <fast-button
+            variant="primary"
+            size="medium"
+            [icon]="arrowLeftIcon"
+            (clicked)="goToConversations()"
           >
-            <i class="pi pi-arrow-left text-sm"></i>
-            <span>Return to Conversations</span>
-          </button>
-        </div>
+            Return to Conversations
+          </fast-button>
+        </fast-result>
       }
 
       <!-- Messages List -->
       @else if (conversation()) {
         <!-- Notice Banner -->
-        <div class="flex items-center gap-3 p-3.5 bg-blue-50/70 dark:bg-blue-950/30 border border-blue-200 dark:border-blue-900/50 rounded-xl text-blue-900 dark:text-blue-200 text-xs">
-          <i class="pi pi-info-circle text-blue-600 dark:text-blue-400 text-base flex-none"></i>
-          <span>You are viewing a shared, read-only snapshot of this conversation. Replies cannot be added to this link.</span>
-        </div>
+        <fast-alert
+          tone="info"
+          description="You are viewing a shared, read-only snapshot of this conversation. Replies cannot be added to this link."
+        />
 
         @for (msg of conversation()!.messages; track msg.id) {
           <!-- User Message -->

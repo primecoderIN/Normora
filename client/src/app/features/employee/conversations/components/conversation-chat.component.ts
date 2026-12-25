@@ -1,6 +1,11 @@
 import { Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DsTooltipDirective, DsToastService } from '@design-system';
+import {
+  FastSkeletonItemComponent,
+  FastStatusBadgeComponent,
+  FastTooltipComponent,
+  FastUiToastService,
+} from '@primecoderin/fast-ui-angular';
 import { ConversationDetailDto, MessageDto, ConversationService, SuggestedQuestionDto } from '@core/services/conversation.service';
 import { AgentLiveStatus } from '@core/services/copilot.service';
 import { DocumentService } from '@core/services/document.service';
@@ -20,7 +25,9 @@ import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-dr
   standalone: true,
   imports: [
     CommonModule,
-    DsTooltipDirective,
+    FastSkeletonItemComponent,
+    FastStatusBadgeComponent,
+    FastTooltipComponent,
     ChatMessageBubbleComponent,
     ChatInputBarComponent,
     ChunkPreviewDrawerComponent,
@@ -31,7 +38,7 @@ export class ConversationChatComponent implements OnInit {
   private savedAnswerService = inject(SavedAnswerService);
   private conversationService = inject(ConversationService);
   private documentService = inject(DocumentService);
-  private messageService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
 
   @Input({ required: true }) conversation: ConversationDetailDto | null = null;
   @Input({ required: true }) isLoading = false;
@@ -101,26 +108,14 @@ export class ConversationChatComponent implements OnInit {
         const shareUrl = `${window.location.origin}${workspacePath}/employee/conversations/shared/${res.token}`;
 
         navigator.clipboard.writeText(shareUrl).then(() => {
-          this.messageService.add({
-            severity: 'success',
-            summary: ApiMessages.ShareLinkCopied.summary,
-            detail: ApiMessages.ShareLinkCopied.detail
-          });
+          this.toastService.success(ApiMessages.ShareLinkCopied.detail);
         }).catch(() => {
-          this.messageService.add({
-            severity: 'info',
-            summary: ApiMessages.ShareLinkCopied.summary,
-            detail: shareUrl
-          });
+          this.toastService.info(`${ApiMessages.ShareLinkCopied.summary}: ${shareUrl}`);
         });
       },
       error: () => {
         this.isSharing.set(false);
-        this.messageService.add({
-          severity: 'error',
-          summary: ApiMessages.ShareLinkFailed.summary,
-          detail: ApiMessages.ShareLinkFailed.detail
-        });
+        this.toastService.error(ApiMessages.ShareLinkFailed.detail);
       }
     });
   }
@@ -188,11 +183,7 @@ export class ConversationChatComponent implements OnInit {
     this.isUploadingFile.set(true);
     this.uploadPercent.set(0);
 
-    this.messageService.add({
-      severity: 'info',
-      summary: 'Uploading Document',
-      detail: `Uploading ${file.name} to workspace knowledge base...`
-    });
+    this.toastService.info(`Uploading Document: Uploading ${file.name} to workspace knowledge base...`);
 
     this.documentService.uploadDocument(file).subscribe({
       next: (progress) => {
@@ -200,11 +191,9 @@ export class ConversationChatComponent implements OnInit {
         if (progress.document) {
           this.isUploadingFile.set(false);
           this.uploadPercent.set(null);
-          this.messageService.add({
-            severity: 'success',
-            summary: 'Document Uploaded',
-            detail: `${file.name} uploaded and is being processed for AI retrieval.`
-          });
+          this.toastService.success(
+            `${file.name} uploaded and is being processed for AI retrieval.`
+          );
           const currentVal = this.chatInputBar?.question?.trim() || '';
           const prompt = currentVal
             ? `${currentVal} (regarding ${file.name})`
@@ -215,11 +204,9 @@ export class ConversationChatComponent implements OnInit {
       error: () => {
         this.isUploadingFile.set(false);
         this.uploadPercent.set(null);
-        this.messageService.add({
-          severity: 'error',
-          summary: 'Upload Failed',
-          detail: 'Unable to upload file to knowledge base. Please check file format.'
-        });
+        this.toastService.error(
+          'Upload Failed: Unable to upload file to knowledge base. Please check file format.'
+        );
       }
     });
   }

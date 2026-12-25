@@ -1,7 +1,17 @@
-import { Component, inject, signal, OnInit, HostListener, ViewChild } from '@angular/core';
+import { Component, inject, signal, OnInit, ViewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterModule } from '@angular/router';
-import { DsTooltipDirective } from '@design-system';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastEmptyStateComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastResultComponent,
+  FastSkeletonCardComponent,
+  FastTooltipComponent,
+} from '@primecoderin/fast-ui-angular';
+import { Bookmark, FileText } from 'lucide';
 import { SavedAnswerService, SavedAnswerDto, ExportFormat } from '@core/services/saved-answer.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-drawer/chunk-preview-drawer.component';
@@ -10,8 +20,7 @@ import { ApiMessages } from '@core/constants/api-messages';
 interface ExportOption {
   format: ExportFormat;
   label: string;
-  icon: string;
-  description: string;
+  shortcut: string;
 }
 
 /**
@@ -22,12 +31,28 @@ interface ExportOption {
 @Component({
   selector: 'app-saved-answers',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterModule, DsTooltipDirective, ChunkPreviewDrawerComponent],
+  imports: [
+    CommonModule,
+    DatePipe,
+    RouterModule,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastEmptyStateComponent,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastResultComponent,
+    FastSkeletonCardComponent,
+    FastTooltipComponent,
+    ChunkPreviewDrawerComponent,
+  ],
   templateUrl: './saved-answers.html',
 })
 export class SavedAnswers implements OnInit {
   private savedAnswerService = inject(SavedAnswerService);
   public sanitizer = inject(MarkdownSanitizerService);
+
+  protected readonly bookmarkIcon = Bookmark;
+  protected readonly fileTextIcon = FileText;
 
   @ViewChild('chunkDrawer') private chunkDrawer!: ChunkPreviewDrawerComponent;
 
@@ -35,7 +60,6 @@ export class SavedAnswers implements OnInit {
   isLoading = signal(false);
   isLoadingMore = signal(false);
   error = signal('');
-  openExportMenuId = signal<string | null>(null);
   exportingId = signal<string | null>(null);
   exportError = signal<string | null>(null);
   exportErrorMessage = ApiMessages.ExportFailed.detail;
@@ -46,24 +70,13 @@ export class SavedAnswers implements OnInit {
   hasMore = signal(false);
 
   readonly exportOptions: ExportOption[] = [
-    { format: 'Markdown', label: 'Markdown', icon: 'pi pi-file', description: '.md — plain text with formatting' },
-    { format: 'Pdf',      label: 'PDF',      icon: 'pi pi-file-pdf', description: '.pdf — print-ready document' },
-    { format: 'Docx',     label: 'Word',     icon: 'pi pi-file-word', description: '.docx — editable Word document' },
+    { format: 'Markdown', label: 'Markdown', shortcut: '.md' },
+    { format: 'Pdf',      label: 'PDF',      shortcut: '.pdf' },
+    { format: 'Docx',     label: 'Word',     shortcut: '.docx' },
   ];
 
   ngOnInit() {
     this.load();
-  }
-
-  /** Close the export dropdown when clicking outside any card. */
-  @HostListener('document:click', ['$event'])
-  onDocumentClick(event: Event) {
-    if (this.openExportMenuId() !== null) {
-      const target = event.target as HTMLElement;
-      if (!target.closest('[role="menu"]') && !target.closest('[id^="export-btn-"]')) {
-        this.openExportMenuId.set(null);
-      }
-    }
   }
 
   load() {
@@ -110,18 +123,12 @@ export class SavedAnswers implements OnInit {
     });
   }
 
-  toggleExportMenu(event: Event, answerId: string) {
-    event.stopPropagation();
-    this.openExportMenuId.update(current => current === answerId ? null : answerId);
-  }
-
   exportAnswer(answer: SavedAnswerDto, format: ExportFormat) {
     // Multi-Format File Export (Markdown / QuestPDF / OpenXML Word):
     // Prevents concurrent export spam by tracking exportingId.
     // Triggers blob download stream with appropriate MIME type and Content-Disposition file header.
     if (this.exportingId()) return;
 
-    this.openExportMenuId.set(null);
     this.exportingId.set(answer.id);
     this.exportError.set(null);
 

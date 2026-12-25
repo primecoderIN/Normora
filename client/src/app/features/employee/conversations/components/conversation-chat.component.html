@@ -61,20 +61,23 @@
         </div>
       </div>
       <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer transition-colors"
-          (click)="shareConversation()"
-          [disabled]="isSharing()"
-          [dsTooltip]="'Share conversation'"
-          dsTooltipPosition="bottom"
-        >
-          <i class="pi" [class.pi-spin]="isSharing()" [class.pi-spinner]="isSharing()" [class.pi-share-alt]="!isSharing()"></i>
-          <span>{{ isSharing() ? 'Sharing...' : 'Share' }}</span>
-        </button>
-        <div class="hidden sm:flex items-center gap-2 px-3 py-1 bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-full text-green-600 dark:text-green-400 text-[0.68rem] font-bold tracking-widest uppercase whitespace-nowrap">
-          <span class="block w-1.5 h-1.5 bg-green-500 rounded-full shadow-[0_0_0_2px_rgba(34,197,94,0.2)]"></span> Knowledge base online
-        </div>
+        <fast-tooltip content="Share conversation" placement="bottom">
+          <button
+            type="button"
+            class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer transition-colors"
+            (click)="shareConversation()"
+            [disabled]="isSharing()"
+          >
+            <i class="pi" [class.pi-spin]="isSharing()" [class.pi-spinner]="isSharing()" [class.pi-share-alt]="!isSharing()"></i>
+            <span>{{ isSharing() ? 'Sharing...' : 'Share' }}</span>
+          </button>
+        </fast-tooltip>
+        <fast-status-badge
+          tone="success"
+          label="Knowledge base online"
+          [dot]="true"
+          className="hidden sm:inline-flex"
+        />
       </div>
     </header>
 
@@ -85,7 +88,7 @@
         <div class="flex flex-col gap-4">
           @for (n of [1,2,3]; track n) {
             <div class="flex" [class.justify-end]="n % 2 === 0">
-              <div class="w-7/12 h-14 bg-slate-100 dark:bg-slate-800 rounded-2xl animate-pulse"></div>
+              <fast-skeleton-item width="58%" height="3.5rem" />
             </div>
           }
         </div>

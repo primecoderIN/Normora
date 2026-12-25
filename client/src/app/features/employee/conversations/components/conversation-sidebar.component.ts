@@ -1,7 +1,12 @@
 import { Component, EventEmitter, Input, Output, computed, signal } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { DsTooltipDirective, DsInputComponent } from '@design-system';
+import { CommonModule } from '@angular/common';
+import {
+  FastAlertComponent,
+  FastEmptyStateComponent,
+  FastSearchInputComponent,
+  FastSkeletonItemComponent,
+  FastTooltipComponent,
+} from '@primecoderin/fast-ui-angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
 import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
 import { ConversationDto } from '@core/services/conversation.service';
@@ -9,7 +14,16 @@ import { ConversationDto } from '@core/services/conversation.service';
 @Component({
   selector: 'app-conversation-sidebar',
   standalone: true,
-  imports: [CommonModule, FormsModule, DsTooltipDirective, DsInputComponent, ScrollingModule, ConfirmDialogComponent],
+  imports: [
+    CommonModule,
+    FastAlertComponent,
+    FastEmptyStateComponent,
+    FastSearchInputComponent,
+    FastSkeletonItemComponent,
+    FastTooltipComponent,
+    ScrollingModule,
+    ConfirmDialogComponent,
+  ],
   template: `
     <aside class="flex flex-col flex-none w-72 bg-slate-50 dark:bg-slate-950 border-r border-slate-200 dark:border-slate-700 overflow-hidden shadow-[inset_-1px_0_0_rgba(0,0,0,0.02)]">
       <!-- Header -->
@@ -19,26 +33,25 @@ import { ConversationDto } from '@core/services/conversation.service';
             <p class="text-[0.65rem] font-black tracking-[0.15em] text-primary-500 uppercase m-0 mb-1">Knowledge Assistant</p>
             <h1 class="text-xl font-black text-slate-900 dark:text-white m-0 tracking-tight">Conversations</h1>
           </div>
-          <button
-            type="button"
-            class="flex items-center justify-center flex-none w-9 h-9 bg-primary-600 hover:bg-primary-700 rounded-xl text-white shadow-[0_2px_8px_rgba(79,70,229,0.3)] hover:shadow-[0_4px_12px_rgba(79,70,229,0.4)] hover:-translate-y-0.5 transition-all border-none cursor-pointer"
-            [dsTooltip]="'New conversation'"
-            dsTooltipPosition="bottom"
-            (click)="onNewConversation.emit()"
-            aria-label="Start new conversation"
-          >
-            <i class="pi pi-pen-to-square text-base"></i>
-          </button>
+          <fast-tooltip content="New conversation" placement="bottom">
+            <button
+              type="button"
+              class="flex items-center justify-center flex-none w-9 h-9 bg-primary-600 hover:bg-primary-700 rounded-xl text-white shadow-[0_2px_8px_rgba(79,70,229,0.3)] hover:shadow-[0_4px_12px_rgba(79,70,229,0.4)] hover:-translate-y-0.5 transition-all border-none cursor-pointer"
+              (click)="onNewConversation.emit()"
+              aria-label="Start new conversation"
+            >
+              <i class="pi pi-pen-to-square text-base"></i>
+            </button>
+          </fast-tooltip>
         </div>
 
         <!-- Search Bar -->
-        <ds-input
-          [ngModel]="searchQuery()"
-          (ngModelChange)="searchQuery.set($event)"
-          prefixIcon="pi pi-search"
-          [clearable]="true"
-          size="sm"
+        <fast-search-input
+          [value]="searchQuery()"
+          (valueChange)="searchQuery.set($event)"
+          size="small"
           placeholder="Search history..."
+          aria-label="Search conversation history"
         />
       </div>
 
@@ -47,27 +60,25 @@ import { ConversationDto } from '@core/services/conversation.service';
         @if (isLoading && conversations.length === 0) {
           <div class="flex flex-col gap-2 p-2">
             @for (n of [1,2,3,4,5]; track n) {
-              <div class="flex flex-col gap-2 p-3 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl animate-pulse">
-                <div class="h-3 bg-slate-200 rounded-full w-3/4"></div>
-                <div class="h-2 bg-slate-100 dark:bg-slate-800 rounded-full w-1/3"></div>
+              <div class="flex flex-col gap-2 p-3 bg-white dark:bg-slate-900 border border-slate-100 dark:border-slate-800 rounded-xl">
+                <fast-skeleton-item width="75%" height="0.75rem" />
+                <fast-skeleton-item width="33%" height="0.5rem" />
               </div>
             }
           </div>
         } @else if (error && conversations.length === 0) {
-          <div class="flex flex-col items-center justify-center h-full gap-3 p-6 text-center text-red-500">
-            <div class="w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
-              <i class="pi pi-exclamation-triangle text-xl text-red-500"></i>
-            </div>
-            <span class="text-[0.85rem] font-medium">{{ error }}</span>
+          <div class="p-3">
+            <fast-alert tone="error" [description]="error" />
           </div>
         } @else if (filteredConversations().length === 0) {
-          <div class="flex flex-col items-center justify-center h-full gap-3 p-6 text-center text-slate-400">
-            <div class="w-14 h-14 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 flex items-center justify-center shadow-sm">
-              <i class="pi pi-comments text-2xl text-primary-300"></i>
-            </div>
-            <span class="text-[0.85rem] font-medium">
-              {{ searchQuery() ? 'No matching conversations' : 'No history yet' }}
-            </span>
+          <div class="p-3 my-auto">
+            <fast-empty-state
+              [title]="searchQuery() ? 'No matching conversations' : 'No history yet'"
+              [description]="searchQuery() ? 'Try another search keyword.' : 'Start a new conversation to ask questions.'"
+              icon="messages"
+              variant="inline"
+              [compact]="true"
+            />
           </div>
         } @else {
           <cdk-virtual-scroll-viewport itemSize="68" class="w-full h-full custom-scrollbar" (scrolledIndexChange)="onScrolledIndexChange($event)">
@@ -103,8 +114,7 @@ import { ConversationDto } from '@core/services/conversation.service';
                 type="button"
                 class="flex items-center justify-center flex-none w-7 h-7 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 opacity-0 group-hover:opacity-100 hover:bg-red-50 hover:text-red-600 hover:border-red-200 transition-all cursor-pointer shadow-sm z-10"
                 (click)="confirmDelete(conv.id, $event)"
-                [dsTooltip]="'Delete'"
-                dsTooltipPosition="left"
+                title="Delete"
                 aria-label="Delete conversation"
               >
                 <i class="pi text-base" [class.pi-spin]="deletingId === conv.id" [class.pi-spinner]="deletingId === conv.id" [class.pi-trash]="deletingId !== conv.id"></i>
