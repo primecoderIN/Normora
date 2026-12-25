@@ -7,7 +7,12 @@ import {
   HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DsTooltipDirective } from '@design-system';
+import {
+  FastAlertComponent,
+  FastKbdComponent,
+  FastTagComponent,
+  FastTooltipComponent,
+} from '@primecoderin/fast-ui-angular';
 import { CopilotService } from '@core/services/copilot.service';
 import { ChunkPreviewDrawerComponent } from '../chunk-preview-drawer/chunk-preview-drawer.component';
 import { ChatMessageBubbleComponent } from '../chat-message-bubble/chat-message-bubble.component';
@@ -24,7 +29,10 @@ import { CopilotInputComponent } from './components/copilot-input.component';
   standalone: true,
   imports: [
     CommonModule,
-    DsTooltipDirective,
+    FastAlertComponent,
+    FastKbdComponent,
+    FastTagComponent,
+    FastTooltipComponent,
     ChunkPreviewDrawerComponent,
     ChatMessageBubbleComponent,
     CopilotHistoryComponent,
@@ -33,23 +41,23 @@ import { CopilotInputComponent } from './components/copilot-input.component';
   template: `
     <!-- Floating Copilot Launch Trigger Pill -->
     @if (!copilotService.isOpen()) {
-      <button
-        type="button"
-        (click)="copilotService.open()"
-        [dsTooltip]="'Normora Copilot (Ctrl+J)'"
-        dsTooltipPosition="left"
-        aria-label="Open Normora Copilot"
-        class="fixed bottom-6 right-6 z-40 flex items-center gap-2.5 px-4 py-3 bg-linear-to-r from-primary-600 via-indigo-600 to-purple-600 hover:from-primary-500 hover:to-indigo-500 text-white rounded-full shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer border border-white/20 group"
-      >
-        <div class="relative flex items-center justify-center">
-          <i class="pi pi-sparkles text-base animate-pulse"></i>
-          <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white"></span>
-        </div>
-        <span class="text-xs font-bold tracking-wide">Copilot</span>
-        <kbd class="hidden sm:inline-flex items-center px-1.5 py-0.5 text-[10px] font-mono font-medium bg-white/20 rounded text-white/90">
-          Ctrl+J
-        </kbd>
-      </button>
+      <div class="fixed bottom-6 right-6 z-40">
+        <fast-tooltip content="Normora Copilot (Ctrl+J)" placement="start">
+          <button
+            type="button"
+            (click)="copilotService.open()"
+            aria-label="Open Normora Copilot"
+            class="flex items-center gap-2.5 px-4 py-3 bg-linear-to-r from-primary-600 via-indigo-600 to-purple-600 hover:from-primary-500 hover:to-indigo-500 text-white rounded-full shadow-lg shadow-primary-500/30 hover:shadow-primary-500/50 hover:scale-105 active:scale-95 transition-all duration-200 cursor-pointer border border-white/20 group"
+          >
+            <div class="relative flex items-center justify-center">
+              <i class="pi pi-sparkles text-base animate-pulse"></i>
+              <span class="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-emerald-400 ring-2 ring-white"></span>
+            </div>
+            <span class="text-xs font-bold tracking-wide">Copilot</span>
+            <fast-kbd [keys]="['Ctrl', 'J']" className="hidden sm:inline-flex bg-white/20! text-white! border-white/25!" />
+          </button>
+        </fast-tooltip>
+      </div>
     }
 
     <!-- Mobile Drawer Backdrop -->
@@ -93,15 +101,18 @@ import { CopilotInputComponent } from './components/copilot-input.component';
           <div class="flex items-center gap-2.5 min-w-0">
             <!-- History Toggle Button (Docked Mode) -->
             @if (!copilotService.isExpanded()) {
-              <button
-                type="button"
-                (click)="copilotService.toggleHistoryPane()"
-                [dsTooltip]="copilotService.showHistoryPane() ? 'Hide past threads' : 'Show past threads'"
-                dsTooltipPosition="bottom"
-                class="flex items-center justify-center w-8 h-8 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+              <fast-tooltip
+                [content]="copilotService.showHistoryPane() ? 'Hide past threads' : 'Show past threads'"
+                placement="bottom"
               >
-                <i class="pi pi-history text-xs"></i>
-              </button>
+                <button
+                  type="button"
+                  (click)="copilotService.toggleHistoryPane()"
+                  class="flex items-center justify-center w-8 h-8 text-slate-500 hover:text-slate-800 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer shrink-0"
+                >
+                  <i class="pi pi-history text-xs"></i>
+                </button>
+              </fast-tooltip>
             }
 
             <div class="flex items-center justify-center w-8 h-8 rounded-xl bg-linear-to-br from-primary-600 to-indigo-600 text-white shrink-0 shadow-xs">
@@ -111,9 +122,7 @@ import { CopilotInputComponent } from './components/copilot-input.component';
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <span class="text-xs font-bold text-slate-900 dark:text-white truncate">Normora Copilot</span>
-                <span class="inline-flex items-center px-1.5 py-0.2 rounded text-[10px] font-bold bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 border border-primary-200/60 dark:border-primary-800/60 shrink-0">
-                  AI
-                </span>
+                <fast-tag tone="brand" size="small">AI</fast-tag>
               </div>
               <!-- Context Perception Pill -->
               <div class="text-[11px] text-slate-500 dark:text-slate-400 flex items-center gap-1 truncate mt-0.5">
@@ -125,36 +134,39 @@ import { CopilotInputComponent } from './components/copilot-input.component';
 
           <!-- Header Action Buttons -->
           <div class="flex items-center gap-1 shrink-0">
-            <button
-              type="button"
-              (click)="resetThread()"
-              [dsTooltip]="'New conversation'"
-              dsTooltipPosition="bottom"
-              aria-label="Reset Copilot conversation"
-              class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+            <fast-tooltip content="New conversation" placement="bottom">
+              <button
+                type="button"
+                (click)="resetThread()"
+                aria-label="Reset Copilot conversation"
+                class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="pi pi-plus text-xs"></i>
+              </button>
+            </fast-tooltip>
+            <fast-tooltip
+              [content]="copilotService.isExpanded() ? 'Dock to sidebar' : 'Expand to full screen'"
+              placement="bottom"
             >
-              <i class="pi pi-plus text-xs"></i>
-            </button>
-            <button
-              type="button"
-              (click)="copilotService.toggleExpanded()"
-              [dsTooltip]="copilotService.isExpanded() ? 'Dock to sidebar' : 'Expand to full screen'"
-              dsTooltipPosition="bottom"
-              [attr.aria-label]="copilotService.isExpanded() ? 'Dock Copilot to sidebar' : 'Expand Copilot to full screen'"
-              class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              <i class="pi text-xs" [class.pi-window-minimize]="copilotService.isExpanded()" [class.pi-window-maximize]="!copilotService.isExpanded()"></i>
-            </button>
-            <button
-              type="button"
-              (click)="copilotService.close()"
-              [dsTooltip]="'Close (Esc)'"
-              dsTooltipPosition="bottom"
-              aria-label="Close Copilot"
-              class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
-            >
-              <i class="pi pi-times text-xs"></i>
-            </button>
+              <button
+                type="button"
+                (click)="copilotService.toggleExpanded()"
+                [attr.aria-label]="copilotService.isExpanded() ? 'Dock Copilot to sidebar' : 'Expand Copilot to full screen'"
+                class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="pi text-xs" [class.pi-window-minimize]="copilotService.isExpanded()" [class.pi-window-maximize]="!copilotService.isExpanded()"></i>
+              </button>
+            </fast-tooltip>
+            <fast-tooltip content="Close (Esc)" placement="bottom">
+              <button
+                type="button"
+                (click)="copilotService.close()"
+                aria-label="Close Copilot"
+                class="flex items-center justify-center w-8 h-8 text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-200/50 dark:hover:bg-slate-800 rounded-lg transition-colors cursor-pointer"
+              >
+                <i class="pi pi-times text-xs"></i>
+              </button>
+            </fast-tooltip>
           </div>
         </div>
 
@@ -164,6 +176,7 @@ import { CopilotInputComponent } from './components/copilot-input.component';
             <button
               type="button"
               (click)="copilotService.setPersona(persona.id)"
+              [title]="persona.description"
               class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold border transition-all cursor-pointer shrink-0"
               [class.bg-white]="copilotService.activePersonaId() === persona.id"
               [class.dark:bg-slate-800]="copilotService.activePersonaId() === persona.id"
@@ -177,8 +190,6 @@ import { CopilotInputComponent } from './components/copilot-input.component';
               [class.dark:text-slate-400]="copilotService.activePersonaId() !== persona.id"
               [class.hover:bg-slate-200/50]="copilotService.activePersonaId() !== persona.id"
               [class.dark:hover:bg-slate-800/50]="copilotService.activePersonaId() !== persona.id"
-              [dsTooltip]="persona.description"
-              dsTooltipPosition="bottom"
             >
               <i [class]="persona.icon + ' text-[10px] ' + persona.colorClass"></i>
               <span>{{ persona.name }}</span>
@@ -241,10 +252,7 @@ import { CopilotInputComponent } from './components/copilot-input.component';
 
           <!-- Error Notification -->
           @if (copilotService.error()) {
-            <div class="p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 rounded-xl text-xs text-red-700 dark:text-red-400 flex items-start gap-2 shadow-2xs">
-              <i class="pi pi-exclamation-circle text-sm shrink-0 mt-0.5"></i>
-              <span class="flex-1">{{ copilotService.error() }}</span>
-            </div>
+            <fast-alert tone="error" [description]="copilotService.error()!" />
           }
         </div>
 

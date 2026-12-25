@@ -1,4 +1,6 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
+import { FastButtonComponent, FastIconName, FastIconNode } from '@primecoderin/fast-ui-angular';
+import { Download, Plus, RefreshCw, Send, Upload, UserPlus } from 'lucide';
 
 /**
  * Standardized page header component displaying eyebrow title, main heading, subtitle, and primary call-to-action.
@@ -6,8 +8,8 @@ import { Component, input, output } from '@angular/core';
 @Component({
   selector: 'app-page-header',
   standalone: true,
+  imports: [FastButtonComponent],
   template: `
-
     <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-8">
       <div>
         @if (eyebrow()) {
@@ -19,16 +21,15 @@ import { Component, input, output } from '@angular/core';
         }
       </div>
       @if (actionLabel()) {
-        <button
-          type="button"
-          class="flex-none flex items-center justify-center gap-2 h-10 px-5 bg-primary-600 text-white border border-primary-600 rounded-lg font-semibold text-sm hover:bg-primary-700 active:scale-95 transition-all whitespace-nowrap shadow-sm shadow-primary-500/20"
-          (click)="action.emit()"
+        <fast-button
+          variant="primary"
+          size="medium"
+          [icon]="resolvedActionIcon()"
+          className="flex-none whitespace-nowrap shadow-sm"
+          (clicked)="action.emit()"
         >
-          @if (actionIcon()) {
-            <i [class]="'pi ' + actionIcon()"></i>
-          }
           {{ actionLabel() }}
-        </button>
+        </fast-button>
       }
     </header>
   `,
@@ -40,4 +41,16 @@ export class PageHeaderComponent {
   actionLabel = input<string>('');
   actionIcon = input<string>('');
   action = output<void>();
+
+  readonly resolvedActionIcon = computed<FastIconName | FastIconNode | null>(() => {
+    const icon = this.actionIcon();
+    if (!icon) return null;
+    if (icon.includes('user-plus')) return UserPlus;
+    if (icon.includes('plus')) return Plus;
+    if (icon.includes('upload')) return Upload;
+    if (icon.includes('download')) return Download;
+    if (icon.includes('refresh')) return RefreshCw;
+    if (icon.includes('send')) return Send;
+    return null;
+  });
 }

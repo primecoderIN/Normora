@@ -1,8 +1,14 @@
-import { Component, inject } from '@angular/core';
+import { Component, inject, signal, computed } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
-import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
-import { DsSelectComponent, DsToastService } from '@design-system';
+import {
+  FastIconComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastMenuSeparatorComponent,
+  FastUiToastService,
+} from '@primecoderin/fast-ui-angular';
+import { Building2, ChevronDown, Plus, User } from 'lucide';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '@core/services/user.service';
 import { InvitationService } from '@core/services/invitation.service';
@@ -11,23 +17,37 @@ import { ThemeService } from '@core/services/theme.service';
 import { TenantBrandingService } from '@core/services/tenant-branding.service';
 import { CopilotService } from '@core/services/copilot.service';
 import { CopilotSidebarComponent } from '@shared/components/copilot-sidebar/copilot-sidebar.component';
-import { signal, computed } from '@angular/core';
 import { ApiMessages } from '@core/constants/api-messages';
 @Component({
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, DsSelectComponent, FormsModule, CommonModule, CopilotSidebarComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    CommonModule,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastMenuSeparatorComponent,
+    FastIconComponent,
+    CopilotSidebarComponent,
+  ],
   selector: 'app-employee-layout',
 
   templateUrl: './employee-layout.html',
 })
 export class EmployeeLayout {
   private authService = inject(AuthService);
+  private router = inject(Router);
   public userService = inject(UserService);
   public tenantService = inject(TenantService);
   public themeService = inject(ThemeService);
   public brandingService = inject(TenantBrandingService);
   public copilotService = inject(CopilotService);
   private invitationService = inject(InvitationService);
-  private toastService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
+  protected readonly buildingIcon = Building2;
+  protected readonly userIcon = User;
+  protected readonly plusIcon = Plus;
+  protected readonly chevronDownIcon = ChevronDown;
   isAccepting = signal(false);
   isSidebarExpanded = signal(true);
   isMobileDrawerOpen = signal(false);
@@ -38,6 +58,11 @@ export class EmployeeLayout {
 
   closeMobileDrawer() {
     this.isMobileDrawerOpen.set(false);
+  }
+
+  goToOnboarding() {
+    this.closeMobileDrawer();
+    void this.router.navigateByUrl('/onboarding');
   }
 
   // Retrieve the currently active workspace, falling back to their first available workspace if none is explicitly selected
@@ -87,7 +112,7 @@ export class EmployeeLayout {
     this.invitationService.acceptInvitation(token).subscribe({
       next: () => window.location.reload(),
       error: (err: { error?: { message?: string } }) => {
-        this.toastService.add({ severity: 'error', summary: ApiMessages.InvitationAcceptFailed.summary, detail: err.error?.message || ApiMessages.InvitationAcceptFailed.detail });
+        this.toastService.error(`${ApiMessages.InvitationAcceptFailed.summary}: ${err.error?.message || ApiMessages.InvitationAcceptFailed.detail}`);
         this.isAccepting.set(false);
       }
     });
@@ -99,7 +124,7 @@ export class EmployeeLayout {
     this.invitationService.rejectInvitation(token).subscribe({
       next: () => window.location.reload(),
       error: (err: { error?: { message?: string } }) => {
-        this.toastService.add({ severity: 'error', summary: ApiMessages.InvitationRejectFailed.summary, detail: err.error?.message || ApiMessages.InvitationRejectFailed.detail });
+        this.toastService.error(`${ApiMessages.InvitationRejectFailed.summary}: ${err.error?.message || ApiMessages.InvitationRejectFailed.detail}`);
         this.isAccepting.set(false);
       }
     });

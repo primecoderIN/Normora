@@ -1,6 +1,6 @@
 import { Component } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { DsButtonComponent } from '@design-system';
+import { FastButtonComponent } from '@primecoderin/fast-ui-angular';
 import { AppRoutes } from '@core/constants/app-routes';
 
 /**
@@ -9,7 +9,7 @@ import { AppRoutes } from '@core/constants/app-routes';
 @Component({
   selector: 'app-not-found',
   standalone: true,
-  imports: [RouterLink, DsButtonComponent],
+  imports: [RouterLink, FastButtonComponent],
   template: `
 
     <div class="min-h-screen bg-white dark:bg-slate-900 flex flex-col items-center justify-center p-4 relative overflow-hidden transition-colors duration-200">
@@ -34,15 +34,15 @@ import { AppRoutes } from '@core/constants/app-routes';
         </p>
         
         <!-- Action Button -->
-        <a [routerLink]="AppRoutes.Login" class="inline-block">
-          <ds-button
+        <a [routerLink]="AppRoutes.Login" class="inline-block no-underline">
+          <fast-button
             variant="primary"
-            size="lg"
-            icon="pi pi-home"
-            styleClass="shadow-lg hover:shadow-xl transition-shadow"
+            size="large"
+            icon="home"
+            className="shadow-lg hover:shadow-xl transition-shadow"
           >
             Return to Safety
-          </ds-button>
+          </fast-button>
         </a>
       </div>
       

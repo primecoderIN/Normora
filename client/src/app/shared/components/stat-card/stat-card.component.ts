@@ -1,43 +1,24 @@
 import { Component, computed, input } from '@angular/core';
+import { FastIconName, FastIconNode, FastStatComponent, StatTrend } from '@primecoderin/fast-ui-angular';
+import { Clock, Database, FileText, Sparkles } from 'lucide';
 
 /**
- * Metric KPI stat card displaying icons, values, and trend indicators with dark mode support.
+ * Metric KPI stat card backed by Fast UI's `<fast-stat>` with automatic Lucide icon and tone mapping.
  */
 @Component({
   selector: 'app-stat-card',
   standalone: true,
+  imports: [FastStatComponent],
   template: `
-
-    <div class="group bg-white dark:bg-slate-900 rounded-xl p-5 border border-slate-200 dark:border-slate-800 shadow-xs hover:shadow-md hover:border-slate-300 dark:hover:border-slate-700 transition-all duration-200 flex items-start gap-4 min-h-28">
-      <div
-        class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105 border border-slate-100 dark:border-slate-800"
-        [class]="colorClass()"
-      >
-        <i class="pi text-xl" [class]="icon()"></i>
-      </div>
-      <div class="min-w-0 flex-1">
-        <div class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 dark:text-slate-500 mb-1">{{ title() }}</div>
-        <div class="text-2xl font-bold text-slate-900 dark:text-white leading-tight tabular-nums">{{ value() ?? '—' }}</div>
-
-        @if (trendText()) {
-          <div class="mt-2.5 flex items-center">
-            <span
-              class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[0.68rem] font-semibold tracking-tight"
-              [class]="trendPillClass()"
-            >
-              @if (trend() === 'up') {
-                <i class="pi pi-arrow-up text-[0.65rem]"></i>
-              } @else if (trend() === 'down') {
-                <i class="pi pi-arrow-down text-[0.65rem]"></i>
-              } @else {
-                <span>—</span>
-              }
-              {{ trendText() }}
-            </span>
-          </div>
-        }
-      </div>
-    </div>
+    <fast-stat
+      [label]="title()"
+      [value]="displayValue()"
+      [delta]="trendText() || undefined"
+      [trend]="mappedTrend()"
+      [tone]="mappedTone()"
+      [icon]="mappedIcon()"
+      className="h-full min-h-28 shadow-xs hover:shadow-md transition-shadow"
+    />
   `
 })
 export class StatCardComponent {
@@ -49,15 +30,37 @@ export class StatCardComponent {
   trend = input<'up' | 'down' | 'neutral'>('neutral');
   trendText = input<string>('');
 
-  trendPillClass = computed(() => {
-    switch (this.trend()) {
-      case 'up':
-        return 'bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60';
-      case 'down':
-        return 'bg-rose-50 dark:bg-rose-950/50 text-rose-700 dark:text-rose-300 border border-rose-200 dark:border-rose-800/60';
-      default:
-        return 'bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 border border-slate-200 dark:border-slate-700';
-    }
+  readonly displayValue = computed(() => {
+    const val = this.value();
+    return val === null || val === undefined || val === '' ? '—' : String(val);
+  });
+
+  readonly mappedTrend = computed<StatTrend>(() => {
+    const t = this.trend();
+    return t === 'neutral' ? 'flat' : t;
+  });
+
+  readonly mappedTone = computed<'brand' | 'success' | 'error' | 'info' | 'warning' | 'neutral'>(() => {
+    const cls = this.colorClass();
+    if (cls.includes('emerald') || cls.includes('green')) return 'success';
+    if (cls.includes('rose') || cls.includes('red')) return 'error';
+    if (cls.includes('blue') || cls.includes('sky')) return 'info';
+    if (cls.includes('amber') || cls.includes('yellow')) return 'warning';
+    if (cls.includes('slate') || cls.includes('gray')) return 'neutral';
+    return 'brand';
+  });
+
+  readonly mappedIcon = computed<FastIconName | FastIconNode>(() => {
+    const ic = this.icon();
+    if (ic.includes('file')) return FileText;
+    if (ic.includes('check')) return 'check';
+    if (ic.includes('spinner') || ic.includes('clock')) return Clock;
+    if (ic.includes('exclamation')) return 'error';
+    if (ic.includes('users') || ic.includes('user')) return 'users';
+    if (ic.includes('comment') || ic.includes('message')) return 'messages';
+    if (ic.includes('sparkles') || ic.includes('bolt')) return Sparkles;
+    if (ic.includes('database') || ic.includes('server')) return Database;
+    return 'analytics';
   });
 }
 

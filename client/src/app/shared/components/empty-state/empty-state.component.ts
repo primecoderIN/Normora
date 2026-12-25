@@ -1,5 +1,7 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FastButtonComponent, FastEmptyStateComponent, FastIconName, FastIconNode } from '@primecoderin/fast-ui-angular';
+import { Bookmark, Clock, FileText } from 'lucide';
 
 /**
  * Reusable empty state view displayed when a list, table, or search result has no items.
@@ -7,49 +9,67 @@ import { CommonModule } from '@angular/common';
 @Component({
   selector: 'app-empty-state',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, FastEmptyStateComponent, FastButtonComponent],
   template: `
-
-    <div class="flex flex-col items-center justify-center p-10 text-center bg-white dark:bg-slate-900 rounded-xl border border-dashed border-slate-200 dark:border-slate-700 min-h-72 gap-1">
-      <div 
-        class="w-14 h-14 rounded-2xl flex items-center justify-center mb-3 shadow-sm"
-        [class]="iconBgClass()"
-      >
-        <i class="pi text-2xl" [class]="iconClasses"></i>
-      </div>
-      
-      <h3 class="text-base font-bold text-slate-900 dark:text-white m-0 mb-1">{{ title() }}</h3>
-      <p class="text-sm text-slate-500 dark:text-slate-400 max-w-xs leading-relaxed m-0 mb-5">{{ description() }}</p>
-      
+    <fast-empty-state
+      [title]="title()"
+      [description]="description()"
+      [icon]="resolvedIcon()"
+      [tone]="resolvedTone()"
+      className="min-h-72 bg-white dark:bg-slate-900"
+    >
       @if (actionLabel()) {
-        <button 
-          type="button"
-          (click)="action.emit()"
-          class="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-primary-600 text-white font-semibold text-sm hover:bg-primary-700 active:scale-95 transition-all shadow-sm shadow-primary-500/20"
+        <fast-button
+          variant="primary"
+          size="medium"
+          [icon]="resolvedActionIcon()"
+          (clicked)="action.emit()"
         >
-          @if (actionIcon()) {
-            <i class="pi" [class]="actionIcon()"></i>
-          }
           {{ actionLabel() }}
-        </button>
+        </fast-button>
       }
-    </div>
+    </fast-empty-state>
   `
 })
 export class EmptyStateComponent {
   icon = input.required<string>();
   title = input.required<string>();
   description = input.required<string>();
-  
+
   iconBgClass = input<string>('bg-slate-100 dark:bg-slate-800');
   iconColorClass = input<string>('');
-  
+
   actionLabel = input<string>();
   actionIcon = input<string>();
-  
+
   action = output<void>();
 
-  get iconClasses() {
-    return `${this.icon()} ${this.iconColorClass() || 'text-slate-400 dark:text-slate-500'}`;
-  }
+  readonly resolvedIcon = computed<FastIconName | FastIconNode>(() => {
+    const ic = this.icon();
+    if (ic.includes('file')) return FileText;
+    if (ic.includes('users') || ic.includes('user')) return 'users';
+    if (ic.includes('bookmark')) return Bookmark;
+    if (ic.includes('history') || ic.includes('clock')) return Clock;
+    if (ic.includes('comment') || ic.includes('message')) return 'messages';
+    if (ic.includes('building') || ic.includes('sitemap')) return 'groups';
+    if (ic.includes('exclamation') || ic.includes('warning')) return 'warning';
+    return 'search';
+  });
+
+  readonly resolvedTone = computed<'neutral' | 'info' | 'success' | 'warning' | 'error'>(() => {
+    const cls = `${this.iconBgClass()} ${this.iconColorClass()}`;
+    if (cls.includes('emerald') || cls.includes('green')) return 'success';
+    if (cls.includes('red') || cls.includes('rose')) return 'error';
+    if (cls.includes('amber') || cls.includes('yellow')) return 'warning';
+    if (cls.includes('blue') || cls.includes('primary') || cls.includes('indigo')) return 'info';
+    return 'neutral';
+  });
+
+  readonly resolvedActionIcon = computed<FastIconName | FastIconNode | null>(() => {
+    const ic = this.actionIcon() ?? '';
+    if (!ic) return null;
+    if (ic.includes('plus')) return 'add';
+    if (ic.includes('search')) return 'search';
+    return null;
+  });
 }

@@ -1,6 +1,6 @@
 import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { DsTooltipDirective } from '@design-system';
+import { FastAlertComponent, FastTooltipComponent } from '@primecoderin/fast-ui-angular';
 import { MessageDto, ActionCardDto, ConversationService } from '@core/services/conversation.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { WorkspaceRouteService } from '@core/services/workspace-route.service';
@@ -19,7 +19,8 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
   standalone: true,
   imports: [
     CommonModule,
-    DsTooltipDirective,
+    FastAlertComponent,
+    FastTooltipComponent,
     DatePipe,
     ExpenseSimulatorCardComponent,
     HrEscalationCardComponent,
@@ -187,72 +188,72 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
           @if (message.role === 'Assistant' && message.content) {
             <div class="absolute top-2 right-2 flex items-center gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-all">
               <!-- Bookmark button -->
-              <button
-                type="button"
-                class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-amber-500 transition-all cursor-pointer"
-                (click)="onToggleSave.emit(message.id)"
-                [dsTooltip]="isSaved ? 'Unsave' : 'Save answer'"
-                dsTooltipPosition="top"
-                [attr.aria-label]="isSaved ? 'Unsave answer' : 'Save answer'"
-              >
-                <i
-                  class="text-base pi"
-                  [class.pi-bookmark-fill]="isSaved"
-                  [class.text-amber-500]="isSaved"
-                  [class.pi-bookmark]="!isSaved"
-                ></i>
-              </button>
+              <fast-tooltip [content]="isSaved ? 'Unsave' : 'Save answer'" placement="top">
+                <button
+                  type="button"
+                  class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-amber-500 transition-all cursor-pointer"
+                  (click)="onToggleSave.emit(message.id)"
+                  [attr.aria-label]="isSaved ? 'Unsave answer' : 'Save answer'"
+                >
+                  <i
+                    class="text-base pi"
+                    [class.pi-bookmark-fill]="isSaved"
+                    [class.text-amber-500]="isSaved"
+                    [class.pi-bookmark]="!isSaved"
+                  ></i>
+                </button>
+              </fast-tooltip>
 
               <!-- Helpful Feedback button -->
-              <button
-                type="button"
-                class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-green-500 transition-all cursor-pointer"
-                (click)="onToggleFeedback.emit({ message, rating: 1 })"
-                [dsTooltip]="'Helpful'"
-                dsTooltipPosition="top"
-                aria-label="Mark helpful"
-              >
-                <i
-                  class="text-base pi"
-                  [class.pi-thumbs-up-fill]="message.feedback === 1"
-                  [class.text-green-500]="message.feedback === 1"
-                  [class.pi-thumbs-up]="message.feedback !== 1"
-                ></i>
-              </button>
+              <fast-tooltip content="Helpful" placement="top">
+                <button
+                  type="button"
+                  class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-green-500 transition-all cursor-pointer"
+                  (click)="onToggleFeedback.emit({ message, rating: 1 })"
+                  aria-label="Mark helpful"
+                >
+                  <i
+                    class="text-base pi"
+                    [class.pi-thumbs-up-fill]="message.feedback === 1"
+                    [class.text-green-500]="message.feedback === 1"
+                    [class.pi-thumbs-up]="message.feedback !== 1"
+                  ></i>
+                </button>
+              </fast-tooltip>
 
               <!-- Not Helpful Feedback button -->
-              <button
-                type="button"
-                class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-red-500 transition-all cursor-pointer"
-                (click)="onToggleFeedback.emit({ message, rating: 2 })"
-                [dsTooltip]="'Not helpful'"
-                dsTooltipPosition="top"
-                aria-label="Mark not helpful"
-              >
-                <i
-                  class="text-base pi"
-                  [class.pi-thumbs-down-fill]="message.feedback === 2"
-                  [class.text-red-500]="message.feedback === 2"
-                  [class.pi-thumbs-down]="message.feedback !== 2"
-                ></i>
-              </button>
+              <fast-tooltip content="Not helpful" placement="top">
+                <button
+                  type="button"
+                  class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-red-500 transition-all cursor-pointer"
+                  (click)="onToggleFeedback.emit({ message, rating: 2 })"
+                  aria-label="Mark not helpful"
+                >
+                  <i
+                    class="text-base pi"
+                    [class.pi-thumbs-down-fill]="message.feedback === 2"
+                    [class.text-red-500]="message.feedback === 2"
+                    [class.pi-thumbs-down]="message.feedback !== 2"
+                  ></i>
+                </button>
+              </fast-tooltip>
 
               <!-- Copy button -->
-              <button
-                type="button"
-                class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all cursor-pointer"
-                (click)="copyToClipboard()"
-                [dsTooltip]="copied() ? 'Copied!' : 'Copy'"
-                dsTooltipPosition="top"
-                aria-label="Copy message"
-              >
-                <i
-                  class="pi text-base"
-                  [class.pi-check]="copied()"
-                  [class.text-green-600]="copied()"
-                  [class.pi-copy]="!copied()"
-                ></i>
-              </button>
+              <fast-tooltip [content]="copied() ? 'Copied!' : 'Copy'" placement="top">
+                <button
+                  type="button"
+                  class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all cursor-pointer"
+                  (click)="copyToClipboard()"
+                  aria-label="Copy message"
+                >
+                  <i
+                    class="pi text-base"
+                    [class.pi-check]="copied()"
+                    [class.text-green-600]="copied()"
+                    [class.pi-copy]="!copied()"
+                  ></i>
+                </button>
+              </fast-tooltip>
             </div>
           }
         </div>
@@ -263,47 +264,47 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
             <div class="flex flex-wrap items-center gap-1.5 px-1">
               <span class="text-[0.68rem] font-bold text-slate-400 tracking-widest uppercase mr-1">Sources</span>
               @for (cite of message.citations; track cite.documentId + cite.fileName) {
-                <div
-                  class="inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-[0.72rem] font-medium max-w-40 cursor-pointer hover:border-primary-300 hover:shadow-sm transition-all"
-                  [class.bg-slate-50]="!cite.isOutdated"
-                  [class.dark:bg-slate-950]="!cite.isOutdated"
-                  [class.border-slate-200]="!cite.isOutdated"
-                  [class.dark:border-slate-700]="!cite.isOutdated"
-                  [class.text-slate-600]="!cite.isOutdated"
-                  [class.dark:text-slate-300]="!cite.isOutdated"
-                  [class.bg-amber-50]="cite.isOutdated"
-                  [class.dark:bg-amber-950/50]="cite.isOutdated"
-                  [class.border-amber-200]="cite.isOutdated"
-                  [class.dark:border-amber-900]="cite.isOutdated"
-                  [class.text-amber-700]="cite.isOutdated"
-                  [class.dark:text-amber-500]="cite.isOutdated"
-                  [dsTooltip]="cite.fileName"
-                  dsTooltipPosition="top"
-                  (click)="onPreviewCitation.emit(cite.documentChunkId)"
-                >
-                  <i
-                    class="pi pi-file-pdf text-base flex-none"
-                    [class.text-slate-400]="!cite.isOutdated"
-                    [class.text-amber-500]="cite.isOutdated"
-                  ></i>
-                  <span class="truncate">{{ cite.fileName }}</span>
-                  <span
-                    class="font-bold flex-none"
-                    [class.text-primary-600]="!cite.isOutdated"
-                    [class.text-amber-600]="cite.isOutdated"
+                <fast-tooltip [content]="cite.fileName" placement="top">
+                  <div
+                    class="inline-flex items-center gap-1.5 px-2.5 py-1 border rounded-full text-[0.72rem] font-medium max-w-40 cursor-pointer hover:border-primary-300 hover:shadow-sm transition-all"
+                    [class.bg-slate-50]="!cite.isOutdated"
+                    [class.dark:bg-slate-950]="!cite.isOutdated"
+                    [class.border-slate-200]="!cite.isOutdated"
+                    [class.dark:border-slate-700]="!cite.isOutdated"
+                    [class.text-slate-600]="!cite.isOutdated"
+                    [class.dark:text-slate-300]="!cite.isOutdated"
+                    [class.bg-amber-50]="cite.isOutdated"
+                    [class.dark:bg-amber-950/50]="cite.isOutdated"
+                    [class.border-amber-200]="cite.isOutdated"
+                    [class.dark:border-amber-900]="cite.isOutdated"
+                    [class.text-amber-700]="cite.isOutdated"
+                    [class.dark:text-amber-500]="cite.isOutdated"
+                    (click)="onPreviewCitation.emit(cite.documentChunkId)"
                   >
-                    {{ formatScore(cite.score) }}
-                  </span>
-                </div>
+                    <i
+                      class="pi pi-file-pdf text-base flex-none"
+                      [class.text-slate-400]="!cite.isOutdated"
+                      [class.text-amber-500]="cite.isOutdated"
+                    ></i>
+                    <span class="truncate">{{ cite.fileName }}</span>
+                    <span
+                      class="font-bold flex-none"
+                      [class.text-primary-600]="!cite.isOutdated"
+                      [class.text-amber-600]="cite.isOutdated"
+                    >
+                      {{ formatScore(cite.score) }}
+                    </span>
+                  </div>
+                </fast-tooltip>
               }
             </div>
 
             <!-- Outdated Version Warning -->
             @if (hasOutdatedCitations()) {
-              <div class="flex items-center gap-2 px-3 py-2 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-900 rounded-lg text-[0.75rem] text-amber-700 dark:text-amber-500">
-                <i class="pi pi-exclamation-triangle flex-none"></i>
-                <span>One or more source documents have been updated. This answer may be outdated.</span>
-              </div>
+              <fast-alert
+                tone="warning"
+                description="One or more source documents have been updated. This answer may be outdated."
+              />
             }
           </div>
         }

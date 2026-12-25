@@ -1,53 +1,46 @@
-import { Component, input, output } from '@angular/core';
+import { Component, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { DsDialogComponent } from '@design-system';
+import { FastAlertComponent, FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
-  imports: [CommonModule, DsDialogComponent],
+  imports: [CommonModule, FastDialogComponent, FastButtonComponent, FastAlertComponent],
   template: `
-    <ds-dialog
-      [visible]="visible()"
-      (visibleChange)="onCancel()"
+    <fast-dialog
+      [open]="visible()"
+      (openChange)="onOpenChange($event)"
       [title]="title()"
-      maxWidthClass="max-w-sm"
+      modalType="alert"
+      size="narrow"
     >
-      <div class="flex flex-col gap-4">
-        <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed m-0">
-          <ng-content></ng-content>
-        </p>
+      <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed m-0">
+        <ng-content />
+      </p>
 
-        @if (error()) {
-          <div class="flex items-start gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-800 rounded-lg text-sm text-red-700 dark:text-red-400">
-            <i class="pi pi-exclamation-circle mt-0.5 flex-none"></i>
-            <span>{{ error() }}</span>
-          </div>
-        }
+      @if (error()) {
+        <fast-alert tone="error" [description]="error()!" className="mt-3" />
+      }
 
-        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-100 dark:border-slate-800">
-          <button
-            type="button"
-            class="flex items-center justify-center h-9 px-4 bg-white dark:bg-slate-800 border border-slate-300 dark:border-slate-600 text-slate-700 dark:text-slate-200 font-semibold text-sm rounded-lg hover:bg-slate-50 dark:hover:bg-slate-700 active:scale-95 transition-all cursor-pointer"
-            (click)="onCancel()"
-          >
-            {{ cancelLabel() }}
-          </button>
-          <button
-            type="button"
-            class="flex items-center justify-center gap-2 h-9 px-4 font-semibold text-sm rounded-lg active:scale-95 transition-all disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer"
-            [class]="confirmButtonClass()"
-            [disabled]="isLoading()"
-            (click)="confirm.emit()"
-          >
-            @if (isLoading()) {
-              <i class="pi pi-spin pi-spinner text-sm"></i>
-            }
-            {{ confirmLabel() }}
-          </button>
-        </div>
+      <div slot="actions" class="flex items-center justify-end gap-2 w-full">
+        <fast-button
+          variant="outline"
+          size="medium"
+          [disabled]="isLoading()"
+          (clicked)="onCancel()"
+        >
+          {{ cancelLabel() }}
+        </fast-button>
+        <fast-button
+          [variant]="confirmVariant()"
+          size="medium"
+          [isLoading]="isLoading()"
+          (clicked)="confirm.emit()"
+        >
+          {{ confirmLabel() }}
+        </fast-button>
       </div>
-    </ds-dialog>
+    </fast-dialog>
   `
 })
 export class ConfirmDialogComponent {
@@ -57,12 +50,25 @@ export class ConfirmDialogComponent {
   cancelLabel = input<string>('Cancel');
   isLoading = input<boolean>(false);
   error = input<string | null | undefined>('');
-  
+
   // By default styling for delete/danger, but can be overridden
   confirmButtonClass = input<string>('bg-red-600 border border-red-600 text-white hover:bg-red-700');
 
+  readonly confirmVariant = computed<'primary' | 'destructive'>(() => {
+    const cls = this.confirmButtonClass();
+    return cls.includes('primary') || cls.includes('indigo') || cls.includes('emerald')
+      ? 'primary'
+      : 'destructive';
+  });
+
   confirm = output<void>();
   cancel = output<void>();
+
+  onOpenChange(open: boolean) {
+    if (!open && this.visible()) {
+      this.cancel.emit();
+    }
+  }
 
   onCancel() {
     this.cancel.emit();

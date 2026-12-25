@@ -1,8 +1,14 @@
 import { Component, inject, signal, computed } from '@angular/core';
 import { RouterOutlet, RouterLink, RouterLinkActive, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
-import { DsSelectComponent, DsToastService } from '@design-system';
+import {
+  FastIconComponent,
+  FastMenuComponent,
+  FastMenuItemComponent,
+  FastMenuSeparatorComponent,
+  FastUiToastService,
+} from '@primecoderin/fast-ui-angular';
+import { Building2, ChevronDown, Plus, User } from 'lucide';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '../../core/services/user.service';
 import { TenantService } from '../../core/services/tenant.service';
@@ -16,18 +22,33 @@ import { ApiMessages } from '@core/constants/api-messages';
 @Component({
   selector: 'app-employer-layout',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, CommonModule, DsSelectComponent, FormsModule, CopilotSidebarComponent],
+  imports: [
+    RouterOutlet,
+    RouterLink,
+    RouterLinkActive,
+    CommonModule,
+    FastMenuComponent,
+    FastMenuItemComponent,
+    FastMenuSeparatorComponent,
+    FastIconComponent,
+    CopilotSidebarComponent,
+  ],
   templateUrl: './employer-layout.html',
 })
 export class EmployerLayout {
   private authService = inject(AuthService);
+  private router = inject(Router);
   public userService = inject(UserService);
   public tenantService = inject(TenantService);
   private invitationService = inject(InvitationService);
   public themeService = inject(ThemeService);
   public brandingService = inject(TenantBrandingService);
   public copilotService = inject(CopilotService);
-  private toastService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
+  protected readonly buildingIcon = Building2;
+  protected readonly userIcon = User;
+  protected readonly plusIcon = Plus;
+  protected readonly chevronDownIcon = ChevronDown;
   isAccepting = signal(false);
   isSidebarExpanded = signal(true);
   isMobileDrawerOpen = signal(false);
@@ -38,6 +59,11 @@ export class EmployerLayout {
 
   closeMobileDrawer() {
     this.isMobileDrawerOpen.set(false);
+  }
+
+  goToOnboarding() {
+    this.closeMobileDrawer();
+    void this.router.navigateByUrl('/onboarding');
   }
 
   logout() {
@@ -87,7 +113,7 @@ export class EmployerLayout {
     this.invitationService.acceptInvitation(token).subscribe({
       next: () => window.location.reload(),
       error: (err: { error?: { message?: string } }) => {
-        this.toastService.add({ severity: 'error', summary: ApiMessages.InvitationAcceptFailed.summary, detail: err.error?.message || ApiMessages.InvitationAcceptFailed.detail });
+        this.toastService.error(`${ApiMessages.InvitationAcceptFailed.summary}: ${err.error?.message || ApiMessages.InvitationAcceptFailed.detail}`);
         this.isAccepting.set(false);
       }
     });
@@ -99,7 +125,7 @@ export class EmployerLayout {
     this.invitationService.rejectInvitation(token).subscribe({
       next: () => window.location.reload(),
       error: (err: { error?: { message?: string } }) => {
-        this.toastService.add({ severity: 'error', summary: ApiMessages.InvitationRejectFailed.summary, detail: err.error?.message || ApiMessages.InvitationRejectFailed.detail });
+        this.toastService.error(`${ApiMessages.InvitationRejectFailed.summary}: ${err.error?.message || ApiMessages.InvitationRejectFailed.detail}`);
         this.isAccepting.set(false);
       }
     });
