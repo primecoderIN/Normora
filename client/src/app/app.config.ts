@@ -1,5 +1,6 @@
 import { ApplicationConfig, ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
+import { provideFastUi } from '@primecoderin/fast-ui-angular';
 import {
   PreloadAllModules,
   provideRouter,
@@ -20,6 +21,15 @@ import { GlobalErrorHandler } from '@core/services/global-error-handler.service'
 export const appConfig: ApplicationConfig = {
   providers: [
     provideAnimationsAsync(),
+    provideFastUi({
+      themeMode: 'light',
+      direction: 'ltr',
+      density: 'comfortable',
+      branding: {
+        primary: '#4f46e5',
+        onPrimary: '#ffffff',
+      },
+    }),
     // Catches unhandled errors globally in the browser
     provideBrowserGlobalErrorListeners(),
     { provide: ErrorHandler, useClass: GlobalErrorHandler },

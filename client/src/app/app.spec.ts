@@ -1,10 +1,21 @@
 import { TestBed } from '@angular/core/testing';
+import { NEVER } from 'rxjs';
 import { App } from './app';
+import { AuthService } from './core/services/auth.service';
 
 describe('App', () => {
   beforeEach(async () => {
     await TestBed.configureTestingModule({
       imports: [App],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            checkAuth: () => NEVER,
+            logout: () => {},
+          },
+        },
+      ],
     }).compileComponents();
   });
 

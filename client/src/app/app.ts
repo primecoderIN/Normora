@@ -1,10 +1,11 @@
-import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, PLATFORM_ID, inject, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { RouterOutlet, Router } from '@angular/router';
 import { AuthService } from './core/services/auth.service';
 import { UserService } from './core/services/user.service';
 import { TenantBrandingService } from './core/services/tenant-branding.service';
 import { ThemeService } from './core/services/theme.service';
-import { DsToastComponent, DsToastService } from '@design-system';
+import { FastDesignSystemProviderComponent, FastUiToastService } from '@primecoderin/fast-ui-angular';
 import { NotificationRealtimeService } from './core/services/notification-realtime.service';
 import { TenantRoles } from './core/constants/tenant-roles';
 import { AppRoutes } from '@core/constants/app-routes';
@@ -15,7 +16,7 @@ import { ApiMessages } from '@core/constants/api-messages';
 @Component({
   // The 'imports' array allows us to use other standalone components/directives in this component.
   // We need RouterOutlet so Angular knows where to render the page content based on the URL.
-  imports: [RouterOutlet, DsToastComponent],
+  imports: [RouterOutlet, FastDesignSystemProviderComponent],
   selector: 'app-root',
 
   templateUrl: './app.html',
@@ -25,12 +26,13 @@ export class App implements OnInit, OnDestroy {
   protected readonly title = signal('client');
   
   // 'inject' is the modern way to request a service from Angular's Dependency Injection system.
+  private platformId = inject(PLATFORM_ID);
   private authService = inject(AuthService);
   private router = inject(Router);
   private userService = inject(UserService);
-  private brandingService = inject(TenantBrandingService);
-  private themeService = inject(ThemeService);
-  private messageService = inject(DsToastService);
+  protected brandingService = inject(TenantBrandingService);
+  protected themeService = inject(ThemeService);
+  private toastService = inject(FastUiToastService);
   private notificationService = inject(NotificationRealtimeService);
 
   protected readonly authInitializing = signal(true);
@@ -38,6 +40,10 @@ export class App implements OnInit, OnDestroy {
 
   // ngOnInit is a lifecycle hook. It runs exactly once when this component is first created.
   ngOnInit() {
+    if (!isPlatformBrowser(this.platformId)) {
+      return;
+    }
+
     // Step 1: Subdomain routing has been removed in favor of path-based workspace routing.
     // Branding is now applied after authentication in the workspace routing logic.
 
@@ -138,16 +144,16 @@ export class App implements OnInit, OnDestroy {
 
     // Step 3: Listen for real-time notifications
     this.notificationService.invitationReceived$.subscribe(event => {
-      this.messageService.add({
-        severity: 'info',
-        summary: ApiMessages.InvitationReceived.summary,
-        detail: ApiMessages.InvitationReceived.detail(event.tenantName),
-        life: 10000 // 10 seconds
-      });
+      this.toastService.info(
+        `${ApiMessages.InvitationReceived.summary}: ${ApiMessages.InvitationReceived.detail(event.tenantName)}`,
+        { timeoutMs: 10000 }
+      );
     });
   }
 
   ngOnDestroy() {
-    this.notificationService.disconnect();
+    if (isPlatformBrowser(this.platformId)) {
+      this.notificationService.disconnect();
+    }
   }
 }

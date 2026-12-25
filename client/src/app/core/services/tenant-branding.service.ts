@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@env/environment';
 import { catchError, of, tap } from 'rxjs';
+import { TenantBranding } from '@primecoderin/fast-ui-angular';
 import { ApiResponse } from '../models/api-response.model';
 
 export interface TenantBrandingDto {
@@ -30,6 +31,14 @@ export class TenantBrandingService {
    * The active branding configuration exposed as a reactive signal.
    */
   currentBranding = signal<TenantBrandingDto | null>(null);
+
+  /**
+   * Reactive branding token payload consumed by Fast UI's design-system provider.
+   */
+  fastBranding = signal<TenantBranding>({
+    primary: '#4f46e5',
+    onPrimary: '#ffffff',
+  });
 
   /**
    * Fetches branding metadata for a tenant slug and applies CSS variables globally.
@@ -78,13 +87,17 @@ export class TenantBrandingService {
     const root = document.documentElement;
 
     if (branding.primaryColor) {
+      this.fastBranding.set({
+        primary: branding.primaryColor,
+        onPrimary: this.getContrastForeground(branding.primaryColor),
+      });
+
       root.style.setProperty('--brand-primary', branding.primaryColor);
       root.style.setProperty('--primary', branding.primaryColor);
-      root.style.setProperty('--ds-color-primary', branding.primaryColor);
 
       const palette = this.generatePalette(branding.primaryColor);
 
-      // Populate both modern design tokens and backwards-compatible palette variables
+      // Populate backwards-compatible custom property palette variables alongside Fast UI branding
       for (const [shade, value] of Object.entries(palette)) {
         root.style.setProperty(`--primary-${shade}`, value);
         root.style.setProperty(`--p-primary-${shade}`, value);
@@ -94,17 +107,12 @@ export class TenantBrandingService {
       if (palette[700]) {
         root.style.setProperty('--primary-hover', palette[700]);
         root.style.setProperty('--brand-primary-hover', palette[700]);
-        root.style.setProperty('--ds-color-primary-hover', palette[700]);
-      }
-      if (palette[50]) {
-        root.style.setProperty('--ds-color-primary-light', palette[50]);
       }
     }
 
     if (branding.secondaryColor) {
       root.style.setProperty('--brand-secondary', branding.secondaryColor);
       root.style.setProperty('--secondary', branding.secondaryColor);
-      root.style.setProperty('--ds-color-secondary', branding.secondaryColor);
     }
 
     if (branding.faviconUrl) {
@@ -150,5 +158,12 @@ export class TenantBrandingService {
       g: parseInt(clean.substring(2, 4), 16),
       b: parseInt(clean.substring(4, 6), 16),
     };
+  }
+
+  private getContrastForeground(hex: string): string {
+    const rgb = this.hexToRgb(hex);
+    if (!rgb) return '#ffffff';
+    const luminance = (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+    return luminance > 0.6 ? '#111827' : '#ffffff';
   }
 }

@@ -1,11 +1,10 @@
+@import "@primecoderin/fast-ui-angular/styles.css";
 @import "tailwindcss";
-@import "./design-system/tokens/tokens.css";
 @import "primeicons/primeicons.css";
 @import "@copilotkit/angular/styles.css";
 
 @source "./app/**/*.{html,ts}";
-@source "./design-system/**/*.{html,ts}";
-@custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *));
+@custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));
 
 @theme {
   --color-primary: var(--primary, var(--brand-primary, #6366f1));
@@ -49,26 +48,28 @@
   --z-index-1600: 1600;
 }
 
-html,
-body {
-  height: 100%;
-  margin: 0;
-  font-family: Inter, "Segoe UI", sans-serif;
-  background: #f6f7fb;
-  color: #172033;
-  scrollbar-gutter: stable;
-}
+@layer base {
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    font-family: Inter, "Segoe UI", sans-serif;
+    background: #f6f7fb;
+    color: #172033;
+    scrollbar-gutter: stable;
+  }
 
-html.app-dark,
-html.app-dark body {
-  background: #0f172a;
-  color: #f1f5f9;
-}
+  html.app-dark,
+  html.app-dark body {
+    background: #0f172a;
+    color: #f1f5f9;
+  }
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
 }
 
 button,
@@ -83,23 +84,25 @@ a {
   -webkit-tap-highlight-color: transparent;
 }
 
-button:focus-visible,
-a:focus-visible {
-  outline: 2px solid var(--primary, #4f46e5);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
+@layer base {
+  button:focus-visible,
+  a:focus-visible {
+    outline: 2px solid var(--primary, #4f46e5);
+    outline-offset: 2px;
+    border-radius: 4px;
+  }
 
-input,
-textarea,
-select,
-input:focus,
-input:focus-visible,
-textarea:focus,
-textarea:focus-visible,
-select:focus,
-select:focus-visible {
-  outline: none !important;
+  input,
+  textarea,
+  select,
+  input:focus,
+  input:focus-visible,
+  textarea:focus,
+  textarea:focus-visible,
+  select:focus,
+  select:focus-visible {
+    outline: none !important;
+  }
 }
 
 /* ─── Scrollbar ────────────────────────────────────────────────────────────── */

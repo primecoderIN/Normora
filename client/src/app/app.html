@@ -1,3 +1,7 @@
+<fast-design-system-provider
+	[themeMode]="themeService.themeMode()"
+	[branding]="brandingService.fastBranding()"
+	direction="ltr">
 @if (authInitializing()) {
 	<main class="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col items-center justify-center relative overflow-hidden" aria-live="polite" aria-busy="true">
 		<!-- Subtle background decorators to match login theme -->
@@ -31,5 +35,4 @@
 } @else {
 	<router-outlet></router-outlet>
 }
-
-<ds-toast></ds-toast>
+</fast-design-system-provider>

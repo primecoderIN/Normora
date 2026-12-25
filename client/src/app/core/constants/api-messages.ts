@@ -242,6 +242,14 @@ export const ApiMessages = {
   SupportRequestSubmitted: {
     summary: 'Message Received',
     detail: 'Our dedicated enterprise billing team will contact you within 2 business hours.'
+  },
+  WorkspaceContextMissing: {
+    summary: 'Workspace Context Missing',
+    detail: 'Unable to resolve the active workspace for this navigation action.'
+  },
+  AdminPrivilegesRequired: {
+    summary: 'Administrator Privileges Required',
+    detail: 'This section requires workspace administrator permissions.'
   }
 } as const;
 

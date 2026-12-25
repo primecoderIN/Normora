@@ -1,7 +1,8 @@
 import { Injectable, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { UserService } from './user.service';
-import { DsToastService } from '@design-system';
+import { FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { ApiMessages } from '@core/constants/api-messages';
 
 /**
  * Universal service for resolving and actuating workspace-scoped routes from AI tool calls and action cards.
@@ -13,7 +14,7 @@ import { DsToastService } from '@design-system';
 export class WorkspaceRouteService {
   private router = inject(Router);
   private userService = inject(UserService);
-  private toastService = inject(DsToastService);
+  private toastService = inject(FastUiToastService);
 
   /**
    * Resolves a workspace relative path (e.g. '/employer/documents', '/employee/conversations')
@@ -47,11 +48,9 @@ export class WorkspaceRouteService {
     }
 
     if (!slug) {
-      this.toastService.add({
-        severity: 'warn',
-        summary: 'Workspace Context Missing',
-        detail: 'Unable to resolve the active workspace for this navigation action.'
-      });
+      this.toastService.warning(
+        `${ApiMessages.WorkspaceContextMissing.summary}: ${ApiMessages.WorkspaceContextMissing.detail}`
+      );
       return;
     }
 
@@ -77,11 +76,9 @@ export class WorkspaceRouteService {
         normalizedPath = '/employee/saved-answers';
       } else {
         // Admin-only sections (documents, employees, settings, dashboard)
-        this.toastService.add({
-          severity: 'warn',
-          summary: 'Administrator Privileges Required',
-          detail: 'This section requires workspace administrator permissions.'
-        });
+        this.toastService.warning(
+          `${ApiMessages.AdminPrivilegesRequired.summary}: ${ApiMessages.AdminPrivilegesRequired.detail}`
+        );
         return;
       }
     }

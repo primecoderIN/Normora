@@ -1,17 +1,20 @@
-import { Injectable, PLATFORM_ID, inject, signal } from '@angular/core';
+import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
+import { FastUiThemeService, ThemePreference } from '@primecoderin/fast-ui-angular';
 
 /**
  * Service managing client-side dark mode theme preferences and SSR hydration safety.
- * Synchronizes user preference across localStorage, system media queries, and Tailwind/PrimeNG root classes.
+ * Synchronizes user preference across localStorage, system media queries, Tailwind classes, and Fast UI.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class ThemeService {
   private platformId = inject(PLATFORM_ID);
+  private fastTheme = inject(FastUiThemeService);
   private isBrowser = isPlatformBrowser(this.platformId);
   isDarkMode = signal<boolean>(false);
+  readonly themeMode = computed<ThemePreference>(() => (this.isDarkMode() ? 'dark' : 'light'));
   
   constructor() {
     this.initTheme();
@@ -27,7 +30,10 @@ export class ThemeService {
     if (!this.isBrowser) return;
 
     const savedTheme = localStorage.getItem('theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const prefersDark =
+      typeof window.matchMedia === 'function'
+        ? window.matchMedia('(prefers-color-scheme: dark)').matches
+        : false;
     
     if (savedTheme === 'dark' || (!savedTheme && prefersDark)) {
       this.setDarkMode(true);
@@ -48,6 +54,7 @@ export class ThemeService {
     if (!this.isBrowser) return;
 
     this.isDarkMode.set(isDark);
+    this.fastTheme.setThemeMode(isDark ? 'dark' : 'light');
     localStorage.setItem('theme', isDark ? 'dark' : 'light');
 
     const html = document.documentElement;
