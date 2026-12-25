@@ -97,7 +97,7 @@ This document tracks all features, infrastructure, and tasks that have been succ
   - **Guards & Routing**: `authGuard`, `workspaceGuard`, `roleGuard`, `rootGuard`, and `app.routes.ts`.
   - **Core Domain Services**: Signal-based state management, optimistic UI updates, SSE streaming, real-time SignalR notifications, and DOMPurify markdown sanitization.
   - **Feature Components**: Chat input bar (keyboard shortcuts, dynamic textarea auto-resize), chat message bubble (outdated citation warnings, copy action), conversation sidebar (virtual scrolling, relative timestamps), and document upload modal.
-  - **Design System**: Accessible headless Radix-NG primitives and custom components.
+  - **Design System**: Powered by `@primecoderin/fast-ui-angular`, `lucide` SVG icons, Fast UI pure-SVG charts, and Tailwind CSS v4.
 - [x] **Compilation & Integrity Verification**:
   - Verified 100% green compilation with 0 errors across `server/Normora.slnx` (`dotnet build`).
   - Verified 100% clean production build with 0 errors across `client` (`npm run build`).
@@ -758,3 +758,16 @@ This document tracks all features, infrastructure, and tasks that have been succ
   - Added `autoRenewEnabled` and `hasMandate` to `SubscriptionUsageDto` and created `SubscriptionService.toggleAutoRenew(enabled)`.
   - Added live "Auto-Pay: On" / "Auto-Pay: Off" badge to `SubscriptionOverviewComponent` plan hero card.
   - Added dedicated "Auto-Renewal & Payment Mandate" management section with toggle controls and RBI e-mandate protection badge in `SubscriptionSettingsComponent`.
+
+## ✅ Completed Migration to Fast UI (`@primecoderin/fast-ui-angular`)
+- [x] **Removed Custom Legacy `@design-system` & External Primitives**:
+  - Uninstalled `@radix-ng/primitives`, `@floating-ui/dom`, and `chart.js`; deleted `client/src/design-system/` and `@design-system` TypeScript path mappings.
+  - Installed `@primecoderin/fast-ui-angular@^1.0.0` and `lucide` via npm with lockfile fidelity for containerized Docker builds.
+- [x] **Global Provider, Dark Mode & Multi-Tenant Branding Integration**:
+  - Configured `provideFastUi(...)` in `app.config.ts`, imported `@primecoderin/fast-ui-angular/styles.css` in `styles.css`, and wrapped `app.html` in `<fast-design-system-provider [themeMode]="themeService.themeMode()" [branding]="brandingService.fastBranding()">`.
+  - Synchronized `ThemeService` (`FastUiThemeService.setThemeMode`) and `TenantBrandingService` (luminance-aware `onPrimary` + live `fastBranding` updates).
+  - Replaced `DsToastService` with `FastUiToastService` across `App`, `apiInterceptor`, `WorkspaceRouteService`, layouts, and all feature components.
+- [x] **Component & UI/UX Upgrades Across Shared, Employer, and Employee Views**:
+  - **Navigation & Shared UI**: Upgraded workspace switchers to declarative `<fast-menu>`, drawers/confirmations/alerts to `<fast-drawer>`, `<fast-dialog>`, `<fast-alert>`, KPI cards to `<fast-stat>`, empty states to `<fast-empty-state>`, and tooltips/badges/tags across chat bubbles, document lists, and Copilot panes.
+  - **Employer Features**: Upgraded Dashboard analytics to pure-SVG `<fast-donut-chart>` and `<fast-line-chart>`, Documents & Upload modal to `<fast-segmented-control>`, `<fast-multi-select>`, `<fast-file-upload>` with live progress tracking, Department/User Group modals to `@primecoderin/fast-ui-angular/forms` + filterable assignment checklists (`<fast-checkbox-box>`), Employees & Audit Logs to 1-based `<fast-pagination>`, `<fast-select-field>`, and `<fast-code-snippet>`, Branding to `<fast-color-picker>` swatches & `<fast-breadcrumbs>`, and Subscription billing modals/quotas to `<fast-dialog>` & `<fast-progress-bar>`.
+  - **Employee Features**: Upgraded conversations sidebar, chat header, shared snapshot view, and saved answers export dropdowns (`<fast-menu>`) to Fast UI components.

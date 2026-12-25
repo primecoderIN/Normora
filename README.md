@@ -38,7 +38,7 @@ Normora enforces a strict **Modular Monolith** boundary on the backend, complete
 ```mermaid
 flowchart TD
     subgraph Client ["Client Tier (Browser)"]
-        SPA["Angular 22 SPA<br/>(Signals, PrimeNG, Tailwind v4)"]
+        SPA["Angular 22 SPA<br/>(Signals, Fast UI, Tailwind v4)"]
     end
 
     subgraph Host ["API & BFF Host (Normora.Api)"]
@@ -145,7 +145,7 @@ flowchart TD
 | | [**How Normora Works**](./docs/how_normora_works.md) | Visual explanation of document sharing, User Group isolation, and departmental RAG security boundaries. |
 | **Developer Onboarding** | [**Getting Started & Setup**](./docs/getting_started.md) | Zero-friction local setup guide, Docker Compose topology, environment variables, and pre-seeded test accounts. |
 | | [**Backend Onboarding & .NET Course**](./docs/backend_onboarding.md) | Crash course for engineers transitioning from Node.js, Go, or Python to modern .NET 10 CQRS development. |
-| | [**Frontend Onboarding Guide**](./docs/frontend_onboarding.md) | Angular 22 architecture, reactive Signals state management, path-based routing, and PrimeNG/Tailwind v4 styling. |
+| | [**Frontend Onboarding Guide**](./docs/frontend_onboarding.md) | Angular 22 architecture, reactive Signals state management, path-based routing, and `@primecoderin/fast-ui-angular` / Tailwind v4 styling. |
 | | [**Frontend Client README**](./client/README.md) | Client-specific setup, Vitest test execution, and directory breakdown. |
 | **Contracts, Schema & Security** | [**API Endpoints Catalog**](./docs/api_endpoints.md) | Complete REST & RPC catalog, envelope formats, MCP methods, and authorization rules. |
 | | [**Database Schema & Relationships**](./docs/database_schema.md) | PostgreSQL schemas (`tenants`, `documents`, `conversations`), pgvector HNSW indexes, and soft-delete filters. |

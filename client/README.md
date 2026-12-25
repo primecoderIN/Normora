@@ -4,13 +4,13 @@
   <img src="https://img.shields.io/badge/Angular-22.1-DD0031?logo=angular&logoColor=white" alt="Angular 22" />
   <img src="https://img.shields.io/badge/TypeScript-5.9-3178C6?logo=typescript&logoColor=white" alt="TypeScript" />
   <img src="https://img.shields.io/badge/Tailwind_CSS-v4.0-38B2AC?logo=tailwind-css&logoColor=white" alt="Tailwind CSS v4" />
-  <img src="https://img.shields.io/badge/PrimeNG-Aura_Theme-007ACC?logo=primeng&logoColor=white" alt="PrimeNG" />
+  <img src="https://img.shields.io/badge/Fast_UI-Angular-4F46E5?logo=angular&logoColor=white" alt="Fast UI Angular" />
   <img src="https://img.shields.io/badge/Vitest-Unit_Tests-6E9F18?logo=vitest&logoColor=white" alt="Vitest" />
   <img src="https://img.shields.io/badge/Duende_BFF-Cookie_Auth-000000?logo=csharp&logoColor=white" alt="Duende BFF" />
 </div>
 <br>
 
-Welcome to the frontend application for **Normora**. The client is an enterprise-grade Single Page Application (SPA) architected with **Angular 22**, strictly typed in TypeScript, styled using **Tailwind CSS v4** and **PrimeNG**, and secured via the **Backend-For-Frontend (BFF)** pattern.
+Welcome to the frontend application for **Normora**. The client is an enterprise-grade Single Page Application (SPA) architected with **Angular 22**, strictly typed in TypeScript, styled using **Tailwind CSS v4** and **`@primecoderin/fast-ui-angular`** (with Lucide SVG icons and pure-SVG Fast UI charts), and secured via the **Backend-For-Frontend (BFF)** pattern.
 
 ---
 
@@ -26,8 +26,9 @@ Welcome to the frontend application for **Normora**. The client is an enterprise
 3. **Path-Based Workspace Multi-Tenancy**:
    - Visual workspace isolation via route structure: `/app/workspaces/:slug/{employer|employee}/*`.
    - Dynamic workspace branding (custom hex colors, logos, favicons) loaded per tenant and bound to CSS custom properties at runtime.
-4. **Tailwind CSS v4 & PrimeNG Aura Hybrid Theming**:
-   - Dark mode synchronized across both PrimeNG components (`darkModeSelector: '.app-dark'`) and Tailwind utility classes (`@custom-variant dark (&:where(.app-dark, .app-dark *));`).
+4. **Tailwind CSS v4 & Fast UI Hybrid Theming**:
+   - Configured globally in `app.config.ts` with `provideFastUi(...)` and mounted at root in `<fast-design-system-provider>` with live `[themeMode]` and `[branding]` bindings.
+   - Dark mode synchronized across Fast UI (`data-theme="dark"`) and Tailwind utility classes (`@custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));`).
    - Tailwind v4 important syntax compliance (`class!` instead of legacy `!class`).
 5. **Centralized Interceptor Pipeline**:
    - `TenantContextInterceptor`: Attaches `X-Tenant-Id` headers to scoped API requests while bypassing external third-party endpoints.

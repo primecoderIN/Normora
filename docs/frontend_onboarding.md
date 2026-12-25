@@ -10,7 +10,7 @@ Welcome to the **Normora Angular SPA** (`client/`). This guide is tailored for f
 |---|---|
 | **Framework** | Angular 22 (100% Standalone Components) |
 | **Language** | Strict TypeScript (No `any`, typed DTOs) |
-| **Styling** | Tailwind CSS v4 + PrimeNG Aura Theme (Synchronized Dark Mode) |
+| **Styling** | Tailwind CSS v4 + `@primecoderin/fast-ui-angular` (Synchronized Dark Mode & Runtime Tenant Branding) |
 | **State Management** | Angular Signals (`signal`, `computed`) + RxJS for async streams |
 | **Identity & Session** | Duende BFF (`HttpOnly`, `SameSite=Strict` Cookie Session) + Keycloak OIDC |
 | **Realtime Streams** | SignalR (Document Processing WebSockets) & Server-Sent Events (Conversational RAG) |
@@ -18,16 +18,16 @@ Welcome to the **Normora Angular SPA** (`client/`). This guide is tailored for f
 
 ---
 
-## 1. Dark Mode & Synchronized Theming
+## 1. Dark Mode, Tenant Branding & Synchronized Theming
 
-Normora implements a dual-system theme engine that synchronizes PrimeNG UI components and custom Tailwind styling through a single class on the root `<html>` element:
+Normora implements a dual-system theme engine that synchronizes `@primecoderin/fast-ui-angular` UI components, white-label tenant branding, and custom Tailwind v4 styling:
 
-- **PrimeNG Configuration**: Set in `app.config.ts` via `providePrimeNG({ theme: { preset: Aura, options: { darkModeSelector: '.app-dark' } } })`.
-- **Tailwind v4 Configuration**: Configured in `styles.css` using:
+- **Fast UI Configuration**: Bootstrapped in `app.config.ts` via `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'comfortable', branding: { primary: '#4f46e5', onPrimary: '#ffffff' } })` and bound dynamically in `app.html` with `<fast-design-system-provider [themeMode]="themeService.themeMode()" [branding]="brandingService.fastBranding()">`.
+- **Tailwind v4 Configuration**: Configured in `styles.css` (`@import "@primecoderin/fast-ui-angular/styles.css";` before `@import "tailwindcss";`) using:
   ```css
-  @custom-variant dark (&:where(.app-dark, .app-dark *));
+  @custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));
   ```
-- **Toggle Mechanism**: `ThemeService` toggles the `.app-dark` class on `document.documentElement`. Both PrimeNG components and Tailwind `dark:` utility classes (e.g., `dark:bg-slate-900`) respond simultaneously.
+- **Toggle Mechanism**: `ThemeService` synchronizes `FastUiThemeService.setThemeMode(...)` alongside `.dark` / `.app-dark` classes on `document.documentElement`, while `TenantBrandingService` pushes contrast-checked primary hex tokens to `fastBranding`.
 - **Tailwind v4 Syntax Rule**: The `!important` modifier is a **suffix**, not a prefix. Always write `class!` (e.g. `border-none!`, `shadow-none!`), and never legacy `!border-none`.
 
 ---
@@ -155,6 +155,6 @@ export class DepartmentListComponent {
 Follow this checklist when adding a new feature:
 1. **Define DTOs**: Create strict TypeScript interfaces in `core/models/` matching the backend MediatR response envelopes.
 2. **Implement Service**: Create an Angular service using `inject(HttpClient)` with typed methods returning `Observable<ApiResponse<T>>`.
-3. **Build Standalone Component**: Create components with `standalone: true`, using Angular Signals for local state and PrimeNG / Tailwind v4 for layout.
+3. **Build Standalone Component**: Create components with `standalone: true`, using Angular Signals for local state and `@primecoderin/fast-ui-angular` (with `/forms` and `/charts` subpaths) + Tailwind v4 for layout.
 4. **Register Route**: Add the path to `employer.routes.ts` or `employee.routes.ts` with `canActivate: [WorkspaceGuard, RoleGuard]`.
 5. **Enforce Dark Mode**: Use `dark:` variants on all backgrounds, borders, and text colors.
