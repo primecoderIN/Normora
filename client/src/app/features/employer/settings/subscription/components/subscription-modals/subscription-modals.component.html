@@ -9,14 +9,13 @@
 >
   @if (usage(); as u) {
     <div class="space-y-3.5">
-      <!-- Documents Row -->
       <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <fast-icon [icon]="fileTextIcon" className="w-4 h-4 text-blue-500" />
             <div>
               <div class="text-xs font-bold text-slate-900 dark:text-white">Document Files</div>
-              <div class="text-[11px] text-slate-500">{{ u.currentDocuments }} of {{ u.maxDocuments | number }} consumed</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ u.currentDocuments }} of {{ u.maxDocuments | number }} consumed</div>
             </div>
           </div>
           <span class="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -26,14 +25,13 @@
         <fast-progress-bar [value]="calcPercent(u.currentDocuments, u.maxDocuments)" tone="brand" size="small" />
       </div>
 
-      <!-- Members Row -->
       <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <fast-icon icon="users" className="w-4 h-4 text-primary-500" />
             <div>
               <div class="text-xs font-bold text-slate-900 dark:text-white">Team Member Seats</div>
-              <div class="text-[11px] text-slate-500">{{ u.currentEmployees }} of {{ u.maxEmployees | number }} seats assigned</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ u.currentEmployees }} of {{ u.maxEmployees | number }} seats assigned</div>
             </div>
           </div>
           <span class="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -43,14 +41,13 @@
         <fast-progress-bar [value]="calcPercent(u.currentEmployees, u.maxEmployees)" tone="brand" size="small" />
       </div>
 
-      <!-- Storage Row -->
       <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-2.5">
         <div class="flex items-center justify-between">
           <div class="flex items-center gap-3">
             <fast-icon [icon]="databaseIcon" className="w-4 h-4 text-emerald-500" />
             <div>
               <div class="text-xs font-bold text-slate-900 dark:text-white">Object Byte Storage</div>
-              <div class="text-[11px] text-slate-500">{{ formatBytes(u.currentStorageBytes) }} of {{ formatBytes(u.maxStorageBytes) }}</div>
+              <div class="text-[11px] text-slate-500 dark:text-slate-400">{{ formatBytes(u.currentStorageBytes) }} of {{ formatBytes(u.maxStorageBytes) }}</div>
             </div>
           </div>
           <span class="text-xs font-extrabold text-slate-900 dark:text-white">
@@ -72,11 +69,12 @@
 <!-- MODAL: Downgrade Confirmation -->
 <fast-dialog
   [open]="showDowngradeModal()"
-  (openChange)="!$event && onCloseDowngradeModal.emit()"
+  (openChange)="!$event && closeDowngrade()"
   title="Confirm Plan Downgrade"
   [description]="'Changing to ' + pendingDowngradeTier() + ' tier'"
   icon="warning"
   modalType="alert"
+  [closeLabel]="isUpdating() ? undefined : 'Close dialog'"
   size="narrow"
 >
   <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed m-0">
@@ -88,7 +86,7 @@
       variant="outline"
       size="medium"
       [disabled]="isUpdating()"
-      (clicked)="onCloseDowngradeModal.emit()"
+      (clicked)="closeDowngrade()"
     >
       Keep Current Plan
     </fast-button>
@@ -96,6 +94,7 @@
       variant="primary"
       size="medium"
       [isLoading]="isUpdating()"
+      [disabled]="isUpdating()"
       (clicked)="onConfirmDowngrade.emit()"
     >
       {{ isUpdating() ? 'Processing...' : 'Confirm Downgrade' }}
@@ -106,20 +105,27 @@
 <!-- MODAL: Cancel Subscription Flow (Paid Plans Only) -->
 <fast-dialog
   [open]="showCancelModal() && !isFreePlan()"
-  (openChange)="!$event && onCloseCancelModal.emit()"
+  (openChange)="!$event && closeCancel()"
   title="Cancel Subscription"
   description="Schedule plan reversion to Starter Tier"
   icon="error"
   modalType="alert"
+  [closeLabel]="isUpdating() ? undefined : 'Close dialog'"
   size="default"
 >
   <div class="space-y-4">
     <p class="text-xs text-slate-600 dark:text-slate-300 leading-relaxed m-0">
       Your workspace maintains full access to all <strong>{{ currentPlanName() }}</strong> features and limits until
-      <strong>{{ renewalDateFormatted() | date:'mediumDate' }}</strong>. After this date, your subscription will not renew, and your account will automatically transition to the Free Starter tier.
+      <strong>
+        @if (renewalDateFormatted(); as renewalDate) {
+          {{ renewalDate | date:'mediumDate' }}
+        } @else {
+          the end of your current billing period
+        }
+      </strong>.
+      After this date, your subscription will not renew, and your account will automatically transition to the Free Starter tier.
     </p>
 
-    <!-- Feedback Reason -->
     <div class="space-y-2">
       <label class="text-xs font-bold text-slate-700 dark:text-slate-300 block">
         Please let us know why you're cancelling (optional):
@@ -130,8 +136,9 @@
           (click)="cancellationReason.set('cost')"
           class="p-2.5 rounded-xl border text-left transition-all cursor-pointer font-medium"
           [ngClass]="cancellationReason() === 'cost'
-            ? 'border-primary-500 bg-primary-50/20 text-primary-600 dark:text-primary-400 font-bold'
-            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'">
+            ? 'border-primary-500 bg-primary-50/40 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 font-bold'
+            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+        >
           Pricing / Budget
         </button>
         <button
@@ -139,8 +146,9 @@
           (click)="cancellationReason.set('features')"
           class="p-2.5 rounded-xl border text-left transition-all cursor-pointer font-medium"
           [ngClass]="cancellationReason() === 'features'
-            ? 'border-primary-500 bg-primary-50/20 text-primary-600 dark:text-primary-400 font-bold'
-            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'">
+            ? 'border-primary-500 bg-primary-50/40 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 font-bold'
+            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+        >
           Missing Features
         </button>
         <button
@@ -148,8 +156,9 @@
           (click)="cancellationReason.set('pause')"
           class="p-2.5 rounded-xl border text-left transition-all cursor-pointer font-medium"
           [ngClass]="cancellationReason() === 'pause'
-            ? 'border-primary-500 bg-primary-50/20 text-primary-600 dark:text-primary-400 font-bold'
-            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'">
+            ? 'border-primary-500 bg-primary-50/40 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 font-bold'
+            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+        >
           Temporary Pause
         </button>
         <button
@@ -157,8 +166,9 @@
           (click)="cancellationReason.set('other')"
           class="p-2.5 rounded-xl border text-left transition-all cursor-pointer font-medium"
           [ngClass]="cancellationReason() === 'other'
-            ? 'border-primary-500 bg-primary-50/20 text-primary-600 dark:text-primary-400 font-bold'
-            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'">
+            ? 'border-primary-500 bg-primary-50/40 dark:bg-primary-950/30 text-primary-600 dark:text-primary-400 font-bold'
+            : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'"
+        >
           Other Reason
         </button>
       </div>
@@ -176,7 +186,7 @@
       variant="outline"
       size="medium"
       [disabled]="isUpdating()"
-      (clicked)="onCloseCancelModal.emit()"
+      (clicked)="closeCancel()"
     >
       Keep Subscription
     </fast-button>
@@ -184,6 +194,7 @@
       variant="destructive"
       size="medium"
       [isLoading]="isUpdating()"
+      [disabled]="isUpdating()"
       (clicked)="onConfirmCancel.emit()"
     >
       {{ isUpdating() ? 'Cancelling...' : 'Confirm Cancellation' }}
@@ -194,9 +205,9 @@
 <!-- MODAL: Contact Support Form -->
 <fast-dialog
   [open]="showSupportModal()"
-  (openChange)="!$event && onCloseSupportModal.emit()"
+  (openChange)="!$event && closeSupport()"
   title="Contact Billing Support"
-  description="Normora Enterprise Concierge Desk"
+  description="Opens a pre-addressed message to support@normora.io"
   icon="messages"
   size="default"
 >
@@ -223,7 +234,7 @@
       variant="outline"
       size="medium"
       [disabled]="isSubmittingSupport()"
-      (clicked)="onCloseSupportModal.emit()"
+      (clicked)="closeSupport()"
     >
       Cancel
     </fast-button>
@@ -234,7 +245,7 @@
       [isLoading]="isSubmittingSupport()"
       (clicked)="submitSupport()"
     >
-      {{ isSubmittingSupport() ? 'Sending...' : 'Send Message' }}
+      Open Email Draft
     </fast-button>
   </div>
 </fast-dialog>

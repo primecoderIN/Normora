@@ -1,10 +1,10 @@
-import { Component, OnInit, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { AuditLogService, AuditLogDto } from '@core/services/audit-log.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
   DataTableColumn,
-  DataTableSort,
   DescriptionListItem,
   FastAlertComponent,
   FastAvatarComponent,
@@ -39,6 +39,7 @@ type AuditLogRow = {
 @Component({
   selector: 'app-audit-logs',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     DatePipe,
@@ -59,18 +60,17 @@ type AuditLogRow = {
   templateUrl: './audit-logs.component.html'
 })
 export class AuditLogsComponent implements OnInit {
-  private auditLogService = inject(AuditLogService);
+  private readonly auditLogService = inject(AuditLogService);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly shieldIcon = Shield;
   protected readonly refreshIcon = RefreshCw;
   protected readonly eyeIcon = Eye;
 
-  // Data & State
   logs = signal<AuditLogDto[]>([]);
   isLoading = signal(true);
   errorMessage = signal<string | null>(null);
 
-  // Pagination & Filtering
   currentPage = signal(1);
   pageSize = signal(20);
   totalRecords = signal(0);
@@ -78,7 +78,6 @@ export class AuditLogsComponent implements OnInit {
   selectedAction = signal<string>('');
   selectedDateRange = signal<string>('all');
 
-  // Inspection Drawer
   selectedLog = signal<AuditLogDto | null>(null);
   isDetailDialogOpen = signal(false);
 
@@ -89,12 +88,10 @@ export class AuditLogsComponent implements OnInit {
   metadataTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('metadataTpl');
   detailsTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('detailsTpl');
 
-  sortState = signal<DataTableSort | null>(null);
-
   readonly trackByLogId = (row: AuditLogRow): string => row.id;
 
-  readonly sortedRows = computed<AuditLogRow[]>(() => {
-    const rows: AuditLogRow[] = this.logs().map(log => ({
+  readonly rows = computed<AuditLogRow[]>(() =>
+    this.logs().map(log => ({
       id: log.id,
       occurredAt: log.occurredAt,
       action: log.action,
@@ -105,25 +102,13 @@ export class AuditLogsComponent implements OnInit {
       targetId: log.targetId || '',
       metadata: log.metadata || '',
       raw: log,
-    }));
-
-    const sort = this.sortState();
-    if (!sort) return rows;
-
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      if (sort.key === 'action') return a.action.localeCompare(b.action) * factor;
-      if (sort.key === 'actorName') {
-        return (a.actorName || a.actorEmail).localeCompare(b.actorName || b.actorEmail) * factor;
-      }
-      return (new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()) * factor;
-    });
-  });
+    }))
+  );
 
   readonly columns = computed<readonly DataTableColumn<AuditLogRow>[]>(() => [
-    { key: 'occurredAt', header: 'Timestamp (UTC)', sortable: true, cellTemplate: this.timestampTpl() },
-    { key: 'action', header: 'Action', sortable: true, cellTemplate: this.actionTpl() },
-    { key: 'actorName', header: 'Actor', sortable: true, cellTemplate: this.actorTpl() },
+    { key: 'occurredAt', header: 'Timestamp (UTC)', cellTemplate: this.timestampTpl() },
+    { key: 'action', header: 'Action', cellTemplate: this.actionTpl() },
+    { key: 'actorName', header: 'Actor', cellTemplate: this.actorTpl() },
     { key: 'targetType', header: 'Target', cellTemplate: this.targetTpl() },
     { key: 'metadata', header: 'Metadata', cellTemplate: this.metadataTpl() },
     { key: 'details', header: 'Details', align: 'end', width: '96px', cellTemplate: this.detailsTpl() },
@@ -140,8 +125,7 @@ export class AuditLogsComponent implements OnInit {
     ];
   });
 
-  // Filter Dropdown Options
-  actionOptions: SelectOption[] = [
+  readonly actionOptions: SelectOption[] = [
     { label: 'All Actions', value: '' },
     { label: 'Document Uploaded', value: 'Document.Uploaded' },
     { label: 'Document Version Created', value: 'Document.VersionCreated' },
@@ -159,7 +143,7 @@ export class AuditLogsComponent implements OnInit {
     { label: 'Tenant Suspended', value: 'Tenant.Suspended' }
   ];
 
-  dateRangeOptions: SelectOption[] = [
+  readonly dateRangeOptions: SelectOption[] = [
     { label: 'All Time', value: 'all' },
     { label: 'Past 24 Hours', value: '24h' },
     { label: 'Past 7 Days', value: '7d' },
@@ -171,47 +155,40 @@ export class AuditLogsComponent implements OnInit {
   }
 
   loadLogs(): void {
-    // Multi-Tenant Audit Log Querying & Filtering:
-    // Fetches immutable administrative logs recorded for this tenant.
-    // Supports:
-    // 1. Time-window filtering (past 24h, 7 days, 30 days) converted to UTC ISO strings.
-    // 2. Exact action filtering (e.g. "Department.Created", "Member.Removed").
-    // 3. Multi-field ILike search matching actor email, name, or metadata payload.
-    // 4. Server-side pagination with PageSize = 20.
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
     let from: string | undefined;
-    const now = new Date();
+    const now = Date.now();
 
     if (this.selectedDateRange() === '24h') {
-      const past24h = new Date(now.getTime() - 24 * 60 * 60 * 1000);
-      from = past24h.toISOString();
+      from = new Date(now - 24 * 60 * 60 * 1000).toISOString();
     } else if (this.selectedDateRange() === '7d') {
-      const past7d = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
-      from = past7d.toISOString();
+      from = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
     } else if (this.selectedDateRange() === '30d') {
-      const past30d = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
-      from = past30d.toISOString();
+      from = new Date(now - 30 * 24 * 60 * 60 * 1000).toISOString();
     }
 
-    this.auditLogService.getAuditLogs({
-      page: this.currentPage(),
-      pageSize: this.pageSize(),
-      action: this.selectedAction() || undefined,
-      search: this.searchQuery().trim() || undefined,
-      from
-    }).subscribe({
-      next: (result) => {
-        this.logs.set(result.items);
-        this.totalRecords.set(result.totalCount);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.errorMessage.set(ApiMessages.AuditLogsLoadFailed.detail);
-        this.isLoading.set(false);
-      }
-    });
+    this.auditLogService
+      .getAuditLogs({
+        page: this.currentPage(),
+        pageSize: this.pageSize(),
+        action: this.selectedAction() || undefined,
+        search: this.searchQuery().trim() || undefined,
+        from
+      })
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (result) => {
+          this.logs.set(result.items);
+          this.totalRecords.set(result.totalCount);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.errorMessage.set(ApiMessages.AuditLogsLoadFailed.detail);
+          this.isLoading.set(false);
+        }
+      });
   }
 
   onSearch(): void {

@@ -1,7 +1,7 @@
 <!-- Hidden file inputs -->
-<input id="logoUploadInput" type="file" accept="image/*" class="hidden" (change)="onLogoFileChange($event)">
-<input id="logoDarkUploadInput" type="file" accept="image/*" class="hidden" (change)="onLogoDarkFileChange($event)">
-<input id="faviconUploadInput" type="file" accept="image/*" class="hidden" (change)="onFaviconFileChange($event)">
+<input #logoUploadInput type="file" accept=".png,.jpg,.jpeg,.webp,.ico" class="hidden" (change)="onLogoFileChange($event)">
+<input #logoDarkUploadInput type="file" accept=".png,.jpg,.jpeg,.webp,.ico" class="hidden" (change)="onLogoDarkFileChange($event)">
+<input #faviconUploadInput type="file" accept=".png,.jpg,.jpeg,.webp,.ico" class="hidden" (change)="onFaviconFileChange($event)">
 
 <!-- Page wrapper -->
 <div class="w-full">
@@ -9,7 +9,7 @@
   <!-- Breadcrumb + Header -->
   <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-4 mb-6">
     <div>
-      <fast-breadcrumbs [items]="breadcrumbs" className="mb-1.5" />
+      <fast-breadcrumbs [items]="breadcrumbs()" className="mb-1.5" />
       <h1 class="text-2xl font-bold text-slate-900 dark:text-white leading-tight">White-Label Branding</h1>
       <p class="text-sm text-slate-500 dark:text-slate-400 mt-1">Customize the look and feel of your tenant workspace. Changes are applied instantly for all users in your organization.</p>
     </div>
@@ -43,11 +43,9 @@
 
         <!-- Color Inputs -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-6">
-
-          <!-- Primary Color -->
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-1">Primary Color</div>
-            <div class="text-xs text-slate-400 mb-3">Used for primary buttons, focus rings, and active states.</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-3">Used for primary buttons, focus rings, and active states.</div>
             <fast-color-picker
               [value]="primaryColor()"
               (valueChange)="primaryColor.set($event)"
@@ -56,10 +54,9 @@
             />
           </div>
 
-          <!-- Secondary Color -->
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-1">Secondary Color</div>
-            <div class="text-xs text-slate-400 mb-3">Used for secondary accents and illustrations.</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-3">Used for secondary accents and illustrations.</div>
             <fast-color-picker
               [value]="secondaryColor()"
               (valueChange)="secondaryColor.set($event)"
@@ -67,7 +64,6 @@
               aria-label="Secondary brand color"
             />
           </div>
-
         </div>
 
         <!-- Suggested Palettes -->
@@ -79,6 +75,7 @@
                 type="button"
                 class="flex items-center gap-0 rounded-lg border-2 border-slate-200 dark:border-slate-700 overflow-hidden hover:border-primary-400 hover:shadow-md transition-all cursor-pointer"
                 [title]="palette.name"
+                [attr.aria-label]="'Apply ' + palette.name + ' palette'"
                 (click)="applyPalette(palette)">
                 <div class="w-8 h-8" [style.background]="palette.primary"></div>
                 <div class="w-8 h-8" [style.background]="palette.secondary"></div>
@@ -91,31 +88,30 @@
       <!-- Brand Assets Card -->
       <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6">
         <div class="flex items-start gap-3 mb-5">
-          <div class="w-9 h-9 rounded-lg bg-purple-50 flex items-center justify-center flex-none">
-            <i class="pi pi-image text-purple-600"></i>
+          <div class="w-9 h-9 rounded-lg bg-purple-50 dark:bg-purple-950/50 text-purple-600 dark:text-purple-400 flex items-center justify-center flex-none">
+            <fast-icon [icon]="imageIcon" className="w-4 h-4" />
           </div>
           <div>
             <div class="font-semibold text-slate-800 dark:text-slate-100">Brand Assets</div>
-            <div class="text-sm text-slate-400">Upload your logos and favicon. Recommended formats: PNG or SVG.</div>
+            <div class="text-sm text-slate-500 dark:text-slate-400">Upload your logos and favicon. Supported formats: PNG, JPG, WebP, or ICO (max 5 MB).</div>
           </div>
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-3 gap-5">
-
           <!-- Main Logo -->
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-3">Main Logo (Light Mode)</div>
             <div class="rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 h-24 mb-2">
               @if (logoPreviewUrl()) {
-                <img [src]="logoPreviewUrl()" alt="Logo" class="max-h-full max-w-full object-contain">
+                <img [src]="logoPreviewUrl()" alt="Workspace light logo preview" class="max-h-full max-w-full object-contain">
               } @else {
                 <div class="flex items-center gap-2 text-slate-700 dark:text-slate-200">
                   <app-brand-mark sizeClass="size-7" [primaryColor]="primaryColor()" />
-                  <span class="font-bold text-base">Normora</span>
+                  <span class="font-bold text-base">{{ workspaceLabel() }}</span>
                 </div>
               }
             </div>
-            <div class="text-xs text-slate-400 mb-3">Recommended size: 200×50px PNG or SVG</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-3">Recommended: 200×50px PNG or WebP</div>
             <div class="flex items-center gap-2">
               <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerLogoUpload()">Change</fast-button>
               @if (logoPreviewUrl()) {
@@ -129,15 +125,15 @@
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-3">Dark Mode Logo <span class="text-slate-400 font-normal">(Optional)</span></div>
             <div class="rounded-xl border-2 border-slate-700 bg-slate-900 flex items-center justify-center p-4 h-24 mb-2">
               @if (logoDarkPreviewUrl()) {
-                <img [src]="logoDarkPreviewUrl()" alt="Dark Logo" class="max-h-full max-w-full object-contain">
+                <img [src]="logoDarkPreviewUrl()" alt="Workspace dark logo preview" class="max-h-full max-w-full object-contain">
               } @else {
                 <div class="flex items-center gap-2 text-white">
                   <app-brand-mark sizeClass="size-7" [primaryColor]="primaryColor()" />
-                  <span class="font-bold text-base">Normora</span>
+                  <span class="font-bold text-base">{{ workspaceLabel() }}</span>
                 </div>
               }
             </div>
-            <div class="text-xs text-slate-400 mb-3">Used when users switch to dark mode.</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-3">Used when users switch to dark mode.</div>
             <div class="flex items-center gap-2">
               <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerLogoDarkUpload()">Change</fast-button>
               @if (logoDarkPreviewUrl()) {
@@ -150,23 +146,26 @@
           <div>
             <div class="font-medium text-slate-700 dark:text-slate-200 text-sm mb-3">Favicon</div>
             <div class="rounded-xl border-2 border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950 flex items-center justify-center p-4 h-24 mb-2">
-              <app-brand-mark sizeClass="size-10" [primaryColor]="primaryColor()" [decorative]="false" />
+              @if (faviconPreviewUrl()) {
+                <img [src]="faviconPreviewUrl()" alt="Workspace favicon preview" class="w-10 h-10 object-contain rounded">
+              } @else {
+                <app-brand-mark sizeClass="size-10" [primaryColor]="primaryColor()" [decorative]="false" />
+              }
             </div>
-            <div class="text-xs text-slate-400 mb-3">Recommended size: 32×32px ICO or PNG</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400 mb-3">Recommended: 32×32px ICO or PNG</div>
             <div class="flex items-center gap-2">
               <fast-button variant="outline" [icon]="uploadIcon" size="small" className="flex-1" (clicked)="triggerFaviconUpload()">Change</fast-button>
-              @if (faviconFile()) {
+              @if (faviconPreviewUrl()) {
                 <fast-button variant="destructive" icon="delete" size="small" [iconOnly]="true" aria-label="Remove favicon" (clicked)="removeFavicon()" />
               }
             </div>
           </div>
-
         </div>
       </div>
 
     </div>
 
-    <!-- RIGHT COLUMN: Live Preview -->
+    <!-- RIGHT COLUMN: Live Preview (strictly governed by previewMode(), independent of host theme) -->
     <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm p-6 flex flex-col">
 
       <div class="flex flex-wrap items-start justify-between gap-2 mb-4">
@@ -176,7 +175,7 @@
           </div>
           <div>
             <div class="font-semibold text-slate-800 dark:text-slate-100">Live Preview</div>
-            <div class="text-xs text-slate-400">See how the app will look with your brand settings.</div>
+            <div class="text-xs text-slate-500 dark:text-slate-400">See how the app will look with your brand settings.</div>
           </div>
         </div>
         <fast-segmented-control
@@ -189,16 +188,20 @@
       </div>
 
       <!-- App Mockup -->
-      <div class="flex-1 rounded-xl border border-slate-200 dark:border-slate-700 overflow-hidden shadow-inner"
-           [class.bg-white]="previewMode() === 'light'" [class.dark:bg-slate-900]="previewMode() === 'light'"
-           [class.bg-slate-950]="previewMode() === 'dark'">
+      <div
+        class="flex-1 rounded-xl border overflow-hidden shadow-inner"
+        [ngClass]="previewMode() === 'light'
+          ? 'border-slate-200 bg-white'
+          : 'border-slate-800 bg-slate-950'"
+      >
 
         <!-- Mockup window bar -->
-        <div class="flex items-center gap-1.5 px-3 py-2 border-b"
-             [class.border-slate-200]="previewMode() === 'light'" [class.dark:border-slate-700]="previewMode() === 'light'"
-             [class.border-slate-800]="previewMode() === 'dark'"
-             [class.bg-slate-50]="previewMode() === 'light'" [class.dark:bg-slate-950]="previewMode() === 'light'"
-             [class.bg-slate-900]="previewMode() === 'dark'">
+        <div
+          class="flex items-center gap-1.5 px-3 py-2 border-b"
+          [ngClass]="previewMode() === 'light'
+            ? 'border-slate-200 bg-slate-50'
+            : 'border-slate-800 bg-slate-900'"
+        >
           <div class="w-2.5 h-2.5 rounded-full bg-red-400"></div>
           <div class="w-2.5 h-2.5 rounded-full bg-yellow-400"></div>
           <div class="w-2.5 h-2.5 rounded-full bg-green-400"></div>
@@ -208,107 +211,115 @@
         <div class="flex h-95">
 
           <!-- Sidebar -->
-          <div class="w-28 flex-none border-r flex flex-col py-3 px-2"
-               [class.bg-slate-950]="true"
-               [class.border-slate-800]="true">
+          <div class="w-28 flex-none border-r border-slate-800 bg-slate-950 flex flex-col py-3 px-2">
             <!-- Logo -->
-            <div class="flex items-center gap-1.5 px-1 mb-4">
-              <app-brand-mark sizeClass="size-5" [primaryColor]="primaryColor()" />
-              <span class="text-[11px] font-bold text-white">Normora</span>
+            <div class="flex items-center gap-1.5 px-1 mb-4 min-w-0">
+              @if (mockupSidebarLogoUrl()) {
+                <img [src]="mockupSidebarLogoUrl()" alt="Sidebar logo preview" class="h-5 max-w-22 object-contain">
+              } @else {
+                <app-brand-mark sizeClass="size-5 shrink-0" [primaryColor]="primaryColor()" />
+                <span class="text-[11px] font-bold text-white truncate">{{ workspaceLabel() }}</span>
+              }
             </div>
             <!-- Nav items -->
-            @for (item of [
-              {icon: 'pi-home', label: 'Overview', active: true},
-              {icon: 'pi-file', label: 'Documents', active: false},
-              {icon: 'pi-comments', label: 'Conversations', active: false},
-              {icon: 'pi-users', label: 'Employees', active: false}
-            ]; track item.label) {
-              <div class="flex items-center gap-1.5 px-2 py-1.5 rounded-md mb-0.5 text-[10px] cursor-pointer border-l-2 transition-colors"
-                   [class.text-white]="item.active"
-                   [class.font-semibold]="item.active"
-                   [class.text-slate-400]="!item.active"
-                   [class.border-transparent]="!item.active"
-                   [style.border-left-color]="item.active ? primaryColor() : 'transparent'"
-                   [style.background]="item.active ? primaryColor() + '33' : 'transparent'">
-                <i [class]="'pi ' + item.icon + ' text-base'"></i>
-                <span>{{ item.label }}</span>
+            @for (item of previewNavItems; track item.label) {
+              <div
+                class="flex items-center gap-1.5 px-2 py-1.5 rounded-md mb-0.5 text-[10px] border-l-2 transition-colors"
+                [class.text-white]="item.active"
+                [class.font-semibold]="item.active"
+                [class.text-slate-400]="!item.active"
+                [class.border-transparent]="!item.active"
+                [style.border-left-color]="item.active ? primaryColor() : 'transparent'"
+                [style.background]="item.active ? primaryColor() + '33' : 'transparent'"
+              >
+                <fast-icon [icon]="item.icon" className="w-3 h-3 shrink-0" />
+                <span class="truncate">{{ item.label }}</span>
               </div>
             }
           </div>
 
           <!-- Main content -->
-          <div class="flex-1 overflow-hidden p-3"
-               [class.bg-white]="previewMode() === 'light'" [class.dark:bg-slate-900]="previewMode() === 'light'"
-               [class.bg-slate-950]="previewMode() === 'dark'">
+          <div
+            class="flex-1 overflow-hidden p-3"
+            [ngClass]="previewMode() === 'light' ? 'bg-white' : 'bg-slate-950'"
+          >
 
             <!-- Top bar -->
             <div class="flex items-center justify-between mb-3">
-              <div class="h-5 w-24 rounded flex items-center justify-center text-[9px] border"
-                   [class.bg-slate-100]="previewMode() === 'light'" [class.dark:bg-slate-800]="previewMode() === 'light'"
-                   [class.border-slate-200]="previewMode() === 'light'" [class.dark:border-slate-700]="previewMode() === 'light'"
-                   [class.text-slate-400]="previewMode() === 'light'"
-                   [class.bg-slate-800]="previewMode() === 'dark'"
-                   [class.border-slate-700]="previewMode() === 'dark'"
-                   [class.text-slate-500]="previewMode() === 'dark'" [class.dark:text-slate-400]="previewMode() === 'dark'">
+              <div
+                class="h-5 w-24 rounded flex items-center justify-center text-[9px] border"
+                [ngClass]="previewMode() === 'light'
+                  ? 'bg-slate-100 border-slate-200 text-slate-400'
+                  : 'bg-slate-800 border-slate-700 text-slate-400'"
+              >
                 Search anything...
               </div>
               <div class="flex items-center gap-1.5">
-                <div class="w-5 h-5 rounded-full flex items-center justify-center"
-                     [class.bg-slate-100]="previewMode() === 'light'" [class.dark:bg-slate-800]="previewMode() === 'light'"
-                     [class.bg-slate-800]="previewMode() === 'dark'">
-                  <i class="pi pi-bell text-base"
-                     [class.text-slate-500]="previewMode() === 'light'" [class.dark:text-slate-400]="previewMode() === 'light'"
-                     [class.text-slate-400]="previewMode() === 'dark'"></i>
+                <div
+                  class="w-5 h-5 rounded-full flex items-center justify-center"
+                  [ngClass]="previewMode() === 'light'
+                    ? 'bg-slate-100 text-slate-500'
+                    : 'bg-slate-800 text-slate-400'"
+                >
+                  <fast-icon [icon]="bellIcon" className="w-3 h-3" />
                 </div>
-                <div class="w-5 h-5 rounded-full flex items-center justify-center text-[7px] font-bold text-white uppercase"
-                     [style.background]="primaryColor()">{{ userInitials }}</div>
+                <div
+                  class="w-5 h-5 rounded-full flex items-center justify-center text-[7px] font-bold text-white uppercase"
+                  [style.background]="primaryColor()"
+                >{{ userInitials() }}</div>
               </div>
             </div>
 
             <!-- Greeting -->
             <div class="mb-3">
-              <div class="text-[11px] font-bold mb-0.5"
-                   [class.text-slate-900]="previewMode() === 'light'" [class.dark:text-white]="previewMode() === 'light'"
-                   [class.text-white]="previewMode() === 'dark'">Welcome back, {{ userName }}!</div>
-              <div class="text-[9px]"
-                   [class.text-slate-400]="true">Here's what's happening in your workspace.</div>
+              <div
+                class="text-[11px] font-bold mb-0.5 truncate"
+                [ngClass]="previewMode() === 'light' ? 'text-slate-900' : 'text-white'"
+              >Welcome back, {{ userName() }}!</div>
+              <div class="text-[9px] text-slate-400">Here's what's happening in your workspace.</div>
             </div>
 
             <!-- Stats -->
             <div class="grid grid-cols-3 gap-2 mb-3">
               @for (stat of stats(); track stat.label) {
-                <div class="rounded-lg p-2 border"
-                     [class.bg-slate-50]="previewMode() === 'light'" [class.dark:bg-slate-950]="previewMode() === 'light'"
-                     [class.border-slate-100]="previewMode() === 'light'" [class.dark:border-slate-800]="previewMode() === 'light'"
-                     [class.bg-slate-900]="previewMode() === 'dark'"
-                     [class.border-slate-800]="previewMode() === 'dark'">
-                  <div class="text-[8px] mb-1"
-                       [class.text-slate-400]="true">{{ stat.label }}</div>
-                  <div class="text-[12px] font-bold"
-                       [class.text-slate-900]="previewMode() === 'light'" [class.dark:text-white]="previewMode() === 'light'"
-                       [class.text-white]="previewMode() === 'dark'">{{ stat.value }}</div>
-                  <div class="text-[8px] font-medium" style="color:#10b981">{{ stat.delta }}</div>
+                <div
+                  class="rounded-lg p-2 border"
+                  [ngClass]="previewMode() === 'light'
+                    ? 'bg-slate-50 border-slate-100'
+                    : 'bg-slate-900 border-slate-800'"
+                >
+                  <div class="text-[8px] text-slate-400 mb-1 truncate">{{ stat.label }}</div>
+                  <div
+                    class="text-[12px] font-bold"
+                    [ngClass]="previewMode() === 'light' ? 'text-slate-900' : 'text-white'"
+                  >{{ stat.value }}</div>
+                  <div class="text-[8px] font-medium truncate" [style.color]="secondaryColor()">{{ stat.delta }}</div>
                 </div>
               }
             </div>
 
             <!-- Recent Activity -->
-            <div class="text-[9px] font-semibold mb-1.5"
-                 [class.text-slate-700]="previewMode() === 'light'" [class.dark:text-slate-200]="previewMode() === 'light'"
-                 [class.text-slate-300]="previewMode() === 'dark'">Recent Activity</div>
+            <div
+              class="text-[9px] font-semibold mb-1.5"
+              [ngClass]="previewMode() === 'light' ? 'text-slate-700' : 'text-slate-300'"
+            >Recent Activity</div>
             @for (act of recentActivity(); track act.label) {
-              <div class="flex items-center gap-2 py-1.5 border-b last:border-0"
-                   [class.border-slate-100]="previewMode() === 'light'" [class.dark:border-slate-800]="previewMode() === 'light'"
-                   [class.border-slate-800]="previewMode() === 'dark'">
-                <div class="w-5 h-5 rounded-md flex items-center justify-center flex-none"
-                     [style.background]="primaryColor() + '22'">
-                  <i [class]="'pi ' + act.icon + ' text-base'"
-                     [style.color]="primaryColor()"></i>
+              <div
+                class="flex items-center gap-2 py-1.5 border-b last:border-0"
+                [ngClass]="previewMode() === 'light' ? 'border-slate-100' : 'border-slate-800'"
+              >
+                <div
+                  class="w-5 h-5 rounded-md flex items-center justify-center flex-none"
+                  [style.background]="primaryColor() + '22'"
+                  [style.color]="primaryColor()"
+                >
+                  <fast-icon [icon]="act.icon" className="w-3 h-3" />
                 </div>
                 <div class="min-w-0">
-                  <div class="text-[9px] font-medium truncate"
-                       [class.text-slate-800]="previewMode() === 'light'" [class.dark:text-slate-100]="previewMode() === 'light'"
-                       [class.text-slate-200]="previewMode() === 'dark'">{{ act.label }}</div>
+                  <div
+                    class="text-[9px] font-medium truncate"
+                    [ngClass]="previewMode() === 'light' ? 'text-slate-800' : 'text-slate-200'"
+                  >{{ act.label }}</div>
                   <div class="text-[8px] text-slate-400 truncate">{{ act.sub }}</div>
                 </div>
               </div>
@@ -318,14 +329,16 @@
         </div>
 
         <!-- Bottom notice -->
-        <div class="px-3 py-2 border-t flex items-center gap-2"
-             [class.border-slate-100]="previewMode() === 'light'" [class.dark:border-slate-800]="previewMode() === 'light'"
-             [class.border-slate-800]="previewMode() === 'dark'"
-             [class.bg-slate-50]="previewMode() === 'light'" [class.dark:bg-slate-950]="previewMode() === 'light'"
-             [class.bg-slate-900]="previewMode() === 'dark'">
-          <i class="pi pi-info-circle text-base" [style.color]="primaryColor()"></i>
-          <span class="text-[9px]"
-                [class.text-slate-400]="true">Changes are applied instantly for all users in your organization.</span>
+        <div
+          class="px-3 py-2 border-t flex items-center gap-2"
+          [ngClass]="previewMode() === 'light'
+            ? 'border-slate-100 bg-slate-50'
+            : 'border-slate-800 bg-slate-900'"
+        >
+          <span class="inline-flex shrink-0" [style.color]="primaryColor()">
+            <fast-icon [icon]="infoIcon" className="w-3 h-3" />
+          </span>
+          <span class="text-[9px] text-slate-400">Changes are applied instantly for all users in your organization.</span>
         </div>
 
       </div>

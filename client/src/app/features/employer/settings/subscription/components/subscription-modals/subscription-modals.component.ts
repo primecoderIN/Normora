@@ -1,4 +1,4 @@
-import { Component, input, output, signal, ChangeDetectionStrategy } from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, input, output, signal } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import {
   FastAlertComponent,
@@ -11,6 +11,7 @@ import {
 } from '@primecoderin/fast-ui-angular';
 import { Database, FileText } from 'lucide';
 import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.service';
+import { formatBytes, formatPercent } from '@core/utils/format.utils';
 
 @Component({
   selector: 'app-subscription-modals',
@@ -33,6 +34,8 @@ import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.
 export class SubscriptionModalsComponent {
   protected readonly fileTextIcon = FileText;
   protected readonly databaseIcon = Database;
+  protected readonly formatBytes = formatBytes;
+  protected readonly formatPercent = formatPercent;
 
   showQuotaDetails = input<boolean>(false);
   showDowngradeModal = input<boolean>(false);
@@ -58,34 +61,41 @@ export class SubscriptionModalsComponent {
   supportSubject = signal('');
   supportMessage = signal('');
   cancellationReason = signal('cost');
-  cancellationFeedback = signal('');
+
+  constructor() {
+    effect(() => {
+      if (!this.showCancelModal()) {
+        this.cancellationReason.set('cost');
+      }
+    });
+  }
 
   calcPercent(current: number, max: number): number {
     if (!max || max <= 0 || current <= 0) return 0;
     return Math.min(100, (current / max) * 100);
   }
 
-  formatPercent(current: number, max: number): string {
-    if (!max || max <= 0 || current <= 0) return '0%';
-    const ratio = (current / max) * 100;
-    if (ratio < 0.01) return '< 0.01%';
-    if (ratio < 1) return ratio.toFixed(2) + '%';
-    return Math.round(ratio) + '%';
+  closeDowngrade(): void {
+    if (this.isUpdating()) return;
+    this.onCloseDowngradeModal.emit();
   }
 
-  formatBytes(bytes: number): string {
-    if (bytes === 0) return '0 B';
-    const k = 1024;
-    const sizes = ['B', 'KB', 'MB', 'GB', 'TB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+  closeCancel(): void {
+    if (this.isUpdating()) return;
+    this.cancellationReason.set('cost');
+    this.onCloseCancelModal.emit();
+  }
+
+  closeSupport(): void {
+    if (this.isSubmittingSupport()) return;
+    this.onCloseSupportModal.emit();
   }
 
   submitSupport(): void {
     if (!this.supportMessage().trim()) return;
     this.onSubmitSupport.emit({
       subject: this.supportSubject(),
-      message: this.supportMessage()
+      message: this.supportMessage(),
     });
     this.supportSubject.set('');
     this.supportMessage.set('');

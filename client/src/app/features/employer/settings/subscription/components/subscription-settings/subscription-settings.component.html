@@ -18,59 +18,59 @@
       </fast-button>
     </div>
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-      <fast-text-field
-        type="email"
-        label="Billing Email Address"
-        placeholder="billing@yourcompany.com"
-        hint="All recurring payment invoices are dispatched to this address."
-        size="small"
-        [value]="emailField()"
-        (valueChange)="emailField.set($event)"
-      />
+    <form [formGroup]="billingForm" (ngSubmit)="save()" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <fast-form-text-field
+          [control]="billingForm.controls.billingEmail"
+          type="email"
+          label="Billing Email Address"
+          placeholder="billing@yourcompany.com"
+          hint="All recurring payment invoices are dispatched to this address."
+          [required]="true"
+          size="small"
+        />
 
-      <fast-text-field
-        type="text"
-        label="Organization Legal Name"
-        placeholder="e.g. Normora Technologies Pvt Ltd"
-        hint="Printed on official tax receipts and legal invoices."
-        size="small"
-        [value]="nameField()"
-        (valueChange)="nameField.set($event)"
-      />
+        <fast-form-text-field
+          [control]="billingForm.controls.companyLegalName"
+          type="text"
+          label="Organization Legal Name"
+          placeholder="e.g. Normora Technologies Pvt Ltd"
+          hint="Printed on official tax receipts and legal invoices."
+          [required]="true"
+          size="small"
+        />
 
-      <fast-text-field
-        type="text"
-        label="Tax ID / GSTIN / VAT Number"
-        placeholder="e.g. 29ABCDE1234F1Z5"
-        hint="Used for input tax credit claims."
-        size="small"
-        [value]="taxIdField()"
-        (valueChange)="taxIdField.set($event)"
-      />
+        <fast-form-text-field
+          [control]="billingForm.controls.taxId"
+          type="text"
+          label="Tax ID / GSTIN / VAT Number"
+          placeholder="e.g. 29ABCDE1234F1Z5"
+          hint="Used for input tax credit claims."
+          size="small"
+        />
 
-      <fast-text-field
-        type="text"
-        label="Registered Billing Address"
-        placeholder="Street, City, Postal Code, Country"
-        size="small"
-        [value]="addressField()"
-        (valueChange)="addressField.set($event)"
-      />
-    </div>
+        <fast-form-text-field
+          [control]="billingForm.controls.billingAddress"
+          type="text"
+          label="Registered Billing Address"
+          placeholder="Street, City, Postal Code, Country"
+          size="small"
+        />
+      </div>
 
-    <div class="pt-1">
-      <fast-button
-        variant="primary"
-        size="small"
-        [icon]="checkIcon"
-        [isLoading]="isSavingSettings()"
-        [disabled]="isSavingSettings()"
-        (clicked)="save()"
-      >
-        {{ isSavingSettings() ? 'Saving Changes…' : 'Save Invoicing Settings' }}
-      </fast-button>
-    </div>
+      <div class="pt-1">
+        <fast-button
+          type="submit"
+          variant="primary"
+          size="small"
+          [icon]="checkIcon"
+          [isLoading]="isSavingSettings()"
+          [disabled]="isSavingSettings() || billingForm.invalid"
+        >
+          {{ isSavingSettings() ? 'Saving Changes…' : 'Save Invoicing Settings' }}
+        </fast-button>
+      </div>
+    </form>
   </fast-card>
 
   <!-- Auto-Renewal & Payment Mandate Section -->
@@ -136,6 +136,8 @@
         <fast-button
           variant="primary"
           size="small"
+          [isLoading]="isUpdating()"
+          [disabled]="isUpdating()"
           (clicked)="onReactivateSubscription.emit()"
         >
           Resume Subscription
@@ -144,6 +146,7 @@
         <fast-button
           variant="destructive"
           size="small"
+          [disabled]="isUpdating()"
           (clicked)="onOpenCancelModal.emit()"
         >
           Request Subscription Cancellation

@@ -1,15 +1,18 @@
-import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { ActivatedRoute, Router } from '@angular/router';
 import {
-  SubscriptionService,
-  SubscriptionUsageDto,
-  PlanTierType,
-  TenantBillingDetailsDto
-} from '@core/services/subscription.service';
+  ChangeDetectionStrategy,
+  Component,
+  OnInit,
+  PLATFORM_ID,
+  inject,
+  signal,
+} from '@angular/core';
+import { CommonModule, isPlatformBrowser } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { PlanTierType, TenantBillingDetailsDto } from '@core/services/subscription.service';
 import { UserService } from '@core/services/user.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
+  FastAlertComponent,
   FastAvatarComponent,
   FastIconComponent,
   FastSegmentedControlComponent,
@@ -21,12 +24,9 @@ import { Bell, CreditCard } from 'lucide';
 import {
   BillingCycle,
   BillingInvoiceItem,
-  CurrencyConfig,
-  PlanTierDefinition,
-  SubscriptionTab
+  SubscriptionTab,
 } from './models/subscription.models';
-import { SUPPORTED_CURRENCIES, detectLocalCurrency } from './helpers/subscription-currency.helper';
-import { createPlanTierDefinitions } from './helpers/subscription-plans.helper';
+import { SubscriptionFacadeService } from './services/subscription-facade.service';
 import { SubscriptionOverviewComponent } from './components/subscription-overview/subscription-overview.component';
 import { SubscriptionInvoicesComponent } from './components/subscription-invoices/subscription-invoices.component';
 import { SubscriptionSettingsComponent } from './components/subscription-settings/subscription-settings.component';
@@ -39,8 +39,10 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
   selector: 'app-subscription',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [SubscriptionFacadeService],
   imports: [
     CommonModule,
+    FastAlertComponent,
     FastAvatarComponent,
     FastIconComponent,
     FastSegmentedControlComponent,
@@ -48,18 +50,20 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
     SubscriptionOverviewComponent,
     SubscriptionInvoicesComponent,
     SubscriptionSettingsComponent,
-    SubscriptionModalsComponent
+    SubscriptionModalsComponent,
   ],
   templateUrl: './subscription.component.html'
 })
 export class SubscriptionComponent implements OnInit {
   protected readonly bellIcon = Bell;
   protected readonly creditCardIcon = CreditCard;
-  private subscriptionService = inject(SubscriptionService);
-  private toastService = inject(FastUiToastService);
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  public userService = inject(UserService);
+
+  protected readonly facade = inject(SubscriptionFacadeService);
+  private readonly toastService = inject(FastUiToastService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly platformId = inject(PLATFORM_ID);
+  public readonly userService = inject(UserService);
 
   readonly tabItems: readonly SegmentedItem[] = [
     { value: 'overview', label: 'Overview', icon: 'dashboard' },
@@ -68,369 +72,102 @@ export class SubscriptionComponent implements OnInit {
     { value: 'settings', label: 'Settings', icon: 'settings' },
   ];
 
-  onTabSegmentChange(value: string): void {
-    if (value === 'overview' || value === 'history' || value === 'invoices' || value === 'settings') {
-      this.setTab(value);
-    }
-  }
-
-  // Active Tab Navigation
   activeTab = signal<SubscriptionTab>('overview');
-
-  // Billing Cycle Toggle (Monthly vs Annual - Save 20%)
-  billingCycle = signal<BillingCycle>('monthly');
-
-  // Usage & Quota State
-  usage = signal<SubscriptionUsageDto | null>(null);
-  isLoading = signal(true);
-  isUpdating = signal(false);
-  selectedTierLoading = signal<PlanTierType | null>(null);
-  errorMessage = signal<string | null>(null);
-
-  // Currencies
-  readonly currencies = SUPPORTED_CURRENCIES;
-  readonly selectedCurrency = signal<string>(detectLocalCurrency());
-  readonly isDetectedCurrency = signal<boolean>(true);
-  readonly isWorkspaceCurrency = signal<boolean>(false);
-
-  // Modals & Dialog State
   showQuotaDetails = signal(false);
   showCancelModal = signal(false);
   showDowngradeModal = signal(false);
   pendingDowngradeTier = signal<PlanTierType | null>(null);
   showSupportModal = signal(false);
 
-  // Settings Form State
-  billingEmail = signal('');
-  companyLegalName = signal('');
-  taxId = signal('');
-  billingAddress = signal('');
-  isSavingSettings = signal(false);
-  isTogglingAutoRenew = signal(false);
-
-  // Invoices
-  readonly invoices = signal<BillingInvoiceItem[]>([]);
-
-  readonly activeCurrencyConfig = computed<CurrencyConfig>(() => {
-    return this.currencies.find(c => c.code === this.selectedCurrency()) || this.currencies[0];
-  });
-
-  readonly userInitials = computed(() => {
-    const name = this.userService.currentUser()?.displayName?.trim() || 'User';
-    const parts = name.split(' ').filter(Boolean);
-    if (parts.length >= 2) {
-      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
-    }
-    return name.slice(0, 2).toUpperCase();
-  });
-
-  readonly activePlanTier = computed<PlanTierType>(() => {
-    return this.usage()?.planTier ?? 'Free';
-  });
-
-  readonly currentPlanName = computed(() => {
-    const tier = this.activePlanTier();
-    if (tier === 'Enterprise') return 'Enterprise';
-    if (tier === 'Pro') return 'Pro Workspace';
-    return 'Starter / Free';
-  });
-
-  readonly currentPlanDescription = computed(() => {
-    const tier = this.activePlanTier();
-    if (tier === 'Enterprise') return 'Maximum scale, custom quotas, and enterprise-grade compliance.';
-    if (tier === 'Pro') return 'Expanded capacity with department scoping for growing organizations.';
-    return 'Essential AI knowledge base for small teams getting started.';
-  });
-
-  readonly currentPlanPriceFormatted = computed(() => {
-    const tier = this.activePlanTier();
-    const curr = this.activeCurrencyConfig();
-    const isAnnual = this.billingCycle() === 'annual';
-    if (tier === 'Enterprise') {
-      return isAnnual ? `${curr.enterprisePriceAnnual} / month` : `${curr.enterprisePriceMonthly} / month`;
-    }
-    if (tier === 'Pro') {
-      return isAnnual ? `${curr.proPriceAnnual} / month` : `${curr.proPriceMonthly} / month`;
-    }
-    return `${curr.symbol}0 / month`;
-  });
-
-  readonly isFreePlan = computed(() => {
-    const tier = this.usage()?.planTier;
-    return !tier || tier === 'Free';
-  });
-
-  readonly hasActiveSubscription = computed(() => {
-    return this.usage()?.hasActiveSubscription ?? false;
-  });
-
-  readonly renewalDateFormatted = computed(() => {
-    const u = this.usage();
-    if (this.isFreePlan() || !u?.hasActiveSubscription) {
-      return null;
-    }
-    if (u?.currentPeriodEndUtc) {
-      return u.currentPeriodEndUtc;
-    }
-    if (u?.validUntil) {
-      return u.validUntil;
-    }
-    return null;
-  });
-
-  readonly planDefinitions = computed<PlanTierDefinition[]>(() => {
-    return createPlanTierDefinitions(this.activeCurrencyConfig(), this.billingCycle() === 'annual');
-  });
-
-  readonly docPercent = computed(() => {
-    const u = this.usage();
-    if (!u || !u.maxDocuments) return 0;
-    return Math.min(100, (u.currentDocuments / u.maxDocuments) * 100);
-  });
-
-  readonly empPercent = computed(() => {
-    const u = this.usage();
-    if (!u || !u.maxEmployees) return 0;
-    return Math.min(100, (u.currentEmployees / u.maxEmployees) * 100);
-  });
-
-  readonly storagePercent = computed(() => {
-    const u = this.usage();
-    if (!u || !u.maxStorageBytes) return 0;
-    return Math.min(100, (u.currentStorageBytes / u.maxStorageBytes) * 100);
-  });
-
-  private readonly tierHierarchy: Record<PlanTierType, number> = {
-    Free: 0,
-    Pro: 1,
-    Enterprise: 2
-  };
+  // Delegated facade signals exposed cleanly to template bindings
+  readonly billingCycle = this.facade.billingCycle;
+  readonly usage = this.facade.usage;
+  readonly isLoading = this.facade.isLoading;
+  readonly isUpdating = this.facade.isUpdating;
+  readonly selectedTierLoading = this.facade.selectedTierLoading;
+  readonly errorMessage = this.facade.errorMessage;
+  readonly currencies = this.facade.currencies;
+  readonly selectedCurrency = this.facade.selectedCurrency;
+  readonly billingEmail = this.facade.billingEmail;
+  readonly companyLegalName = this.facade.companyLegalName;
+  readonly taxId = this.facade.taxId;
+  readonly billingAddress = this.facade.billingAddress;
+  readonly isSavingSettings = this.facade.isSavingSettings;
+  readonly isTogglingAutoRenew = this.facade.isTogglingAutoRenew;
+  readonly invoices = this.facade.invoices;
+  readonly currentPlanName = this.facade.currentPlanName;
+  readonly currentPlanDescription = this.facade.currentPlanDescription;
+  readonly currentPlanPriceFormatted = this.facade.currentPlanPriceFormatted;
+  readonly currentPlanBillingLabel = this.facade.currentPlanBillingLabel;
+  readonly renewalDateFormatted = this.facade.renewalDateFormatted;
+  readonly planDefinitions = this.facade.planDefinitions;
+  readonly docPercent = this.facade.docPercent;
+  readonly empPercent = this.facade.empPercent;
+  readonly storagePercent = this.facade.storagePercent;
+  readonly isFreePlan = this.facade.isFreePlan;
 
   ngOnInit(): void {
     this.handleRouteParams();
-    this.loadUsage();
-    this.initSettingsForm();
+    this.facade.loadUsage();
+    this.facade.initBillingDetails();
   }
 
-  private initSettingsForm(): void {
-    const user = this.userService.currentUser();
-    if (user) {
-      this.billingEmail.set(user.email || '');
-      this.companyLegalName.set(this.userService.activeTenantName() || 'Normora Technologies Inc.');
+  onTabSegmentChange(value: string): void {
+    if (value === 'overview' || value === 'history' || value === 'invoices' || value === 'settings') {
+      this.setTab(value);
     }
-
-    this.subscriptionService.getBillingDetails().subscribe({
-      next: (details) => {
-        if (details) {
-          if (details.billingEmail) this.billingEmail.set(details.billingEmail);
-          if (details.companyLegalName) this.companyLegalName.set(details.companyLegalName);
-          if (details.taxId) this.taxId.set(details.taxId);
-          if (details.billingAddress) this.billingAddress.set(details.billingAddress);
-        }
-      },
-      error: () => {
-        if (!this.taxId()) this.taxId.set('GSTIN29ABCDE1234F1Z5');
-        if (!this.billingAddress()) this.billingAddress.set('Level 4, Prestige Tech Park, Bangalore 560103, India');
-      }
-    });
   }
 
   setTab(tab: SubscriptionTab): void {
     this.activeTab.set(tab);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    const main = document.querySelector('main');
+    if (main) main.scrollTo({ top: 0, behavior: 'auto' });
+    else window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
   setBillingCycle(cycle: BillingCycle): void {
-    this.billingCycle.set(cycle);
+    this.facade.billingCycle.set(cycle);
   }
 
   setCurrency(code: string): void {
-    if (this.selectedCurrency() === code) return;
-    this.selectedCurrency.set(code);
-    this.isDetectedCurrency.set(false);
-    this.isWorkspaceCurrency.set(true);
+    this.facade.setCurrency(code);
+  }
 
-    this.subscriptionService.updateCurrency(code).subscribe({
-      next: (updated) => {
-        if (updated) {
-          this.usage.set(updated);
-        }
-        this.toastService.success(
-          `${ApiMessages.CurrencyUpdated.summary}: ${ApiMessages.CurrencyUpdated.detail(code)}`
-        );
-      },
-      error: () => {
-        this.toastService.error(
-          `${ApiMessages.CurrencyUpdateFailed.summary}: ${ApiMessages.CurrencyUpdateFailed.detail}`
-        );
-      }
-    });
+  loadUsage(): void {
+    this.facade.loadUsage();
   }
 
   scrollToPlanTiers(): void {
     this.activeTab.set('overview');
+    if (!isPlatformBrowser(this.platformId)) return;
     setTimeout(() => {
-      const el = document.getElementById('workspace-tiers');
-      if (el) {
-        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
+      document.getElementById('workspace-tiers')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 100);
   }
 
-  private handleRouteParams(): void {
-    const status = this.route.snapshot.queryParamMap.get('status');
-    const error = this.route.snapshot.queryParamMap.get('error');
-    if (status === 'success') {
-      this.toastService.success(
-        `${ApiMessages.CheckoutSuccess.summary}: ${ApiMessages.CheckoutSuccess.detail}`
-      );
-      this.clearQueryParams();
-      this.loadUsage();
-    } else if (status === 'cancelled' || status === 'failed') {
-      this.toastService.error(
-        `${ApiMessages.CheckoutFailed.summary}: ${error ? decodeURIComponent(error) : ApiMessages.CheckoutCancelled.detail}`
-      );
-      this.clearQueryParams();
-    }
-  }
-
-  private clearQueryParams(): void {
-    this.router.navigate([], {
-      relativeTo: this.route,
-      queryParams: {},
-      replaceUrl: true
-    });
-  }
-
-  loadUsage(): void {
-    this.isLoading.set(true);
-    this.errorMessage.set(null);
-
-    this.subscriptionService.getUsage().subscribe({
-      next: (data) => {
-        this.usage.set(data);
-        if (data.currency) {
-          const upper = data.currency.toUpperCase();
-          const match = this.currencies.find(c => c.code === upper);
-          if (match) {
-            this.selectedCurrency.set(upper);
-            this.isWorkspaceCurrency.set(true);
-            this.isDetectedCurrency.set(false);
-          }
-        }
-        this.isLoading.set(false);
-      },
-      error: () => {
-        const fallback: SubscriptionUsageDto = {
-          planTier: 'Free',
-          maxDocuments: 10,
-          currentDocuments: 0,
-          maxEmployees: 5,
-          currentEmployees: 1,
-          maxStorageBytes: 50 * 1024 * 1024,
-          currentStorageBytes: 0,
-          validUntil: null,
-          isDocumentLimitReached: false,
-          isEmployeeLimitReached: false,
-          isStorageLimitReached: false,
-          hasActiveSubscription: false,
-          subscriptionStatus: 'free',
-          currentPeriodEndUtc: null,
-          cancelAtPeriodEnd: false,
-          currency: 'inr'
-        };
-        this.usage.set(fallback);
-        this.isLoading.set(false);
-      }
-    });
-
-    this.loadInvoices();
-  }
-
-  loadInvoices(): void {
-    this.subscriptionService.getInvoices().subscribe({
-      next: (invoiceList) => {
-        if (invoiceList) {
-          this.invoices.set(invoiceList.map(inv => ({
-            id: inv.id,
-            invoiceNumber: inv.invoiceNumber,
-            date: new Date(inv.date),
-            tier: inv.tier,
-            amount: inv.amount,
-            currency: inv.currency,
-            cycle: inv.cycle,
-            status: inv.status
-          })));
-        }
-      },
-      error: () => {
-        // Retain current invoices if network error
-      }
-    });
-  }
-
   selectPlan(tier: PlanTierType): void {
-    const currentTier = this.activePlanTier();
-    if (currentTier === tier) return;
-
-    if ((this.tierHierarchy[tier] ?? 0) < (this.tierHierarchy[currentTier] ?? 0)) {
+    if (this.facade.activePlanTier() === tier) return;
+    if (this.facade.isDowngrade(tier)) {
       this.pendingDowngradeTier.set(tier);
       this.showDowngradeModal.set(true);
       return;
     }
-
-    this.isUpdating.set(true);
-    this.selectedTierLoading.set(tier);
-
-    this.subscriptionService
-      .createCheckoutSession(tier, this.selectedCurrency().toLowerCase(), this.billingCycle())
-      .subscribe({
-        next: (session) => {
-          if (session && session.actionUrl) {
-            this.subscriptionService.submitPaymentForm(session);
-          } else {
-            this.isUpdating.set(false);
-            this.selectedTierLoading.set(null);
-          }
-        },
-        error: () => {
-          this.isUpdating.set(false);
-          this.selectedTierLoading.set(null);
-          this.toastService.error(
-            `${ApiMessages.CheckoutFailed.summary}: ${ApiMessages.CheckoutFailed.detail}`
-          );
-        }
-      });
+    this.facade.startUpgradeCheckout(tier);
   }
 
   confirmDowngrade(): void {
     const tier = this.pendingDowngradeTier();
     if (!tier) return;
-
-    this.isUpdating.set(true);
-    this.subscriptionService.updateTier(tier).subscribe({
-      next: (updated) => {
-        this.usage.set(updated);
-        this.isUpdating.set(false);
-        this.showDowngradeModal.set(false);
-        this.pendingDowngradeTier.set(null);
-        this.toastService.success(
-          `${ApiMessages.SubscriptionDowngradeSuccess.summary}: ${ApiMessages.SubscriptionDowngradeSuccess.detail(tier)}`
-        );
-      },
-      error: () => {
-        this.isUpdating.set(false);
-        this.showDowngradeModal.set(false);
-        this.pendingDowngradeTier.set(null);
-        this.toastService.error(
-          `${ApiMessages.SubscriptionDowngradeFailed.summary}: ${ApiMessages.SubscriptionDowngradeFailed.detail}`
-        );
-      }
+    this.facade.downgradeTier(tier, () => {
+      this.showDowngradeModal.set(false);
+      this.pendingDowngradeTier.set(null);
     });
   }
 
   openCancelModal(): void {
-    if (this.isFreePlan() || !this.hasActiveSubscription()) {
+    if (this.facade.isFreePlan() || !this.facade.hasActiveSubscription()) {
       this.toastService.info(
         `${ApiMessages.CannotCancelFreePlan.summary}: ${ApiMessages.CannotCancelFreePlan.detail}`
       );
@@ -440,177 +177,79 @@ export class SubscriptionComponent implements OnInit {
   }
 
   confirmCancelSubscription(): void {
-    if (this.isFreePlan() || !this.hasActiveSubscription()) {
-      this.showCancelModal.set(false);
-      this.toastService.info(
-        `${ApiMessages.CannotCancelFreePlan.summary}: ${ApiMessages.CannotCancelFreePlan.detail}`
-      );
-      return;
-    }
-    this.isUpdating.set(true);
-    this.subscriptionService.cancelSubscription().subscribe({
-      next: (updated) => {
-        this.usage.set(updated);
-        this.isUpdating.set(false);
-        this.showCancelModal.set(false);
-        this.toastService.success(
-          `${ApiMessages.SubscriptionCancelled.summary}: ${ApiMessages.SubscriptionCancelled.detail}`
-        );
-      },
-      error: () => {
-        this.isUpdating.set(false);
-        this.showCancelModal.set(false);
-        this.toastService.error(
-          `${ApiMessages.SubscriptionCancelFailed.summary}: ${ApiMessages.SubscriptionCancelFailed.detail}`
-        );
-      }
-    });
+    this.facade.cancelSubscription(() => this.showCancelModal.set(false));
   }
 
   reactivateSubscription(): void {
-    if (this.isFreePlan() || !this.hasActiveSubscription()) {
-      this.toastService.info(
-        `${ApiMessages.CannotReactivateFreePlan.summary}: ${ApiMessages.CannotReactivateFreePlan.detail}`
-      );
-      return;
-    }
-    this.isUpdating.set(true);
-    this.subscriptionService.reactivateSubscription().subscribe({
-      next: (updated) => {
-        this.usage.set(updated);
-        this.isUpdating.set(false);
-        this.toastService.success(
-          `${ApiMessages.SubscriptionReactivated.summary}: ${ApiMessages.SubscriptionReactivated.detail}`
-        );
-      },
-      error: () => {
-        this.isUpdating.set(false);
-        this.toastService.error(
-          `${ApiMessages.SubscriptionReactivateFailed.summary}: ${ApiMessages.SubscriptionReactivateFailed.detail}`
-        );
-      }
-    });
+    this.facade.reactivateSubscription();
   }
 
   downloadInvoice(invoice: BillingInvoiceItem): void {
-    const targetId = invoice.id || 'latest';
-    const invoiceNum = invoice.invoiceNumber || 'INV-Latest';
-
-    this.toastService.info(
-      `${ApiMessages.InvoicePreparing.summary}: ${ApiMessages.InvoicePreparing.detail(invoiceNum)}`
-    );
-
-    this.subscriptionService.downloadInvoiceFile(targetId).subscribe({
-      next: (blob) => {
-        const url = window.URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `${invoiceNum}.html`;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        window.URL.revokeObjectURL(url);
-        this.toastService.success(
-          `${ApiMessages.InvoiceDownloaded.summary}: ${ApiMessages.InvoiceDownloaded.detail(invoiceNum)}`
-        );
-      },
-      error: () => {
-        this.toastService.error(
-          `${ApiMessages.InvoiceDownloadFailed.summary}: ${ApiMessages.InvoiceDownloadFailed.detail}`
-        );
-      }
-    });
+    this.facade.downloadInvoice(invoice);
   }
 
   downloadLatestInvoice(): void {
-    const latest = this.invoices()[0];
-    if (latest) {
-      this.downloadInvoice(latest);
-    } else {
-      this.subscriptionService.downloadInvoiceFile('latest').subscribe({
-        next: (blob) => {
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = 'tax-invoice-latest.html';
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          window.URL.revokeObjectURL(url);
-          this.toastService.success(
-            `${ApiMessages.InvoiceDownloaded.summary}: ${ApiMessages.InvoiceDownloaded.detail('tax-invoice-latest')}`
-          );
-        },
-        error: () => {
-          this.toastService.error(
-            `${ApiMessages.InvoiceDownloadFailed.summary}: ${ApiMessages.InvoiceDownloadFailed.detail}`
-          );
-        }
-      });
-    }
+    this.facade.downloadInvoice(this.invoices()[0]);
   }
 
-  saveBillingSettings(details: {
-    billingEmail: string;
-    companyLegalName: string;
-    taxId: string;
-    billingAddress: string;
-  }): void {
-    this.isSavingSettings.set(true);
-    const payload: TenantBillingDetailsDto = details;
-
-    this.subscriptionService.updateBillingDetails(payload).subscribe({
-      next: (updated) => {
-        this.isSavingSettings.set(false);
-        if (updated) {
-          this.billingEmail.set(updated.billingEmail);
-          this.companyLegalName.set(updated.companyLegalName);
-          this.taxId.set(updated.taxId);
-          this.billingAddress.set(updated.billingAddress);
-        }
-        this.toastService.success(
-          `${ApiMessages.BillingSettingsSaved.summary}: ${ApiMessages.BillingSettingsSaved.detail}`
-        );
-      },
-      error: () => {
-        this.isSavingSettings.set(false);
-        this.toastService.error(
-          `${ApiMessages.BillingSettingsSaveFailed.summary}: ${ApiMessages.BillingSettingsSaveFailed.detail}`
-        );
-      }
-    });
+  saveBillingSettings(details: TenantBillingDetailsDto): void {
+    this.facade.saveBillingSettings(details);
   }
 
   toggleAutoRenew(enabled: boolean): void {
-    this.isTogglingAutoRenew.set(true);
-    this.subscriptionService.toggleAutoRenew(enabled).subscribe({
-      next: (updated) => {
-        this.isTogglingAutoRenew.set(false);
-        if (updated) {
-          this.usage.set(updated);
-        }
-        this.toastService.success(
-          `${ApiMessages.AutoRenewUpdated.summary}: ${ApiMessages.AutoRenewUpdated.detail}`
-        );
-      },
-      error: () => {
-        this.isTogglingAutoRenew.set(false);
-        this.toastService.error(
-          `${ApiMessages.AutoRenewFailed.summary}: ${ApiMessages.AutoRenewFailed.detail}`
-        );
-      }
-    });
+    this.facade.toggleAutoRenew(enabled);
   }
 
   submitSupportRequest(req: { subject: string; message: string }): void {
-    if (!req.message.trim()) return;
-    this.isUpdating.set(true);
-    setTimeout(() => {
-      this.isUpdating.set(false);
-      this.showSupportModal.set(false);
+    const trimmedMessage = req.message.trim();
+    if (!trimmedMessage) return;
+
+    const workspace = this.userService.activeTenantName() || 'Normora Workspace';
+    const subject = encodeURIComponent(
+      `[Billing Support - ${workspace}] ${req.subject.trim() || 'Subscription Inquiry'}`
+    );
+    const body = encodeURIComponent(
+      `${trimmedMessage}\n\n---\nWorkspace: ${workspace}\nCurrent Plan: ${this.currentPlanName()}`
+    );
+
+    if (isPlatformBrowser(this.platformId)) {
+      window.location.href = `mailto:support@normora.io?subject=${subject}&body=${body}`;
+    }
+
+    this.showSupportModal.set(false);
+    this.toastService.info(
+      `${ApiMessages.SupportEmailDraftOpened.summary}: ${ApiMessages.SupportEmailDraftOpened.detail}`
+    );
+  }
+
+  private handleRouteParams(): void {
+    const status = this.route.snapshot.queryParamMap.get('status');
+    const error = this.route.snapshot.queryParamMap.get('error');
+
+    if (status === 'success') {
       this.toastService.success(
-        `${ApiMessages.SupportRequestSubmitted.summary}: ${ApiMessages.SupportRequestSubmitted.detail}`
+        `${ApiMessages.CheckoutSuccess.summary}: ${ApiMessages.CheckoutSuccess.detail}`
       );
-    }, 700);
+      this.clearQueryParams();
+    } else if (status === 'cancelled' || status === 'failed') {
+      let decodedError: string = ApiMessages.CheckoutCancelled.detail;
+      if (error) {
+        try {
+          decodedError = decodeURIComponent(error);
+        } catch {
+          decodedError = error;
+        }
+      }
+      this.toastService.error(`${ApiMessages.CheckoutFailed.summary}: ${decodedError}`);
+      this.clearQueryParams();
+    }
+  }
+
+  private clearQueryParams(): void {
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: {},
+      replaceUrl: true,
+    });
   }
 }

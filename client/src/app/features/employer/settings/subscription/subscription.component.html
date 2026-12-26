@@ -1,4 +1,4 @@
-<div class="w-full space-y-5 isolate">
+<div class="w-full space-y-5">
 
   <!-- Header with Actions & User Avatar -->
   <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
@@ -16,15 +16,17 @@
       </div>
     </div>
 
-    <!-- Header Right Icons: Notification Bell & User Avatar -->
+    <!-- Header Right Icons: Billing History Shortcut & User Avatar -->
     <div class="flex items-center gap-2.5 self-end sm:self-auto">
       <button
         type="button"
         (click)="setTab('history')"
-        aria-label="Billing notifications"
+        aria-label="View billing history"
         class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center relative transition-colors cursor-pointer">
         <fast-icon [icon]="bellIcon" className="w-4 h-4" />
-        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+        @if (!isFreePlan() && usage()?.cancelAtPeriodEnd) {
+          <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-amber-500 ring-2 ring-white dark:ring-slate-900"></span>
+        }
       </button>
 
       <fast-avatar
@@ -46,6 +48,17 @@
     />
   </div>
 
+  <!-- Error Banner -->
+  @if (errorMessage()) {
+    <fast-alert
+      tone="error"
+      title="Billing data unavailable"
+      [description]="errorMessage()!"
+      actionLabel="Try Again"
+      (actionClick)="loadUsage()"
+    />
+  }
+
   <!-- Loading State -->
   @if (isLoading()) {
     <div class="grid grid-cols-1 md:grid-cols-3 gap-4 py-4">
@@ -53,7 +66,7 @@
       <fast-skeleton-card [lines]="4" />
       <fast-skeleton-card [lines]="4" />
     </div>
-  } @else {
+  } @else if (usage() || activeTab() !== 'overview') {
     <!-- TAB 1: OVERVIEW -->
     @if (activeTab() === 'overview') {
       <app-subscription-overview
@@ -65,6 +78,7 @@
         [currentPlanName]="currentPlanName()"
         [currentPlanDescription]="currentPlanDescription()"
         [currentPlanPriceFormatted]="currentPlanPriceFormatted()"
+        [currentPlanBillingLabel]="currentPlanBillingLabel()"
         [renewalDateFormatted]="renewalDateFormatted()"
         [isUpdating]="isUpdating()"
         [selectedTierLoading]="selectedTierLoading()"
@@ -117,6 +131,7 @@
         [taxId]="taxId()"
         [billingAddress]="billingAddress()"
         [isSavingSettings]="isSavingSettings()"
+        [isUpdating]="isUpdating()"
         [cancelAtPeriodEnd]="usage()?.cancelAtPeriodEnd ?? false"
         [autoRenewEnabled]="usage()?.autoRenewEnabled ?? false"
         [hasMandate]="usage()?.hasMandate ?? false"
@@ -144,6 +159,7 @@
   [pendingDowngradeTier]="pendingDowngradeTier()"
   [renewalDateFormatted]="renewalDateFormatted()"
   [isUpdating]="isUpdating()"
+  [isSubmittingSupport]="isUpdating()"
   [isFreePlan]="isFreePlan()"
   (onCloseQuotaDetails)="showQuotaDetails.set(false)"
   (onCloseDowngradeModal)="showDowngradeModal.set(false)"

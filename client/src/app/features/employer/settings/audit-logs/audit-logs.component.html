@@ -93,118 +93,119 @@
   }
 
   <!-- Logs Data Table Container -->
-  <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
-    @if (!isLoading() && logs().length === 0) {
-      <div class="p-6">
-        <fast-empty-state
-          title="No audit records found"
-          description="No actions match your current search or date filters. Try broadening your query criteria."
-          [icon]="shieldIcon"
-          variant="inline"
-          [compact]="true"
-        >
-          @if (searchQuery() || selectedAction() || selectedDateRange() !== 'all') {
-            <fast-button variant="outline" size="small" icon="close" (clicked)="resetFilters()">
-              Reset Filters
-            </fast-button>
-          }
-        </fast-empty-state>
-      </div>
-    } @else {
-      <fast-data-table
-        [rows]="sortedRows()"
-        [columns]="columns()"
-        [rowKey]="trackByLogId"
-        [(sort)]="sortState"
-        [isLoading]="isLoading()"
-        [loadingRows]="6"
-        [dense]="true"
-        aria-label="Workspace audit logs"
-        className="border-0! rounded-none!"
-      />
-    }
-
-    <ng-template #timestampTpl let-row>
-      <div>
-        <div class="font-medium text-slate-900 dark:text-slate-200 text-xs">
-          {{ row.occurredAt | date:'mediumDate' }}
+  @if (!errorMessage() || logs().length > 0) {
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs overflow-hidden">
+      @if (!isLoading() && !errorMessage() && logs().length === 0) {
+        <div class="p-6">
+          <fast-empty-state
+            title="No audit records found"
+            description="No actions match your current search or date filters. Try broadening your query criteria."
+            [icon]="shieldIcon"
+            variant="inline"
+            [compact]="true"
+          >
+            @if (searchQuery() || selectedAction() || selectedDateRange() !== 'all') {
+              <fast-button variant="outline" size="small" icon="close" (clicked)="resetFilters()">
+                Reset Filters
+              </fast-button>
+            }
+          </fast-empty-state>
         </div>
-        <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
-          {{ row.occurredAt | date:'mediumTime' }}
-        </div>
-      </div>
-    </ng-template>
-
-    <ng-template #actionTpl let-row>
-      <fast-tag [tone]="getActionTone(row.action)" size="small">
-        {{ row.action }}
-      </fast-tag>
-    </ng-template>
-
-    <ng-template #actorTpl let-row>
-      <div class="flex items-center gap-2">
-        <fast-avatar
-          [name]="row.actorName || row.actorEmail || 'System'"
-          size="small"
-          tone="soft"
-          shape="circle"
-          className="shrink-0"
-        />
-        <div class="min-w-0">
-          <div class="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate">
-            {{ row.actorName || 'Workspace Member' }}
-          </div>
-          <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-            {{ row.actorEmail || row.actorUserId || 'System Action' }}
-          </div>
-        </div>
-      </div>
-    </ng-template>
-
-    <ng-template #targetTpl let-row>
-      @if (row.targetType) {
-        <fast-tag tone="neutral" size="small">{{ row.targetType }}</fast-tag>
-        @if (row.targetId) {
-          <div class="text-[11px] text-slate-400 font-mono truncate max-w-28 mt-0.5" [title]="row.targetId">
-            {{ row.targetId }}
-          </div>
-        }
       } @else {
-        <span class="text-xs text-slate-400">—</span>
-      }
-    </ng-template>
-
-    <ng-template #metadataTpl let-row>
-      <div class="max-w-56 text-xs text-slate-600 dark:text-slate-400 truncate font-mono bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded border border-slate-200/60 dark:border-slate-700/60">
-        {{ row.metadata || 'None' }}
-      </div>
-    </ng-template>
-
-    <ng-template #detailsTpl let-row>
-      <fast-button
-        variant="outline"
-        size="small"
-        [icon]="eyeIcon"
-        (clicked)="viewDetails(row.raw)"
-      >
-        Inspect
-      </fast-button>
-    </ng-template>
-
-    <!-- Paginator Footer -->
-    @if (!isLoading() && totalRecords() > 0) {
-      <div class="border-t border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/50 dark:bg-slate-900">
-        <fast-pagination
-          [page]="currentPage()"
-          (pageChange)="onPageChange($event)"
-          [pageSize]="pageSize()"
-          (pageSizeChange)="onPageSizeChange($event)"
-          [totalItems]="totalRecords()"
-          [pageSizeOptions]="[10, 20, 50]"
+        <fast-data-table
+          [rows]="rows()"
+          [columns]="columns()"
+          [rowKey]="trackByLogId"
+          [isLoading]="isLoading()"
+          [loadingRows]="6"
+          [dense]="true"
+          aria-label="Workspace audit logs"
+          className="border-0! rounded-none!"
         />
-      </div>
-    }
-  </div>
+      }
+
+      <ng-template #timestampTpl let-row>
+        <div>
+          <div class="font-medium text-slate-900 dark:text-slate-200 text-xs">
+            {{ row.occurredAt | date:'mediumDate':'UTC' }}
+          </div>
+          <div class="text-[11px] text-slate-500 dark:text-slate-400 font-mono">
+            {{ row.occurredAt | date:'mediumTime':'UTC' }} UTC
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #actionTpl let-row>
+        <fast-tag [tone]="getActionTone(row.action)" size="small">
+          {{ row.action }}
+        </fast-tag>
+      </ng-template>
+
+      <ng-template #actorTpl let-row>
+        <div class="flex items-center gap-2">
+          <fast-avatar
+            [name]="row.actorName || row.actorEmail || 'System'"
+            size="small"
+            tone="soft"
+            shape="circle"
+            className="shrink-0"
+          />
+          <div class="min-w-0">
+            <div class="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate">
+              {{ row.actorName || 'Workspace Member' }}
+            </div>
+            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
+              {{ row.actorEmail || row.actorUserId || 'System Action' }}
+            </div>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #targetTpl let-row>
+        @if (row.targetType) {
+          <fast-tag tone="neutral" size="small">{{ row.targetType }}</fast-tag>
+          @if (row.targetId) {
+            <div class="text-[11px] text-slate-400 font-mono truncate max-w-28 mt-0.5" [title]="row.targetId">
+              {{ row.targetId }}
+            </div>
+          }
+        } @else {
+          <span class="text-xs text-slate-400">—</span>
+        }
+      </ng-template>
+
+      <ng-template #metadataTpl let-row>
+        <div class="max-w-56 text-xs text-slate-600 dark:text-slate-400 truncate font-mono bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded border border-slate-200/60 dark:border-slate-700/60">
+          {{ row.metadata || 'None' }}
+        </div>
+      </ng-template>
+
+      <ng-template #detailsTpl let-row>
+        <fast-button
+          variant="outline"
+          size="small"
+          [icon]="eyeIcon"
+          (clicked)="viewDetails(row.raw)"
+        >
+          Inspect
+        </fast-button>
+      </ng-template>
+
+      <!-- Paginator Footer -->
+      @if (!isLoading() && totalRecords() > 0) {
+        <div class="border-t border-slate-200 dark:border-slate-800 px-4 py-2 bg-slate-50/50 dark:bg-slate-900">
+          <fast-pagination
+            [page]="currentPage()"
+            (pageChange)="onPageChange($event)"
+            [pageSize]="pageSize()"
+            (pageSizeChange)="onPageSizeChange($event)"
+            [totalItems]="totalRecords()"
+            [pageSizeOptions]="[10, 20, 50]"
+          />
+        </div>
+      }
+    </div>
+  }
 
   <!-- Detail Inspection Dialog -->
   <fast-dialog
@@ -227,7 +228,7 @@
             </span>
           </div>
           <div class="text-xs font-mono text-slate-500 dark:text-slate-400">
-            {{ log.occurredAt | date:'medium' }}
+            {{ log.occurredAt | date:'medium':'UTC' }} UTC
           </div>
         </div>
 
@@ -249,7 +250,7 @@
             [code]="formatMetadata(log.metadata)"
             variant="block"
             language="json"
-            className="max-h-56 overflow-y-auto"
+            className="max-h-56 overflow-y-auto custom-scrollbar"
           />
         </div>
       </div>
