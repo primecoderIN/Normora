@@ -4,15 +4,46 @@ import { roleGuard } from '@core/guards/role.guard';
 import { workspaceGuard } from '@core/guards/workspace.guard';
 
 export const routes: Routes = [
-  // Public vs Protected routes: Login and callbacks are public, but all workspace views are strictly protected by our Auth and Role guards
+  // Public SEO & marketing routes (server-rendered via app.routes.server.ts)
   {
     path: '',
-    loadComponent: () => import('./features/auth/login/login').then(m => m.Login),
+    loadComponent: () => import('./features/public/pages/landing/public-landing.component').then(m => m.PublicLandingComponent),
     pathMatch: 'full'
+  },
+  {
+    path: 'how-it-works',
+    loadComponent: () => import('./features/public/pages/how-it-works/public-how-it-works.component').then(m => m.PublicHowItWorksComponent)
+  },
+  {
+    path: 'features',
+    loadComponent: () => import('./features/public/pages/features/public-features.component').then(m => m.PublicFeaturesComponent)
+  },
+  {
+    path: 'faq',
+    loadComponent: () => import('./features/public/pages/faq/public-faq.component').then(m => m.PublicFaqComponent)
+  },
+  {
+    path: 'contact',
+    loadComponent: () => import('./features/public/pages/contact/public-contact.component').then(m => m.PublicContactComponent)
+  },
+  {
+    path: 'privacy-policy',
+    data: { kind: 'privacy' },
+    loadComponent: () => import('./features/public/pages/legal/public-legal.component').then(m => m.PublicLegalComponent)
+  },
+  {
+    path: 'terms-of-service',
+    data: { kind: 'terms' },
+    loadComponent: () => import('./features/public/pages/legal/public-legal.component').then(m => m.PublicLegalComponent)
   },
   {
     path: 'auth',
     children: [
+      {
+        path: 'login',
+        redirectTo: '/',
+        pathMatch: 'full'
+      },
       {
         // Dedicated OAuth callback route where Keycloak redirects with the authorization code so we can exchange it for a session token
         // The AuthCallback component handles the token exchange and navigates to the dashboard.

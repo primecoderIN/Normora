@@ -1,5 +1,11 @@
 export const AppRoutes = {
   Login: '/',
+  HowItWorks: '/how-it-works',
+  Features: '/features',
+  Faq: '/faq',
+  Contact: '/contact',
+  PrivacyPolicy: '/privacy-policy',
+  TermsOfService: '/terms-of-service',
   AuthCallback: '/auth/callback',
   Onboarding: '/onboarding',
   AcceptInvite: '/accept-invite',

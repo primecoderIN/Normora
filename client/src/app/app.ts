@@ -5,18 +5,20 @@ import { AuthService } from './core/services/auth.service';
 import { UserService } from './core/services/user.service';
 import { TenantBrandingService } from './core/services/tenant-branding.service';
 import { ThemeService } from './core/services/theme.service';
+import { FaviconService } from './core/services/favicon.service';
 import { FastDesignSystemProviderComponent, FastUiToastService } from '@primecoderin/fast-ui-angular';
 import { NotificationRealtimeService } from './core/services/notification-realtime.service';
 import { TenantRoles } from './core/constants/tenant-roles';
 import { AppRoutes } from '@core/constants/app-routes';
 import { ApiMessages } from '@core/constants/api-messages';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 // This is the Root Component of our Angular application. 
 // Think of it as the main container that holds everything else.
 @Component({
   // The 'imports' array allows us to use other standalone components/directives in this component.
   // We need RouterOutlet so Angular knows where to render the page content based on the URL.
-  imports: [RouterOutlet, FastDesignSystemProviderComponent],
+  imports: [RouterOutlet, FastDesignSystemProviderComponent, BrandMarkComponent],
   selector: 'app-root',
 
   templateUrl: './app.html',
@@ -32,11 +34,30 @@ export class App implements OnInit, OnDestroy {
   private userService = inject(UserService);
   protected brandingService = inject(TenantBrandingService);
   protected themeService = inject(ThemeService);
+  // Bootstraps theme- and tenant-reactive favicon synchronization across all routes
+  private readonly faviconService = inject(FaviconService);
   private toastService = inject(FastUiToastService);
   private notificationService = inject(NotificationRealtimeService);
 
-  protected readonly authInitializing = signal(true);
+  private readonly publicPaths = new Set<string>([
+    AppRoutes.Login,
+    AppRoutes.HowItWorks,
+    AppRoutes.Features,
+    AppRoutes.Faq,
+    AppRoutes.Contact,
+    AppRoutes.PrivacyPolicy,
+    AppRoutes.TermsOfService,
+  ]);
+
+  protected readonly authInitializing = signal(this.shouldBlockInitialRender());
   protected readonly authStatus = signal('Checking your sign-in...');
+
+  private shouldBlockInitialRender(): boolean {
+    if (!isPlatformBrowser(this.platformId)) {
+      return false;
+    }
+    return !this.publicPaths.has(window.location.pathname);
+  }
 
   // ngOnInit is a lifecycle hook. It runs exactly once when this component is first created.
   ngOnInit() {
@@ -138,7 +159,9 @@ export class App implements OnInit, OnDestroy {
       error: () => {
         this.authStatus.set(ApiMessages.SignInIncomplete);
         this.authInitializing.set(false);
-        this.router.navigate([AppRoutes.Login]);
+        if (!this.publicPaths.has(window.location.pathname)) {
+          this.router.navigate([AppRoutes.Login]);
+        }
       }
     });
 
