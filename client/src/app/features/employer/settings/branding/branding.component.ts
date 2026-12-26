@@ -15,6 +15,7 @@ import {
   SegmentedItem,
 } from '@primecoderin/fast-ui-angular';
 import { Eye, Palette, RefreshCw, Upload } from 'lucide';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 export interface ColorPalette {
   name: string;
@@ -36,6 +37,7 @@ export interface ColorPalette {
     FastColorPickerComponent,
     FastIconComponent,
     FastSegmentedControlComponent,
+    BrandMarkComponent,
   ],
   templateUrl: './branding.component.html',
 })

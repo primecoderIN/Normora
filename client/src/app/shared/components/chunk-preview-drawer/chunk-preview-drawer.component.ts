@@ -2,11 +2,12 @@ import { Component, EventEmitter, Input, Output, inject, signal, computed, Chang
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import {
+  DescriptionListItem,
   FastAlertComponent,
   FastButtonComponent,
+  FastDescriptionListComponent,
   FastDrawerComponent,
   FastSkeletonTextComponent,
-  FastTagComponent,
 } from '@primecoderin/fast-ui-angular';
 import { Compass, FileText } from 'lucide';
 import { DocumentService, DocumentChunkPreviewDto } from '@core/services/document.service';
@@ -24,10 +25,10 @@ import { ApiMessages } from '@core/constants/api-messages';
   imports: [
     CommonModule,
     FastDrawerComponent,
+    FastDescriptionListComponent,
     FastSkeletonTextComponent,
     FastAlertComponent,
     FastButtonComponent,
-    FastTagComponent,
   ],
   template: `
     <fast-drawer
@@ -48,20 +49,16 @@ import { ApiMessages } from '@core/constants/api-messages';
         <fast-alert tone="error" [description]="error()" />
       } @else if (previewData()) {
         <div class="flex flex-col gap-4">
-          <div class="flex flex-col gap-2 pb-4 border-b border-slate-200 dark:border-slate-800">
-            <span class="text-base font-semibold text-slate-900 dark:text-white leading-snug">
+          <div class="pb-3 border-b border-slate-200 dark:border-slate-800 space-y-2.5">
+            <span class="text-sm font-semibold text-slate-900 dark:text-white leading-snug block">
               {{ previewData()!.documentName }}
             </span>
-            @if (previewData()!.section || previewData()!.pageNumber) {
-              <div class="flex flex-wrap items-center gap-1.5">
-                @if (previewData()!.section) {
-                  <fast-tag tone="brand" size="small">Section: {{ previewData()!.section }}</fast-tag>
-                }
-                @if (previewData()!.pageNumber) {
-                  <fast-tag tone="neutral" size="small">Page {{ previewData()!.pageNumber }}</fast-tag>
-                }
-              </div>
-            }
+            <fast-description-list
+              [items]="citationMetadata()"
+              [columns]="2"
+              orientation="stacked"
+              [divided]="false"
+            />
           </div>
           <div
             class="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap font-serif bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4"
@@ -106,6 +103,21 @@ export class ChunkPreviewDrawerComponent {
 
   readonly canLocateInDocuments = computed(() => {
     return this.userService.activeTenant()?.role?.toLowerCase() === 'admin';
+  });
+
+  readonly citationMetadata = computed<readonly DescriptionListItem[]>(() => {
+    const data = this.previewData();
+    if (!data) return [];
+    const items: DescriptionListItem[] = [
+      { term: 'Source Document', description: data.documentName || 'Untitled' },
+    ];
+    if (data.section) {
+      items.push({ term: 'Section', description: data.section });
+    }
+    if (data.pageNumber) {
+      items.push({ term: 'Page', description: `Page ${data.pageNumber}` });
+    }
+    return items;
   });
 
   locateInDocuments(): void {

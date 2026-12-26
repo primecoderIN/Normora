@@ -1,15 +1,38 @@
 import { Component, input, output, linkedSignal, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastCardComponent,
+  FastIconComponent,
+  FastStatusBadgeComponent,
+  FastSwitchFieldComponent,
+  FastTextFieldComponent,
+} from '@primecoderin/fast-ui-angular';
+import { ArrowLeft, Check, Shield, Zap } from 'lucide';
 
 @Component({
   selector: 'app-subscription-settings',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastCardComponent,
+    FastIconComponent,
+    FastStatusBadgeComponent,
+    FastSwitchFieldComponent,
+    FastTextFieldComponent,
+  ],
   templateUrl: './subscription-settings.component.html'
 })
 export class SubscriptionSettingsComponent {
+  protected readonly arrowLeftIcon = ArrowLeft;
+  protected readonly checkIcon = Check;
+  protected readonly shieldIcon = Shield;
+  protected readonly zapIcon = Zap;
+
   billingEmail = input<string>('');
   companyLegalName = input<string>('');
   taxId = input<string>('');

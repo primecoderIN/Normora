@@ -1,22 +1,40 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, TemplateRef, computed, inject, signal, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { AuditLogService, AuditLogDto } from '@core/services/audit-log.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
+  DataTableColumn,
+  DataTableSort,
+  DescriptionListItem,
   FastAlertComponent,
+  FastAvatarComponent,
   FastButtonComponent,
   FastCodeSnippetComponent,
+  FastDataTableComponent,
+  FastDescriptionListComponent,
   FastDialogComponent,
   FastEmptyStateComponent,
   FastIconComponent,
   FastPaginationComponent,
   FastSearchInputComponent,
   FastSelectFieldComponent,
-  FastSkeletonItemComponent,
   FastTagComponent,
   SelectOption,
 } from '@primecoderin/fast-ui-angular';
 import { Eye, RefreshCw, Shield } from 'lucide';
+
+type AuditLogRow = {
+  id: string;
+  occurredAt: string | Date;
+  action: string;
+  actorName: string;
+  actorEmail: string;
+  actorUserId: string;
+  targetType: string;
+  targetId: string;
+  metadata: string;
+  raw: AuditLogDto;
+};
 
 @Component({
   selector: 'app-audit-logs',
@@ -25,15 +43,17 @@ import { Eye, RefreshCw, Shield } from 'lucide';
     CommonModule,
     DatePipe,
     FastAlertComponent,
+    FastAvatarComponent,
     FastButtonComponent,
     FastCodeSnippetComponent,
+    FastDataTableComponent,
+    FastDescriptionListComponent,
     FastDialogComponent,
     FastEmptyStateComponent,
     FastIconComponent,
     FastPaginationComponent,
     FastSearchInputComponent,
     FastSelectFieldComponent,
-    FastSkeletonItemComponent,
     FastTagComponent,
   ],
   templateUrl: './audit-logs.component.html'
@@ -61,6 +81,64 @@ export class AuditLogsComponent implements OnInit {
   // Inspection Drawer
   selectedLog = signal<AuditLogDto | null>(null);
   isDetailDialogOpen = signal(false);
+
+  timestampTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('timestampTpl');
+  actionTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('actionTpl');
+  actorTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('actorTpl');
+  targetTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('targetTpl');
+  metadataTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('metadataTpl');
+  detailsTpl = viewChild<TemplateRef<{ $implicit: AuditLogRow; row: AuditLogRow }>>('detailsTpl');
+
+  sortState = signal<DataTableSort | null>(null);
+
+  readonly trackByLogId = (row: AuditLogRow): string => row.id;
+
+  readonly sortedRows = computed<AuditLogRow[]>(() => {
+    const rows: AuditLogRow[] = this.logs().map(log => ({
+      id: log.id,
+      occurredAt: log.occurredAt,
+      action: log.action,
+      actorName: log.actorName || '',
+      actorEmail: log.actorEmail || '',
+      actorUserId: log.actorUserId || '',
+      targetType: log.targetType || '',
+      targetId: log.targetId || '',
+      metadata: log.metadata || '',
+      raw: log,
+    }));
+
+    const sort = this.sortState();
+    if (!sort) return rows;
+
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      if (sort.key === 'action') return a.action.localeCompare(b.action) * factor;
+      if (sort.key === 'actorName') {
+        return (a.actorName || a.actorEmail).localeCompare(b.actorName || b.actorEmail) * factor;
+      }
+      return (new Date(a.occurredAt).getTime() - new Date(b.occurredAt).getTime()) * factor;
+    });
+  });
+
+  readonly columns = computed<readonly DataTableColumn<AuditLogRow>[]>(() => [
+    { key: 'occurredAt', header: 'Timestamp (UTC)', sortable: true, cellTemplate: this.timestampTpl() },
+    { key: 'action', header: 'Action', sortable: true, cellTemplate: this.actionTpl() },
+    { key: 'actorName', header: 'Actor', sortable: true, cellTemplate: this.actorTpl() },
+    { key: 'targetType', header: 'Target', cellTemplate: this.targetTpl() },
+    { key: 'metadata', header: 'Metadata', cellTemplate: this.metadataTpl() },
+    { key: 'details', header: 'Details', align: 'end', width: '96px', cellTemplate: this.detailsTpl() },
+  ]);
+
+  readonly selectedLogDetails = computed<readonly DescriptionListItem[]>(() => {
+    const log = this.selectedLog();
+    if (!log) return [];
+    return [
+      { term: 'Actor Name', description: log.actorName || 'N/A' },
+      { term: 'Actor Email', description: log.actorEmail || 'N/A' },
+      { term: 'Event ID', description: log.id },
+      { term: 'Target ID', description: log.targetId || 'N/A' },
+    ];
+  });
 
   // Filter Dropdown Options
   actionOptions: SelectOption[] = [
@@ -196,27 +274,5 @@ export class AuditLogsComponent implements OnInit {
     } catch {
       return metadata;
     }
-  }
-
-  getActionBadgeClass(action: string): string {
-    if (action.includes('Deleted') || action.includes('Removed') || action.includes('Suspended')) {
-      return 'bg-rose-500/10 text-rose-600 dark:text-rose-400 border-rose-500/20';
-    }
-    if (action.includes('Uploaded') || action.includes('Created') || action.includes('Accepted')) {
-      return 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20';
-    }
-    if (action.includes('Updated') || action.includes('VersionCreated')) {
-      return 'bg-blue-500/10 text-blue-600 dark:text-blue-400 border-blue-500/20';
-    }
-    return 'bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/20';
-  }
-
-  getActionIcon(action: string): string {
-    if (action.startsWith('Document.')) return 'pi pi-file';
-    if (action.startsWith('Employee.') || action.startsWith('Invitation.')) return 'pi pi-user';
-    if (action.startsWith('Department.')) return 'pi pi-building';
-    if (action.startsWith('UserGroup.')) return 'pi pi-users';
-    if (action.startsWith('Branding.')) return 'pi pi-palette';
-    return 'pi pi-shield';
   }
 }

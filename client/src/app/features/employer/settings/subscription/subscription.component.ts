@@ -10,11 +10,14 @@ import {
 import { UserService } from '@core/services/user.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import {
+  FastAvatarComponent,
+  FastIconComponent,
   FastSegmentedControlComponent,
   FastSkeletonCardComponent,
   FastUiToastService,
   SegmentedItem,
 } from '@primecoderin/fast-ui-angular';
+import { Bell, CreditCard } from 'lucide';
 import {
   BillingCycle,
   BillingInvoiceItem,
@@ -38,6 +41,8 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
+    FastAvatarComponent,
+    FastIconComponent,
     FastSegmentedControlComponent,
     FastSkeletonCardComponent,
     SubscriptionOverviewComponent,
@@ -48,6 +53,8 @@ export { SUPPORTED_CURRENCIES } from './helpers/subscription-currency.helper';
   templateUrl: './subscription.component.html'
 })
 export class SubscriptionComponent implements OnInit {
+  protected readonly bellIcon = Bell;
+  protected readonly creditCardIcon = CreditCard;
   private subscriptionService = inject(SubscriptionService);
   private toastService = inject(FastUiToastService);
   private route = inject(ActivatedRoute);

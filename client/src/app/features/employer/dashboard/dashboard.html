@@ -1,14 +1,14 @@
 @if (isLoading()) {
-  <div class="grid gap-8">
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-      <div class="space-y-2">
-        <fast-skeleton-item width="10rem" height="1rem" />
-        <fast-skeleton-item width="15rem" height="2rem" />
+  <div class="grid gap-5">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+      <div class="space-y-1.5">
+        <fast-skeleton-item width="10rem" height="0.875rem" />
+        <fast-skeleton-item width="14rem" height="1.75rem" />
       </div>
     </header>
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
       @for (i of [1,2,3,4]; track i) {
-        <fast-skeleton-item width="100%" height="7rem" />
+        <fast-skeleton-item width="100%" height="6.5rem" />
       }
     </div>
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -17,31 +17,32 @@
     </div>
   </div>
 } @else if (summary(); as data) {
-  <div class="grid gap-8">
-    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+  <div class="grid gap-5">
+    <header class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
       <div>
-        <p class="text-[0.72rem] font-extrabold uppercase text-primary-600 m-0 mb-1">Workspace overview</p>
-        <h1 class="text-[1.75rem] leading-[1.15] text-slate-900 dark:text-white m-0 font-bold">Overview</h1>
+        <p class="text-[0.6875rem] font-extrabold uppercase tracking-wider text-primary-600 dark:text-primary-400 m-0 mb-1">Workspace overview</p>
+        <h1 class="text-xl sm:text-2xl leading-tight text-slate-900 dark:text-white m-0 font-bold">Overview</h1>
         @if (userService.currentUser(); as user) {
-          <p class="text-[0.9rem] text-slate-500 dark:text-slate-400 m-0 mt-1.5">Welcome back, {{ user.displayName }}. Here is the current state of your knowledge base.</p>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-1">Welcome back, {{ user.displayName }}. Here is the current state of your knowledge base.</p>
         } @else {
-          <p class="text-[0.9rem] text-slate-500 dark:text-slate-400 m-0 mt-1.5">Here is the current state of your knowledge base.</p>
+          <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-1">Here is the current state of your knowledge base.</p>
         }
       </div>
 
-      <div class="flex items-center gap-3 flex-wrap">
-        <div class="w-full sm:w-[min(22rem,38vw)]">
+      <div class="flex items-center gap-2.5 flex-wrap">
+        <div class="w-full sm:w-[min(20rem,34vw)]">
           <fast-search-input
             [value]="searchWorkspaceQuery()"
             (valueChange)="searchWorkspaceQuery.set($event)"
             (submitted)="onSearchWorkspace()"
             placeholder="Search documents and press enter..."
+            size="small"
             aria-label="Search workspace"
           />
         </div>
         <fast-button
           variant="outline"
-          size="medium"
+          size="small"
           [iconOnly]="true"
           icon="activity"
           aria-label="Audit Logs & Activity"
@@ -51,7 +52,7 @@
       </div>
     </header>
 
-    <section class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Workspace metrics">
+    <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5" aria-label="Workspace metrics">
       <app-stat-card
         title="Documents"
         [value]="data.stats.totalDocuments | number"
@@ -79,14 +80,27 @@
         trendText="{{ data.stats.questionsTrend | number }} this month">
       </app-stat-card>
 
-      <app-stat-card
-        title="Answer quality"
-        [value]="data.stats.answerQuality + '%'"
-        icon="pi-sparkles"
-        colorClass="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
-        trend="up"
-        [trendText]="data.stats.answerQualityTrend + '% this month'">
-      </app-stat-card>
+      <article class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl shadow-xs p-3.5 flex items-center justify-between gap-2">
+        <div class="min-w-0 flex flex-col justify-between h-full">
+          <span class="text-xs font-semibold text-slate-500 dark:text-slate-400">Answer quality</span>
+          <div class="mt-1">
+            <span class="text-lg font-extrabold text-slate-900 dark:text-white">{{ data.stats.answerQuality }}%</span>
+            <div class="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">
+              {{ data.stats.answerQualityTrend }}% this month
+            </div>
+          </div>
+        </div>
+        <fast-gauge-chart
+          [value]="data.stats.answerQuality"
+          [min]="0"
+          [max]="100"
+          [bands]="qualityBands"
+          [formatValue]="formatQualityPercent"
+          [showRange]="false"
+          [size]="92"
+          aria-label="Workspace answer quality score"
+        />
+      </article>
     </section>
 
     <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -188,14 +202,14 @@
       </article>
     </section>
 
-    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-linear-to-r from-purple-50/70 via-white to-indigo-50/50 dark:from-purple-950/20 dark:via-slate-900 dark:to-indigo-950/20 border border-purple-200/80 dark:border-purple-800/60 rounded-2xl p-5 shadow-xs">
+    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 bg-linear-to-r from-purple-50/70 via-white to-indigo-50/50 dark:from-purple-950/20 dark:via-slate-900 dark:to-indigo-950/20 border border-purple-200/80 dark:border-purple-800/60 rounded-2xl p-4 shadow-xs">
       <div>
         <strong class="text-sm font-bold text-slate-900 dark:text-white">{{ data.kbReview.title }}</strong>
         <p class="text-xs text-slate-600 dark:text-slate-400 m-0 mt-1">{{ data.kbReview.description }}</p>
       </div>
       <fast-button
         variant="primary"
-        size="medium"
+        size="small"
         [icon]="arrowRightIcon"
         iconPosition="end"
         (clicked)="reviewKnowledgeBase()"

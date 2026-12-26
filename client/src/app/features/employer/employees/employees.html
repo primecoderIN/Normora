@@ -1,13 +1,13 @@
-<div class="grid gap-8 text-slate-900 dark:text-white page-enter">
+<div class="grid gap-5 text-slate-900 dark:text-white page-enter">
   <header class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
     <div>
-      <p class="text-[0.7rem] font-extrabold uppercase tracking-widest text-primary-600 m-0 mb-1.5">Workspace access</p>
-      <h1 class="text-2xl sm:text-[1.75rem] font-bold text-slate-900 dark:text-white leading-[1.15] m-0">Employees</h1>
-      <p class="text-sm text-slate-500 dark:text-slate-400 m-0 mt-1.5">Invite employees and manage who can use company knowledge.</p>
+      <p class="text-[0.6875rem] font-extrabold uppercase tracking-widest text-primary-600 dark:text-primary-400 m-0 mb-1">Workspace access</p>
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight m-0">Employees</h1>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-1">Invite employees and manage who can use company knowledge.</p>
     </div>
     <fast-button
       variant="outline"
-      size="medium"
+      size="small"
       icon="download"
       (clicked)="exportEmployees()"
       className="self-start"
@@ -17,7 +17,7 @@
   </header>
 
   <!-- Stat cards -->
-  <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+  <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
     <app-stat-card
       title="Active employees"
       [value]="totalEmployees()"
@@ -40,11 +40,11 @@
 
   <!-- Invite section -->
   <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden">
-    <div class="border-b border-slate-100 dark:border-slate-800 px-6 py-5">
-      <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">Invite employee</h2>
-      <p class="text-sm text-slate-500 dark:text-slate-400 m-0 mt-0.5">Send an invitation link to join this workspace.</p>
+    <div class="border-b border-slate-100 dark:border-slate-800 px-5 py-3.5">
+      <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white m-0">Invite employee</h2>
+      <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">Send an invitation link to join this workspace.</p>
     </div>
-    <div class="px-6 py-5">
+    <div class="px-5 py-4">
       @if (successMessage()) {
         <fast-alert
           tone="success"
@@ -52,20 +52,20 @@
           [description]="successMessage()"
           [dismissible]="true"
           (dismissed)="successMessage.set('')"
-          className="mb-5"
+          className="mb-4"
         />
       }
       @if (errorMessage()) {
         <fast-alert
           tone="error"
           [description]="errorMessage()"
-          className="mb-5"
+          className="mb-4"
         />
       }
       <form
         [formGroup]="inviteForm"
         (ngSubmit)="onSubmit()"
-        class="flex flex-col sm:flex-row sm:items-start gap-3 w-full"
+        class="flex flex-col sm:flex-row sm:items-start gap-2.5 w-full"
       >
         <div class="flex-1">
           <fast-form-text-field
@@ -74,12 +74,13 @@
             label="Employee email"
             [hideLabel]="true"
             placeholder="employee@company.com"
+            size="small"
             [formatError]="formatInviteEmailError"
           />
         </div>
         <fast-button
           variant="primary"
-          size="medium"
+          size="small"
           type="submit"
           [disabled]="inviteForm.invalid || isInviting()"
           [isLoading]="isInviting()"
@@ -94,11 +95,10 @@
 
   <!-- Employees table -->
   <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xs overflow-hidden">
-    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-slate-100 dark:border-slate-800 px-6 py-4">
-      <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">Members</h2>
-      <div class="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-        <!-- Search -->
-        <div class="w-full sm:w-56">
+    <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 border-b border-slate-100 dark:border-slate-800 px-5 py-3.5">
+      <h2 class="text-sm sm:text-base font-bold text-slate-900 dark:text-white m-0">Members</h2>
+      <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+        <div class="w-full sm:w-52">
           <fast-search-input
             [value]="searchQuery()"
             (valueChange)="onSearchChange($event)"
@@ -107,8 +107,7 @@
             aria-label="Search members"
           />
         </div>
-        <!-- Department Filter -->
-        <div class="w-full sm:w-48">
+        <div class="w-full sm:w-44">
           <fast-select-field
             [options]="departmentOptions()"
             [value]="selectedDepartmentId() ?? ''"
@@ -125,8 +124,8 @@
     @if (isLoadingEmployees()) {
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
         @for (row of skeletonRows; track row) {
-          <div class="flex items-center gap-4 px-6 py-4">
-            <fast-skeleton-item shape="circle" width="2.25rem" height="2.25rem" />
+          <div class="flex items-center gap-4 px-5 py-3.5">
+            <fast-skeleton-item shape="circle" width="2rem" height="2rem" />
             <div class="flex-1 space-y-2">
               <fast-skeleton-item width="25%" height="0.875rem" />
               <fast-skeleton-item width="35%" height="0.75rem" />
@@ -137,105 +136,71 @@
         }
       </div>
     } @else if (employees().length > 0) {
-      <div class="overflow-x-auto custom-scrollbar">
-        <table class="w-full text-left text-sm border-collapse">
-          <thead>
-            <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950/50">
-              <th class="px-4 sm:px-6 py-3 font-semibold text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider">User</th>
-              <th class="px-4 sm:px-6 py-3 font-semibold text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider">Role</th>
-              <th class="px-4 sm:px-6 py-3 font-semibold text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider hidden sm:table-cell">Departments</th>
-              <th class="px-4 sm:px-6 py-3 font-semibold text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider hidden sm:table-cell">Joined</th>
-              <th class="px-4 sm:px-6 py-3 font-semibold text-slate-600 dark:text-slate-300 text-xs uppercase tracking-wider w-16 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody class="divide-y divide-slate-100 dark:divide-slate-800">
-            @for (emp of employees(); track emp.membershipId) {
-              <tr class="hover:bg-slate-50 dark:hover:bg-slate-950/80 transition-colors group">
-                <td class="px-6 py-3 whitespace-nowrap">
-                  <div class="flex items-center gap-3">
-                    <div class="flex-none w-9 h-9 rounded-full bg-primary-100 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/50 flex items-center justify-center font-bold text-sm">
-                      {{ emp.displayName ? emp.displayName.charAt(0).toUpperCase() : (emp.email ? emp.email.charAt(0).toUpperCase() : '?') }}
-                    </div>
-                    <div>
-                      <p class="font-semibold text-slate-900 dark:text-white m-0">{{ emp.displayName || '—' }}</p>
-                      <p class="text-slate-500 dark:text-slate-400 text-xs m-0 mt-0.5">{{ emp.email }}</p>
-                    </div>
-                  </div>
-                </td>
-                <td class="px-6 py-3 whitespace-nowrap">
-                  <fast-tag [tone]="emp.role === 'Admin' ? 'brand' : 'neutral'" size="small">
-                    {{ emp.role }}
-                  </fast-tag>
-                </td>
-                <td class="px-4 sm:px-6 py-3 text-slate-500 dark:text-slate-400 hidden sm:table-cell">
-                  <div class="flex flex-wrap gap-1 max-w-50">
-                    @for (dept of emp.departments; track dept.id) {
-                      <fast-tag tone="neutral" size="small">{{ dept.name }}</fast-tag>
-                    }
-                    @if (emp.departments.length === 0) {
-                      <span class="text-slate-400 text-xs italic">None</span>
-                    }
-                  </div>
-                </td>
-                <td class="px-4 sm:px-6 py-3 whitespace-nowrap text-slate-500 dark:text-slate-400 hidden sm:table-cell">
-                  {{ emp.joinedAt | date:'mediumDate' }}
-                </td>
-                <td class="px-6 py-3 whitespace-nowrap text-right">
-                  <fast-menu placement="bottom-end" ariaLabel="Member actions">
-                    <fast-button
-                      slot="trigger"
-                      variant="icon"
-                      size="small"
-                      [icon]="ellipsisIcon"
-                      aria-label="Member actions"
-                      className="ml-auto"
-                    />
-                    <fast-menu-item icon="groups" (selected)="openAssignmentsSettings()">
-                      Manage Assignments
-                    </fast-menu-item>
-                    <fast-menu-separator />
-                    <fast-menu-item [icon]="userMinusIcon" tone="danger" (selected)="confirmRemove(emp.membershipId)">
-                      Remove from workspace
-                    </fast-menu-item>
-                  </fast-menu>
-                </td>
-              </tr>
-              
-              <!-- Inline Delete Confirmation -->
-              @if (employeeToRemoveId() === emp.membershipId) {
-                <tr class="bg-red-50/50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/30 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <td colspan="5" class="px-5 py-3">
-                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                      <div class="flex items-center gap-2 text-red-700 dark:text-red-400">
-                        <i class="pi pi-exclamation-triangle"></i>
-                        <span class="text-sm font-medium">Remove <b>{{ emp.displayName || emp.email }}</b> from this workspace? They will lose access immediately.</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <fast-button
-                          variant="outline"
-                          size="small"
-                          (clicked)="cancelRemove()"
-                          [disabled]="isRemoving()"
-                        >
-                          Cancel
-                        </fast-button>
-                        <fast-button
-                          variant="destructive"
-                          size="small"
-                          (clicked)="executeRemove()"
-                          [isLoading]="isRemoving()"
-                        >
-                          {{ isRemoving() ? 'Removing...' : 'Remove member' }}
-                        </fast-button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              }
-            }
-          </tbody>
-        </table>
-      </div>
+      <fast-data-table
+        [rows]="sortedEmployeeRows()"
+        [columns]="employeeColumns()"
+        [rowKey]="trackByMembershipId"
+        [(sort)]="sortState"
+        [dense]="true"
+        aria-label="Workspace members"
+        className="border-0! rounded-none!"
+      />
+
+      <ng-template #userTpl let-row>
+        <div class="flex items-center gap-2.5">
+          <fast-avatar
+            [name]="row.displayName || row.email || '?'"
+            size="small"
+            tone="soft"
+            shape="circle"
+            className="shrink-0"
+          />
+          <div class="min-w-0">
+            <p class="font-semibold text-slate-900 dark:text-white m-0 truncate">{{ row.displayName || '—' }}</p>
+            <p class="text-slate-500 dark:text-slate-400 text-xs m-0 mt-0.5 truncate">{{ row.email }}</p>
+          </div>
+        </div>
+      </ng-template>
+
+      <ng-template #roleTpl let-row>
+        <fast-tag [tone]="row.role === 'Admin' ? 'brand' : 'neutral'" size="small">
+          {{ row.role }}
+        </fast-tag>
+      </ng-template>
+
+      <ng-template #deptsTpl let-row>
+        <div class="flex flex-wrap gap-1 max-w-50">
+          @for (dept of row.departments; track dept.id) {
+            <fast-tag tone="neutral" size="small">{{ dept.name }}</fast-tag>
+          }
+          @if (row.departments.length === 0) {
+            <span class="text-slate-400 text-xs italic">None</span>
+          }
+        </div>
+      </ng-template>
+
+      <ng-template #joinedTpl let-row>
+        <span class="text-xs text-slate-500 dark:text-slate-400">{{ row.joinedAt | date:'mediumDate' }}</span>
+      </ng-template>
+
+      <ng-template #actionsTpl let-row>
+        <fast-menu placement="bottom-end" ariaLabel="Member actions">
+          <fast-button
+            slot="trigger"
+            variant="icon"
+            size="small"
+            [icon]="ellipsisIcon"
+            aria-label="Member actions"
+          />
+          <fast-menu-item icon="groups" (selected)="openAssignmentsSettings()">
+            Manage Assignments
+          </fast-menu-item>
+          <fast-menu-separator />
+          <fast-menu-item [icon]="userMinusIcon" tone="danger" (selected)="confirmRemove(row.membershipId)">
+            Remove from workspace
+          </fast-menu-item>
+        </fast-menu>
+      </ng-template>
 
       <!-- Paginator -->
       @if (totalPages() > 1) {
@@ -264,4 +229,33 @@
       </div>
     }
   </section>
+
+  <!-- Member Removal Confirmation Dialog -->
+  <fast-dialog
+    [open]="employeeToRemoveId() !== null"
+    (openChange)="!$event && cancelRemove()"
+    title="Remove workspace member"
+    [description]="removeConfirmDescription()"
+    [icon]="userMinusIcon"
+  >
+    <div slot="actions" class="flex items-center justify-end gap-2 w-full">
+      <fast-button
+        variant="outline"
+        size="small"
+        (clicked)="cancelRemove()"
+        [disabled]="isRemoving()"
+      >
+        Cancel
+      </fast-button>
+      <fast-button
+        variant="destructive"
+        size="small"
+        (clicked)="executeRemove()"
+        [isLoading]="isRemoving()"
+        [disabled]="isRemoving()"
+      >
+        {{ isRemoving() ? 'Removing...' : 'Remove member' }}
+      </fast-button>
+    </div>
+  </fast-dialog>
 </div>

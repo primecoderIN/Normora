@@ -1,17 +1,31 @@
-import { Component, input, output, signal } from '@angular/core';
+import { Component, TemplateRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-
 import { Document } from '@core/services/document.service';
 import { Department } from '@core/services/department.service';
 import {
+  DataTableColumn,
+  DataTableSort,
   FastButtonComponent,
+  FastDataTableComponent,
   FastEmptyStateComponent,
   FastIconComponent,
+  FastPopconfirmComponent,
   FastStatusBadgeComponent,
   FastTagComponent,
+  FastTimelineComponent,
   FastTooltipComponent,
+  TimelineEvent,
 } from '@primecoderin/fast-ui-angular';
-import { Clock, FileText, Upload } from 'lucide';
+import { Clock, FileText, Trash2, Upload } from 'lucide';
+
+type DocumentRow = {
+  id: string;
+  fileName: string;
+  departmentIds: string[];
+  uploadedAt: string | Date;
+  status: Document['status'];
+  raw: Document;
+};
 
 @Component({
   selector: 'app-document-list',
@@ -20,196 +34,150 @@ import { Clock, FileText, Upload } from 'lucide';
     CommonModule,
     DatePipe,
     FastButtonComponent,
+    FastDataTableComponent,
     FastEmptyStateComponent,
     FastIconComponent,
+    FastPopconfirmComponent,
     FastStatusBadgeComponent,
     FastTagComponent,
+    FastTimelineComponent,
     FastTooltipComponent,
   ],
+  providers: [DatePipe],
   template: `
-    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden">
-      <div class="overflow-x-auto custom-scrollbar">
-        <table class="w-full text-left border-collapse" aria-label="Documents">
-          <thead>
-            <tr class="border-b border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-950">
-              <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Document</th>
-              <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Uploaded</th>
-              <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Status</th>
-              <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 text-right">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            @for (doc of documents(); track doc.id) {
-              <tr class="hover:bg-slate-50 dark:hover:bg-slate-950/60 transition-colors group bg-white dark:bg-slate-900 border-b border-slate-100 dark:border-slate-800"
-                  [class.last:border-0]="!isExpanded(doc.id)">
-                <td class="px-5 py-3.5">
-                  <div class="flex items-center gap-3">
-                    <div class="w-9 h-9 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
-                      <fast-icon [icon]="fileTextIcon" className="w-4 h-4" />
-                    </div>
-                    <div class="min-w-0">
-                      <div class="font-medium text-slate-900 dark:text-white text-sm truncate max-w-xs">{{ doc.fileName }}</div>
-                      <div class="mt-1 flex flex-wrap gap-1">
-                        @if (!doc.departmentIds || doc.departmentIds.length === 0) {
-                          <fast-tag tone="neutral" size="small">Everyone in {{ tenantName() }}</fast-tag>
-                        } @else {
-                          @for (deptId of doc.departmentIds; track deptId) {
-                            <fast-tag tone="brand" size="small">{{ getDepartmentName(deptId) }}</fast-tag>
-                          }
-                        }
-                      </div>
-                    </div>
-                  </div>
-                </td>
-                <td class="px-5 py-3.5">
-                  <span class="text-sm text-slate-500 dark:text-slate-400">{{ doc.uploadedAt | date:'MMM d, y' }}</span>
-                </td>
-                <td class="px-5 py-3.5">
-                  @if (doc.status === 'Ready') {
-                    <fast-status-badge tone="success" label="Ready" [dot]="true" />
-                  } @else if (doc.status === 'Failed') {
-                    <fast-status-badge tone="error" label="Failed" [dot]="true" />
-                  } @else if (doc.status === 'Processing') {
-                    <fast-status-badge tone="info" label="Processing" [dot]="true" />
-                  } @else {
-                    <fast-status-badge tone="neutral" label="Uploaded" [dot]="false" />
-                  }
-                </td>
-                <td class="px-5 py-3.5 text-right">
-                  <div class="flex items-center justify-end gap-1 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
-                    <!-- Document Versioning (Phase 19): Action button to upload a new file for the existing Document.
-                         This bypasses department assignment and inherits the document's original permissions. -->
-                    <fast-tooltip content="Upload new version" placement="top">
-                      <fast-button
-                        variant="icon"
-                        size="small"
-                        [icon]="uploadIcon"
-                        aria-label="Upload new version"
-                        (clicked)="onUploadNewVersion.emit(doc.id)"
-                      />
-                    </fast-tooltip>
-                    <fast-tooltip content="Version history" placement="top">
-                      <fast-button
-                        variant="icon"
-                        size="small"
-                        [icon]="clockIcon"
-                        aria-label="View history"
-                        [ariaExpanded]="isExpanded(doc.id)"
-                        (clicked)="toggleExpand(doc.id)"
-                      />
-                    </fast-tooltip>
-                    <fast-tooltip content="Delete document" placement="top">
-                      <fast-button
-                        variant="icon"
-                        size="small"
-                        icon="delete"
-                        aria-label="Delete document"
-                        className="hover:text-error-text!"
-                        (clicked)="onConfirmDelete.emit(doc.id)"
-                      />
-                    </fast-tooltip>
-                  </div>
-                </td>
-              </tr>
-              <!-- Inline Delete Confirmation -->
-              @if (documentToDeleteId() === doc.id) {
-                <tr class="bg-red-50/50 dark:bg-red-900/10 border-b border-red-100 dark:border-red-900/30 animate-in fade-in slide-in-from-top-2 duration-200">
-                  <td colspan="4" class="px-5 py-3">
-                    <div class="flex flex-wrap items-center justify-between gap-3">
-                      <div class="flex items-center gap-2 text-red-700 dark:text-red-400">
-                        <fast-icon icon="warning" className="w-4 h-4 shrink-0" />
-                        <span class="text-sm font-medium">Are you sure you want to delete this document?</span>
-                      </div>
-                      <div class="flex items-center gap-2">
-                        <fast-button
-                          variant="outline"
-                          size="small"
-                          [disabled]="isDeleting()"
-                          (clicked)="onCancelDelete.emit()"
-                        >
-                          Cancel
-                        </fast-button>
-                        <fast-button
-                          variant="destructive"
-                          size="small"
-                          [isLoading]="isDeleting()"
-                          (clicked)="onExecuteDelete.emit()"
-                        >
-                          {{ isDeleting() ? 'Deleting...' : 'Delete document' }}
-                        </fast-button>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              }
-              <!-- Document Versioning (Phase 19): Expanded Version History Row -->
-              @if (isExpanded(doc.id) && doc.versions) {
-                <tr class="bg-slate-50 dark:bg-slate-900/50 border-b border-slate-200 dark:border-slate-700 last:border-0">
-                  <td colspan="4" class="p-0">
-                    <div class="px-5 py-4 pl-16">
-                      <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Version History</h4>
-                      <div class="flex flex-col gap-2">
-                        @for (version of doc.versions; track version.id) {
-                          <div class="flex items-center justify-between p-3 rounded-lg bg-white dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                            <div class="flex items-center gap-3">
-                              <div class="w-7 h-7 rounded bg-slate-100 dark:bg-slate-900 flex items-center justify-center text-slate-500 font-medium text-xs">
-                                v{{ version.versionNumber }}
-                              </div>
-                              <div class="flex flex-col">
-                                <span class="text-sm font-medium text-slate-900 dark:text-white">
-                                  {{ version.createdAt | date:'MMM d, y, h:mm a' }}
-                                </span>
-                                <span class="text-xs text-slate-500 dark:text-slate-400">
-                                  @if (version.isActive) {
-                                    <span class="text-emerald-600 dark:text-emerald-400 font-medium">Active Version</span>
-                                  } @else {
-                                    <span>Superseded</span>
-                                  }
-                                </span>
-                              </div>
-                            </div>
-                            <div class="flex items-center gap-3">
-                              <fast-status-badge
-                                size="small"
-                                [tone]="version.status === 'Ready' ? 'success' : version.status === 'Failed' ? 'error' : version.status === 'Processing' ? 'info' : 'neutral'"
-                                [label]="version.status"
-                                [dot]="false"
-                              />
-                            </div>
-                          </div>
-                        }
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              }
-            } @empty {
-              <tr>
-                <td colspan="4" class="p-4">
-                  <fast-empty-state
-                    title="No documents found"
-                    description="Try clearing your filters or upload a document to populate this workspace."
-                    [icon]="fileTextIcon"
-                    variant="inline"
-                    [compact]="true"
-                  />
-                </td>
-              </tr>
-            }
-          </tbody>
-        </table>
-      </div>
+    <div class="bg-white dark:bg-slate-900 rounded-xl border border-slate-200 dark:border-slate-700 shadow-xs overflow-hidden">
+      @if (documents().length === 0) {
+        <div class="p-6">
+          <fast-empty-state
+            title="No documents found"
+            description="Try clearing your filters or upload a document to populate this workspace."
+            [icon]="fileTextIcon"
+            variant="inline"
+            [compact]="true"
+          />
+        </div>
+      } @else {
+        <fast-data-table
+          [rows]="sortedRows()"
+          [columns]="columns()"
+          [rowKey]="trackById"
+          [(sort)]="sortState"
+          [expandable]="true"
+          [(expandedKeys)]="expandedDocKeys"
+          [expandedTemplate]="versionHistoryTpl"
+          [dense]="true"
+          expandLabel="Version history"
+          aria-label="Workspace documents"
+          className="border-0! rounded-none!"
+        />
+      }
     </div>
+
+    <ng-template #docTpl let-row>
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-900/30 flex items-center justify-center text-primary-600 dark:text-primary-400 shrink-0">
+          <fast-icon [icon]="fileTextIcon" className="w-4 h-4" />
+        </div>
+        <div class="min-w-0">
+          <div class="font-medium text-slate-900 dark:text-white text-sm truncate max-w-xs">{{ row.fileName }}</div>
+          <div class="mt-0.5 flex flex-wrap gap-1">
+            @if (!row.departmentIds || row.departmentIds.length === 0) {
+              <fast-tag tone="neutral" size="small">Everyone in {{ tenantName() }}</fast-tag>
+            } @else {
+              @for (deptId of row.departmentIds; track deptId) {
+                <fast-tag tone="brand" size="small">{{ getDepartmentName(deptId) }}</fast-tag>
+              }
+            }
+          </div>
+        </div>
+      </div>
+    </ng-template>
+
+    <ng-template #uploadedTpl let-row>
+      <span class="text-xs text-slate-500 dark:text-slate-400">{{ row.uploadedAt | date:'MMM d, y' }}</span>
+    </ng-template>
+
+    <ng-template #statusTpl let-row>
+      <fast-status-badge
+        size="small"
+        [tone]="getStatusTone(row.status)"
+        [label]="row.status"
+        [dot]="row.status !== 'Uploaded'"
+      />
+    </ng-template>
+
+    <ng-template #actionsTpl let-row>
+      <div class="flex items-center justify-end gap-1">
+        <fast-tooltip content="Upload new version" placement="top">
+          <fast-button
+            variant="icon"
+            size="small"
+            [icon]="uploadIcon"
+            aria-label="Upload new version"
+            (clicked)="onUploadNewVersion.emit(row.id)"
+          />
+        </fast-tooltip>
+        <fast-tooltip content="Toggle version history" placement="top">
+          <fast-button
+            variant="icon"
+            size="small"
+            [icon]="clockIcon"
+            aria-label="Toggle version history"
+            [ariaExpanded]="isExpanded(row.id)"
+            (clicked)="toggleExpand(row.id)"
+          />
+        </fast-tooltip>
+        <fast-popconfirm
+          title="Delete this document?"
+          [description]="'Remove ' + row.fileName + ' permanently from this workspace.'"
+          confirmLabel="Delete"
+          cancelLabel="Cancel"
+          tone="danger"
+          placement="bottom-end"
+          [loading]="isDeleting() && documentToDeleteId() === row.id"
+          (confirmed)="confirmAndDelete(row.id)"
+        >
+          <span slot="trigger">
+            <fast-tooltip content="Delete document" placement="top">
+              <fast-button
+                variant="icon"
+                size="small"
+                [icon]="trashIcon"
+                aria-label="Delete document"
+                className="hover:text-error-text!"
+              />
+            </fast-tooltip>
+          </span>
+        </fast-popconfirm>
+      </div>
+    </ng-template>
+
+    <ng-template #versionHistoryTpl let-row>
+      <div class="px-4 py-3 bg-slate-50/70 dark:bg-slate-950/60 rounded-lg border border-slate-200/70 dark:border-slate-800">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">
+          Version History
+        </div>
+        @if (getVersionTimeline(row.raw).length > 0) {
+          <fast-timeline [events]="getVersionTimeline(row.raw)" [compact]="true" />
+        } @else {
+          <p class="text-xs text-slate-500 dark:text-slate-400 m-0">No historical versions recorded yet.</p>
+        }
+      </div>
+    </ng-template>
   `
 })
 export class DocumentListComponent {
+  private datePipe = inject(DatePipe);
+
   protected readonly fileTextIcon = FileText;
   protected readonly uploadIcon = Upload;
   protected readonly clockIcon = Clock;
+  protected readonly trashIcon = Trash2;
+
   documents = input.required<Document[]>();
   departments = input<Department[]>([]);
   tenantName = input.required<string>();
-  
+
   // Action events
   onConfirmDelete = output<string>();
   onCancelDelete = output<void>();
@@ -220,7 +188,54 @@ export class DocumentListComponent {
   documentToDeleteId = input<string | null>(null);
   isDeleting = input<boolean>(false);
 
-  expandedRowId = signal<string | null>(null);
+  docTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('docTpl');
+  uploadedTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('uploadedTpl');
+  statusTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('statusTpl');
+  actionsTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('actionsTpl');
+
+  sortState = signal<DataTableSort | null>(null);
+  expandedDocKeys = signal<string[]>([]);
+
+  readonly trackById = (row: DocumentRow): string => row.id;
+
+  readonly sortedRows = computed<DocumentRow[]>(() => {
+    const rows: DocumentRow[] = this.documents().map(d => ({
+      id: d.id,
+      fileName: d.fileName,
+      departmentIds: d.departmentIds || [],
+      uploadedAt: d.uploadedAt,
+      status: d.status,
+      raw: d,
+    }));
+
+    const sort = this.sortState();
+    if (!sort) return rows;
+
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      if (sort.key === 'uploadedAt') {
+        return (new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime()) * factor;
+      }
+      if (sort.key === 'status') {
+        return a.status.localeCompare(b.status) * factor;
+      }
+      return a.fileName.localeCompare(b.fileName) * factor;
+    });
+  });
+
+  readonly columns = computed<readonly DataTableColumn<DocumentRow>[]>(() => [
+    { key: 'fileName', header: 'Document', sortable: true, cellTemplate: this.docTpl() },
+    { key: 'uploadedAt', header: 'Uploaded', sortable: true, cellTemplate: this.uploadedTpl() },
+    { key: 'status', header: 'Status', sortable: true, cellTemplate: this.statusTpl() },
+    { key: 'actions', header: 'Actions', align: 'end', width: '124px', cellTemplate: this.actionsTpl() },
+  ]);
+
+  getStatusTone(status: Document['status']): 'success' | 'error' | 'info' | 'neutral' {
+    if (status === 'Ready') return 'success';
+    if (status === 'Failed') return 'error';
+    if (status === 'Processing') return 'info';
+    return 'neutral';
+  }
 
   getDepartmentName(id: string): string {
     const dept = this.departments().find(d => d.id === id);
@@ -228,14 +243,27 @@ export class DocumentListComponent {
   }
 
   isExpanded(docId: string): boolean {
-    return this.expandedRowId() === docId;
+    return this.expandedDocKeys().includes(docId);
   }
 
   toggleExpand(docId: string): void {
-    if (this.expandedRowId() === docId) {
-      this.expandedRowId.set(null);
-    } else {
-      this.expandedRowId.set(docId);
-    }
+    this.expandedDocKeys.update(keys =>
+      keys.includes(docId) ? keys.filter(k => k !== docId) : [...keys, docId]
+    );
+  }
+
+  confirmAndDelete(docId: string): void {
+    this.onConfirmDelete.emit(docId);
+    this.onExecuteDelete.emit();
+  }
+
+  getVersionTimeline(doc: Document): readonly TimelineEvent[] {
+    return (doc.versions ?? []).map(version => ({
+      id: version.id,
+      title: `Version v${version.versionNumber} — ${version.isActive ? 'Active Version' : 'Superseded'}`,
+      description: `Ingestion status: ${version.status}`,
+      time: this.datePipe.transform(version.createdAt, 'MMM d, y, h:mm a') ?? '',
+      tone: this.getStatusTone(version.status as Document['status']),
+    }));
   }
 }

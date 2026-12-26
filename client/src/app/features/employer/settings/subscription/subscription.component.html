@@ -1,37 +1,38 @@
-<div class="w-full space-y-6 isolate">
+<div class="w-full space-y-5 isolate">
 
   <!-- Header with Actions & User Avatar -->
-  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-2 border-b border-slate-200 dark:border-slate-800">
-    <div class="flex items-center gap-3.5">
-      <div class="w-11 h-11 rounded-2xl bg-linear-to-br from-primary-600 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-primary-500/20 shrink-0">
-        <i class="pi pi-users text-lg"></i>
+  <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-3 border-b border-slate-200 dark:border-slate-800">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-linear-to-br from-primary-600 to-indigo-600 text-white flex items-center justify-center shadow-sm shadow-primary-500/20 shrink-0">
+        <fast-icon [icon]="creditCardIcon" className="w-4 h-4" />
       </div>
       <div>
-        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight">
+        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-tight m-0">
           Subscription &amp; Billing
         </h1>
-        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5 mb-0">
           Manage your organization's subscription, usage, and billing details.
         </p>
       </div>
     </div>
 
-    <!-- Header Right Icons: Notification Bell & Profile Initials -->
-    <div class="flex items-center gap-3 self-end sm:self-auto">
+    <!-- Header Right Icons: Notification Bell & User Avatar -->
+    <div class="flex items-center gap-2.5 self-end sm:self-auto">
       <button
         type="button"
         (click)="setTab('history')"
-        title="Billing notifications"
-        class="w-9 h-9 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center relative transition-colors cursor-pointer">
-        <i class="pi pi-bell text-sm"></i>
-        <span class="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
+        aria-label="Billing notifications"
+        class="w-8 h-8 rounded-full bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 flex items-center justify-center relative transition-colors cursor-pointer">
+        <fast-icon [icon]="bellIcon" className="w-4 h-4" />
+        <span class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900"></span>
       </button>
 
-      <div
-        class="w-9 h-9 rounded-full bg-linear-to-br from-primary-600 to-indigo-600 text-white font-bold text-xs flex items-center justify-center shadow-xs select-none"
-        [title]="userService.currentUser()?.displayName || 'User'">
-        {{ userInitials() }}
-      </div>
+      <fast-avatar
+        [name]="userService.currentUser()?.displayName || 'User'"
+        size="small"
+        tone="solid"
+        shape="circle"
+      />
     </div>
   </div>
 

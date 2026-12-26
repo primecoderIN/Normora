@@ -1,4 +1,4 @@
-import { Component, OnInit, computed, inject, signal, effect } from '@angular/core';
+import { Component, OnInit, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
 import { DatePipe, CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -9,8 +9,13 @@ import { RealtimeStateService } from '@core/services/realtime-state.service';
 import { ApiMessages } from '@core/constants/api-messages';
 import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 import {
+  DataTableColumn,
+  DataTableSort,
   FastAlertComponent,
+  FastAvatarComponent,
   FastButtonComponent,
+  FastDataTableComponent,
+  FastDialogComponent,
   FastEmptyStateComponent,
   FastMenuComponent,
   FastMenuItemComponent,
@@ -26,6 +31,16 @@ import {
 import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
 import { EllipsisVertical, Send, UserMinus } from 'lucide';
 
+type EmployeeRow = {
+  membershipId: string;
+  userId: string;
+  displayName: string;
+  email: string;
+  role: string;
+  departments: { id: string; name: string }[];
+  joinedAt: string | Date;
+};
+
 @Component({
   selector: 'app-employees',
   standalone: true,
@@ -35,7 +50,10 @@ import { EllipsisVertical, Send, UserMinus } from 'lucide';
     DatePipe,
     StatCardComponent,
     FastAlertComponent,
+    FastAvatarComponent,
     FastButtonComponent,
+    FastDataTableComponent,
+    FastDialogComponent,
     FastEmptyStateComponent,
     FastFormTextFieldComponent,
     FastMenuComponent,
@@ -112,6 +130,60 @@ export class Employees implements OnInit {
   private searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
   readonly skeletonRows = [1, 2, 3, 4, 5];
+
+  userTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('userTpl');
+  roleTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('roleTpl');
+  deptsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('deptsTpl');
+  joinedTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('joinedTpl');
+  actionsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('actionsTpl');
+
+  sortState = signal<DataTableSort | null>(null);
+
+  readonly trackByMembershipId = (row: EmployeeRow): string => row.membershipId;
+
+  readonly sortedEmployeeRows = computed<EmployeeRow[]>(() => {
+    const rows: EmployeeRow[] = this.employees().map(e => ({
+      membershipId: e.membershipId,
+      userId: e.userId,
+      displayName: e.displayName || '',
+      email: e.email || '',
+      role: e.role || 'Employee',
+      departments: e.departments || [],
+      joinedAt: e.joinedAt || '',
+    }));
+
+    const sort = this.sortState();
+    if (!sort) return rows;
+
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      if (sort.key === 'role') return a.role.localeCompare(b.role) * factor;
+      if (sort.key === 'joinedAt') {
+        return (new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()) * factor;
+      }
+      return (a.displayName || a.email).localeCompare(b.displayName || b.email) * factor;
+    });
+  });
+
+  readonly employeeColumns = computed<readonly DataTableColumn<EmployeeRow>[]>(() => [
+    { key: 'displayName', header: 'User', sortable: true, cellTemplate: this.userTpl() },
+    { key: 'role', header: 'Role', sortable: true, cellTemplate: this.roleTpl() },
+    { key: 'departments', header: 'Departments', cellTemplate: this.deptsTpl() },
+    { key: 'joinedAt', header: 'Joined', sortable: true, cellTemplate: this.joinedTpl() },
+    { key: 'actions', header: 'Actions', align: 'end', width: '72px', cellTemplate: this.actionsTpl() },
+  ]);
+
+  readonly employeeToRemove = computed(() => {
+    const id = this.employeeToRemoveId();
+    if (!id) return null;
+    return this.employees().find(e => e.membershipId === id) ?? null;
+  });
+
+  readonly removeConfirmDescription = computed(() => {
+    const target = this.employeeToRemove();
+    const label = target?.displayName || target?.email || 'this member';
+    return `Remove ${label} from this workspace? They will lose access immediately.`;
+  });
 
   ngOnInit() {
     this.loadDepartments();

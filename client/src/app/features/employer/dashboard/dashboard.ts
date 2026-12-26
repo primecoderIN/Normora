@@ -22,7 +22,9 @@ import {
   ChartSeries,
   DonutSlice,
   FastDonutChartComponent,
+  FastGaugeChartComponent,
   FastLineChartComponent,
+  GaugeBand,
 } from '@primecoderin/fast-ui-angular/charts';
 import { ArrowRight, HelpCircle, RefreshCw } from 'lucide';
 
@@ -48,6 +50,7 @@ import { ArrowRight, HelpCircle, RefreshCw } from 'lucide';
     FastStatusBadgeComponent,
     FastTagComponent,
     FastDonutChartComponent,
+    FastGaugeChartComponent,
     FastLineChartComponent,
   ],
   templateUrl: './dashboard.html',
@@ -73,6 +76,12 @@ export class Dashboard implements OnInit {
   readonly activitySeries: readonly ChartSeries[] = [
     { key: 'count', label: 'Conversations', color: 'var(--fast-primary)' },
   ];
+  readonly qualityBands: readonly GaugeBand[] = [
+    { upTo: 50, color: 'var(--fast-tone-error-solid)' },
+    { upTo: 80, color: 'var(--fast-tone-warning-solid)' },
+    { upTo: 100, color: 'var(--fast-tone-success-solid)' },
+  ];
+  readonly formatQualityPercent = (val: number): string => `${Math.round(val)}%`;
 
   ngOnInit() {
     // Executive Workspace Metrics Aggregation:

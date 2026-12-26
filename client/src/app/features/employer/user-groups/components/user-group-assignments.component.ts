@@ -1,13 +1,13 @@
-import { Component, computed, input, output, signal, effect } from '@angular/core';
+import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FastButtonComponent,
-  FastCheckboxBoxComponent,
   FastDialogComponent,
   FastIconComponent,
-  FastSearchInputComponent,
   FastSkeletonItemComponent,
   FastTagComponent,
+  FastTransferListComponent,
+  TransferListItem,
 } from '@primecoderin/fast-ui-angular';
 import { SlidersHorizontal } from 'lucide';
 import { FormErrorComponent } from '@shared/components/form-error/form-error.component';
@@ -24,12 +24,11 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
   imports: [
     CommonModule,
     FastButtonComponent,
-    FastCheckboxBoxComponent,
     FastDialogComponent,
     FastIconComponent,
-    FastSearchInputComponent,
     FastSkeletonItemComponent,
     FastTagComponent,
+    FastTransferListComponent,
     FormErrorComponent,
   ],
   template: `
@@ -37,116 +36,62 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
       [open]="true"
       (openChange)="!$event && onCancel()"
       [title]="'Manage assignments — ' + (userGroup()?.name || '')"
-      description="Select employees belonging to this group and the departments they can search."
+      description="Move employees and departments between available and assigned lists."
       [icon]="slidersIcon"
       size="wide"
     >
       <div>
         @if (isLoadingDetail()) {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6 py-2">
+          <div class="grid grid-cols-1 gap-5 py-2">
             <div class="space-y-2.5">
               <fast-skeleton-item width="8rem" height="1rem" />
-              <fast-skeleton-item width="100%" height="3.25rem" />
-              <fast-skeleton-item width="100%" height="3.25rem" />
-              <fast-skeleton-item width="100%" height="3.25rem" />
+              <fast-skeleton-item width="100%" height="9rem" />
             </div>
             <div class="space-y-2.5">
               <fast-skeleton-item width="8rem" height="1rem" />
-              <fast-skeleton-item width="100%" height="3rem" />
-              <fast-skeleton-item width="100%" height="3rem" />
-              <fast-skeleton-item width="100%" height="3rem" />
+              <fast-skeleton-item width="100%" height="8rem" />
             </div>
           </div>
         } @else {
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Members Section -->
-            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col gap-3">
+          <div class="space-y-5">
+            <!-- Members Transfer List -->
+            <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
-                    <fast-icon icon="users" className="w-4 h-4 text-primary-600 dark:text-primary-400" />
-                    Members
-                  </h4>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">Select employees to add to this group.</p>
-                </div>
-                <fast-tag tone="brand" size="small">{{ selectedUserIds().length }} selected</fast-tag>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
+                  <fast-icon icon="users" className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                  Group Members
+                </h4>
+                <fast-tag tone="brand" size="small">{{ selectedUserIds().length }} assigned</fast-tag>
               </div>
-
-              <fast-search-input
-                [value]="memberQuery()"
-                (valueChange)="memberQuery.set($event)"
-                placeholder="Filter employees..."
-                size="small"
-                aria-label="Filter employees"
+              <fast-transfer-list
+                [items]="employeeTransferItems()"
+                [value]="selectedUserIds()"
+                (valueChange)="selectedUserIds.set($event)"
+                [searchable]="true"
+                [listHeight]="180"
+                [labels]="{ available: 'Available employees', chosen: 'Group members' }"
+                aria-label="Assign employees to user group"
               />
-
-              <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-                @for (emp of filteredEmployees(); track emp.userId) {
-                  <div
-                    class="flex items-center gap-3 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer hover:bg-primary-50/50 dark:hover:bg-slate-800 hover:border-primary-200 dark:hover:border-slate-700 transition-colors"
-                    (click)="toggleUser(emp.userId)"
-                  >
-                    <fast-checkbox-box
-                      [checked]="selectedUserIds().includes(emp.userId)"
-                      [stopClickPropagation]="true"
-                      (checkedChange)="toggleUser(emp.userId)"
-                    />
-                    <div class="flex items-center gap-3 min-w-0">
-                      <div class="flex-none w-8 h-8 rounded-full bg-primary-100 dark:bg-primary-950/70 text-primary-700 dark:text-primary-300 border border-primary-200 dark:border-primary-800/50 flex items-center justify-center font-bold text-xs">
-                        {{ emp.displayName ? emp.displayName.charAt(0).toUpperCase() : (emp.email ? emp.email.charAt(0).toUpperCase() : '?') }}
-                      </div>
-                      <div class="truncate">
-                        <p class="font-semibold text-slate-900 dark:text-white text-sm m-0 truncate">{{ emp.displayName || '—' }}</p>
-                        <p class="text-slate-500 dark:text-slate-400 text-xs m-0 mt-0.5 truncate">{{ emp.email }}</p>
-                      </div>
-                    </div>
-                  </div>
-                }
-                @if (filteredEmployees().length === 0) {
-                  <p class="text-sm text-slate-500 dark:text-slate-400 italic py-4 text-center m-0">No matching employees.</p>
-                }
-              </div>
             </div>
 
-            <!-- Departments Section -->
-            <div class="bg-slate-50 dark:bg-slate-950 rounded-xl p-4 border border-slate-200 dark:border-slate-800 flex flex-col gap-3">
+            <!-- Departments Transfer List -->
+            <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <div>
-                  <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
-                    <fast-icon icon="groups" className="w-4 h-4 text-primary-600 dark:text-primary-400" />
-                    Departments
-                  </h4>
-                  <p class="text-xs text-slate-500 dark:text-slate-400 m-0 mt-0.5">Grant access to documents in these departments.</p>
-                </div>
-                <fast-tag tone="brand" size="small">{{ selectedDeptIds().length }} selected</fast-tag>
+                <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
+                  <fast-icon icon="groups" className="w-4 h-4 text-primary-600 dark:text-primary-400" />
+                  Department Access
+                </h4>
+                <fast-tag tone="brand" size="small">{{ selectedDeptIds().length }} granted</fast-tag>
               </div>
-
-              <fast-search-input
-                [value]="deptQuery()"
-                (valueChange)="deptQuery.set($event)"
-                placeholder="Filter departments..."
-                size="small"
-                aria-label="Filter departments"
+              <fast-transfer-list
+                [items]="departmentTransferItems()"
+                [value]="selectedDeptIds()"
+                (valueChange)="selectedDeptIds.set($event)"
+                [searchable]="true"
+                [listHeight]="160"
+                [labels]="{ available: 'Available departments', chosen: 'Accessible departments' }"
+                aria-label="Assign departments to user group"
               />
-
-              <div class="grid grid-cols-1 gap-2 max-h-60 overflow-y-auto custom-scrollbar pr-1">
-                @for (dept of filteredDepartments(); track dept.id) {
-                  <div
-                    class="flex items-center gap-3 p-3 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-lg cursor-pointer hover:bg-primary-50/50 dark:hover:bg-slate-800 hover:border-primary-200 dark:hover:border-slate-700 transition-colors"
-                    (click)="toggleDept(dept.id)"
-                  >
-                    <fast-checkbox-box
-                      [checked]="selectedDeptIds().includes(dept.id)"
-                      [stopClickPropagation]="true"
-                      (checkedChange)="toggleDept(dept.id)"
-                    />
-                    <span class="text-sm font-medium text-slate-900 dark:text-white truncate">{{ dept.name }}</span>
-                  </div>
-                }
-                @if (filteredDepartments().length === 0) {
-                  <p class="text-sm text-slate-500 dark:text-slate-400 italic py-4 text-center m-0">No matching departments.</p>
-                }
-              </div>
             </div>
           </div>
         }
@@ -155,10 +100,10 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
       </div>
 
       <div slot="actions" class="flex items-center justify-end gap-2 w-full">
-        <fast-button variant="outline" size="medium" [disabled]="isSaving()" (clicked)="onCancel()">Cancel</fast-button>
+        <fast-button variant="outline" size="small" [disabled]="isSaving()" (clicked)="onCancel()">Cancel</fast-button>
         <fast-button
           variant="primary"
-          size="medium"
+          size="small"
           (clicked)="onSave()"
           [disabled]="isSaving() || isLoadingDetail()"
           [isLoading]="isSaving()"
@@ -186,26 +131,20 @@ export class UserGroupAssignmentsComponent {
 
   selectedDeptIds = signal<string[]>([]);
   selectedUserIds = signal<string[]>([]);
-  memberQuery = signal('');
-  deptQuery = signal('');
 
-  readonly filteredEmployees = computed(() => {
-    const q = this.memberQuery().trim().toLowerCase();
-    const list = this.allEmployees();
-    if (!q) return list;
-    return list.filter(
-      emp =>
-        (emp.displayName || '').toLowerCase().includes(q) ||
-        (emp.email || '').toLowerCase().includes(q)
-    );
-  });
+  readonly employeeTransferItems = computed<readonly TransferListItem[]>(() =>
+    this.allEmployees().map(emp => ({
+      id: emp.userId,
+      label: emp.displayName ? `${emp.displayName} (${emp.email})` : emp.email,
+    }))
+  );
 
-  readonly filteredDepartments = computed(() => {
-    const q = this.deptQuery().trim().toLowerCase();
-    const list = this.allDepartments();
-    if (!q) return list;
-    return list.filter(dept => dept.name.toLowerCase().includes(q));
-  });
+  readonly departmentTransferItems = computed<readonly TransferListItem[]>(() =>
+    this.allDepartments().map(dept => ({
+      id: dept.id,
+      label: dept.name,
+    }))
+  );
 
   constructor() {
     effect(() => {
@@ -220,24 +159,6 @@ export class UserGroupAssignmentsComponent {
     }, { allowSignalWrites: true });
   }
 
-  toggleDept(id: string) {
-    const current = this.selectedDeptIds();
-    if (current.includes(id)) {
-      this.selectedDeptIds.set(current.filter(x => x !== id));
-    } else {
-      this.selectedDeptIds.set([...current, id]);
-    }
-  }
-
-  toggleUser(id: string) {
-    const current = this.selectedUserIds();
-    if (current.includes(id)) {
-      this.selectedUserIds.set(current.filter(x => x !== id));
-    } else {
-      this.selectedUserIds.set([...current, id]);
-    }
-  }
-
   onSave() {
     this.save.emit({
       memberUserIds: this.selectedUserIds(),
@@ -249,4 +170,3 @@ export class UserGroupAssignmentsComponent {
     this.cancel.emit();
   }
 }
-

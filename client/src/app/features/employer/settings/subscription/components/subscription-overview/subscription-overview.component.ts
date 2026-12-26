@@ -1,11 +1,45 @@
 import { Component, computed, input, output, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import {
+  FastButtonComponent,
+  FastIconComponent,
   FastProgressBarComponent,
+  FastSegmentedControlComponent,
   FastSelectFieldComponent,
+  FastStatusBadgeComponent,
   FastTagComponent,
+  SegmentedItem,
   SelectOption,
 } from '@primecoderin/fast-ui-angular';
+import {
+  ArrowLeftRight,
+  ArrowRight,
+  Calendar,
+  CalendarPlus,
+  ChevronRight,
+  CircleCheck,
+  CircleMinus,
+  CircleX,
+  Clock,
+  Compass,
+  CreditCard,
+  Crown,
+  Database,
+  Download,
+  FileText,
+  Headphones,
+  Info,
+  Mail,
+  Pencil,
+  Receipt,
+  RefreshCw,
+  Server,
+  Settings,
+  Shield,
+  Users,
+  Wallet,
+  Zap,
+} from 'lucide';
 import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.service';
 import { BillingCycle, CurrencyConfig, PlanTierDefinition, SubscriptionTab } from '../../models/subscription.models';
 import { SUPPORTED_CURRENCIES } from '../../helpers/subscription-currency.helper';
@@ -18,13 +52,50 @@ import { SUPPORTED_CURRENCIES } from '../../helpers/subscription-currency.helper
     CommonModule,
     DatePipe,
     DecimalPipe,
+    FastButtonComponent,
+    FastIconComponent,
     FastProgressBarComponent,
+    FastSegmentedControlComponent,
     FastSelectFieldComponent,
+    FastStatusBadgeComponent,
     FastTagComponent,
   ],
   templateUrl: './subscription-overview.component.html'
 })
 export class SubscriptionOverviewComponent {
+  protected readonly arrowLeftRightIcon = ArrowLeftRight;
+  protected readonly arrowRightIcon = ArrowRight;
+  protected readonly calendarIcon = Calendar;
+  protected readonly calendarPlusIcon = CalendarPlus;
+  protected readonly chevronRightIcon = ChevronRight;
+  protected readonly circleCheckIcon = CircleCheck;
+  protected readonly circleMinusIcon = CircleMinus;
+  protected readonly circleXIcon = CircleX;
+  protected readonly clockIcon = Clock;
+  protected readonly compassIcon = Compass;
+  protected readonly creditCardIcon = CreditCard;
+  protected readonly crownIcon = Crown;
+  protected readonly databaseIcon = Database;
+  protected readonly downloadIcon = Download;
+  protected readonly fileTextIcon = FileText;
+  protected readonly headphonesIcon = Headphones;
+  protected readonly infoIcon = Info;
+  protected readonly mailIcon = Mail;
+  protected readonly pencilIcon = Pencil;
+  protected readonly receiptIcon = Receipt;
+  protected readonly refreshIcon = RefreshCw;
+  protected readonly serverIcon = Server;
+  protected readonly settingsIcon = Settings;
+  protected readonly shieldIcon = Shield;
+  protected readonly usersIcon = Users;
+  protected readonly walletIcon = Wallet;
+  protected readonly zapIcon = Zap;
+
+  readonly billingCycleItems: readonly SegmentedItem[] = [
+    { value: 'monthly', label: 'Monthly' },
+    { value: 'annual', label: 'Annual (Save 20%)' },
+  ];
+
   usage = input<SubscriptionUsageDto | null>(null);
   billingCycle = input<BillingCycle>('monthly');
   selectedCurrency = input<string>('INR');
@@ -65,6 +136,12 @@ export class SubscriptionOverviewComponent {
     Enterprise: 2
   };
 
+  onCycleSegmentChange(value: string): void {
+    if (value === 'monthly' || value === 'annual') {
+      this.onBillingCycleChange.emit(value);
+    }
+  }
+
   get activePlanTier(): PlanTierType {
     return this.usage()?.planTier ?? 'Free';
   }
@@ -103,17 +180,5 @@ export class SubscriptionOverviewComponent {
     if (percent >= 100) return 'error';
     if (percent >= 80) return 'warning';
     return 'success';
-  }
-
-  getBarColorClass(percent: number): string {
-    if (percent >= 100) return 'bg-rose-500';
-    if (percent >= 80) return 'bg-amber-500';
-    return 'bg-linear-to-r from-primary-600 to-indigo-600';
-  }
-
-  getBadgeClass(percent: number): string {
-    if (percent >= 100) return 'text-rose-600 dark:text-rose-400 bg-rose-500/10 border-rose-500/20';
-    if (percent >= 80) return 'text-amber-600 dark:text-amber-400 bg-amber-500/10 border-amber-500/20';
-    return 'text-emerald-600 dark:text-emerald-400 bg-emerald-500/10 border-emerald-500/20';
   }
 }

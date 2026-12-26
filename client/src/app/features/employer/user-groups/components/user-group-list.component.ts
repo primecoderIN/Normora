@@ -1,7 +1,11 @@
-import { Component, input, output } from '@angular/core';
+import { Component, TemplateRef, computed, input, output, signal, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import {
+  DataTableColumn,
+  DataTableSort,
+  FastAvatarComponent,
   FastButtonComponent,
+  FastDataTableComponent,
   FastMenuComponent,
   FastMenuItemComponent,
   FastMenuSeparatorComponent,
@@ -9,6 +13,16 @@ import {
 } from '@primecoderin/fast-ui-angular';
 import { EllipsisVertical, SlidersHorizontal } from 'lucide';
 import { UserGroup } from '@core/services/user-group.service';
+
+type UserGroupRow = {
+  id: string;
+  name: string;
+  description?: string;
+  memberCount: number;
+  departmentCount: number;
+  createdAt: string | Date;
+  raw: UserGroup;
+};
 
 /**
  * Presentational table component rendering user groups, assigned department counts, and action menus.
@@ -19,84 +33,70 @@ import { UserGroup } from '@core/services/user-group.service';
   imports: [
     CommonModule,
     DatePipe,
+    FastAvatarComponent,
     FastButtonComponent,
+    FastDataTableComponent,
     FastMenuComponent,
     FastMenuItemComponent,
     FastMenuSeparatorComponent,
     FastTagComponent,
   ],
   template: `
-    <div class="overflow-x-auto custom-scrollbar">
-      <table class="w-full text-left text-sm border-collapse">
-        <thead>
-          <tr class="border-b border-slate-200 dark:border-slate-700">
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900">Group</th>
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900">Description</th>
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900">Members</th>
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900">Departments</th>
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900">Created</th>
-            <th class="px-6 py-3 font-semibold text-slate-500 dark:text-slate-400 text-xs uppercase tracking-wider bg-white dark:bg-slate-900 w-16">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          @for (group of groups(); track group.id) {
-          <tr class="hover:bg-slate-50 dark:hover:bg-slate-950 transition-colors group/row border-b border-slate-100 dark:border-slate-800 last:border-0 bg-white dark:bg-slate-900">
-            <td class="px-6 py-4 whitespace-nowrap">
-              <div class="flex items-center gap-3">
-                <div
-                  class="flex items-center justify-center flex-none w-9 h-9 rounded-lg font-bold text-base text-white"
-                  [style.background-color]="getAvatarColor(group.name)"
-                >
-                  {{ group.name.charAt(0).toUpperCase() }}
-                </div>
-                <span class="font-semibold text-slate-900 dark:text-white">{{ group.name }}</span>
-              </div>
-            </td>
-            <td class="px-6 py-4 text-slate-500 dark:text-slate-400">
-              <span class="truncate block max-w-55">{{ group.description || '—' }}</span>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              <fast-tag tone="info" size="small">{{ group.memberCount }} members</fast-tag>
-            </td>
-            <td class="px-6 py-4 whitespace-nowrap">
-              @if (group.departmentCount > 0) {
-                <fast-tag tone="brand" size="small">
-                  {{ group.departmentCount }} dept{{ group.departmentCount !== 1 ? 's' : '' }}
-                </fast-tag>
-              } @else {
-                <span class="text-slate-400 text-xs">—</span>
-              }
-            </td>
-            <td class="px-6 py-4 text-slate-500 dark:text-slate-400 whitespace-nowrap text-sm">
-              {{ group.createdAt | date:'MMM dd, yyyy' }}
-            </td>
-            <td class="px-6 py-4">
-              <fast-menu placement="bottom-end" ariaLabel="User group actions">
-                <fast-button
-                  slot="trigger"
-                  variant="icon"
-                  size="small"
-                  [icon]="ellipsisIcon"
-                  aria-label="User group actions"
-                  className="opacity-100 md:opacity-0 md:group-hover/row:opacity-100 focus-within:opacity-100 transition-opacity"
-                />
-                <fast-menu-item [icon]="slidersIcon" (selected)="manage.emit(group)">Manage members</fast-menu-item>
-                <fast-menu-item icon="edit" (selected)="edit.emit(group)">Edit</fast-menu-item>
-                <fast-menu-separator />
-                <fast-menu-item icon="delete" tone="danger" (selected)="delete.emit(group)">Delete</fast-menu-item>
-              </fast-menu>
-            </td>
-          </tr>
-          } @empty {
-            <tr>
-              <td colspan="6" class="px-6 py-8 text-center text-slate-500 dark:text-slate-400 text-sm bg-white dark:bg-slate-900 border-t border-slate-100 dark:border-slate-800">
-                No user groups found.
-              </td>
-            </tr>
-          }
-        </tbody>
-      </table>
-    </div>
+    <fast-data-table
+      [rows]="sortedRows()"
+      [columns]="columns()"
+      [rowKey]="trackById"
+      [(sort)]="sortState"
+      [dense]="true"
+      emptyText="No user groups found."
+      aria-label="User groups"
+      className="border-0! rounded-none!"
+    />
+
+    <ng-template #nameTpl let-row>
+      <div class="flex items-center gap-2.5">
+        <fast-avatar [name]="row.name" size="small" tone="solid" shape="rounded" />
+        <span class="font-semibold text-slate-900 dark:text-white">{{ row.name }}</span>
+      </div>
+    </ng-template>
+
+    <ng-template #descTpl let-row>
+      <span class="truncate block max-w-55 text-slate-500 dark:text-slate-400">{{ row.description || '—' }}</span>
+    </ng-template>
+
+    <ng-template #membersTpl let-row>
+      <fast-tag tone="info" size="small">{{ row.memberCount }} members</fast-tag>
+    </ng-template>
+
+    <ng-template #deptsTpl let-row>
+      @if (row.departmentCount > 0) {
+        <fast-tag tone="brand" size="small">
+          {{ row.departmentCount }} dept{{ row.departmentCount !== 1 ? 's' : '' }}
+        </fast-tag>
+      } @else {
+        <span class="text-slate-400 text-xs">—</span>
+      }
+    </ng-template>
+
+    <ng-template #createdTpl let-row>
+      <span class="text-slate-500 dark:text-slate-400 text-xs">{{ row.createdAt | date:'MMM dd, yyyy' }}</span>
+    </ng-template>
+
+    <ng-template #actionsTpl let-row>
+      <fast-menu placement="bottom-end" ariaLabel="User group actions">
+        <fast-button
+          slot="trigger"
+          variant="icon"
+          size="small"
+          [icon]="ellipsisIcon"
+          aria-label="User group actions"
+        />
+        <fast-menu-item [icon]="slidersIcon" (selected)="manage.emit(row.raw)">Manage members</fast-menu-item>
+        <fast-menu-item icon="edit" (selected)="edit.emit(row.raw)">Edit</fast-menu-item>
+        <fast-menu-separator />
+        <fast-menu-item icon="delete" tone="danger" (selected)="delete.emit(row.raw)">Delete</fast-menu-item>
+      </fast-menu>
+    </ng-template>
   `
 })
 export class UserGroupListComponent {
@@ -108,13 +108,45 @@ export class UserGroupListComponent {
   edit = output<UserGroup>();
   delete = output<UserGroup>();
 
-  private readonly avatarColors = [
-    '#e11d48', '#db2777', '#9333ea', '#7c3aed',
-    '#2563eb', '#0891b2', '#059669', '#d97706'
-  ];
+  nameTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('nameTpl');
+  descTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('descTpl');
+  membersTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('membersTpl');
+  deptsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('deptsTpl');
+  createdTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('createdTpl');
+  actionsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('actionsTpl');
 
-  getAvatarColor(name: string): string {
-    const idx = name.charCodeAt(0) % this.avatarColors.length;
-    return this.avatarColors[idx];
-  }
+  sortState = signal<DataTableSort | null>(null);
+
+  readonly trackById = (row: UserGroupRow): string => row.id;
+
+  readonly sortedRows = computed<UserGroupRow[]>(() => {
+    const rows: UserGroupRow[] = this.groups().map(g => ({
+      id: g.id,
+      name: g.name,
+      description: g.description,
+      memberCount: g.memberCount,
+      departmentCount: g.departmentCount,
+      createdAt: g.createdAt,
+      raw: g,
+    }));
+
+    const sort = this.sortState();
+    if (!sort) return rows;
+
+    const factor = sort.direction === 'asc' ? 1 : -1;
+    return [...rows].sort((a, b) => {
+      if (sort.key === 'memberCount') return (a.memberCount - b.memberCount) * factor;
+      if (sort.key === 'createdAt') return (new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()) * factor;
+      return a.name.localeCompare(b.name) * factor;
+    });
+  });
+
+  readonly columns = computed<readonly DataTableColumn<UserGroupRow>[]>(() => [
+    { key: 'name', header: 'Group', sortable: true, cellTemplate: this.nameTpl() },
+    { key: 'description', header: 'Description', cellTemplate: this.descTpl() },
+    { key: 'memberCount', header: 'Members', sortable: true, cellTemplate: this.membersTpl() },
+    { key: 'departmentCount', header: 'Departments', cellTemplate: this.deptsTpl() },
+    { key: 'createdAt', header: 'Created', sortable: true, cellTemplate: this.createdTpl() },
+    { key: 'actions', header: 'Actions', align: 'end', width: '72px', cellTemplate: this.actionsTpl() },
+  ]);
 }
