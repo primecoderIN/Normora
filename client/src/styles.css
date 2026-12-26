@@ -1,6 +1,5 @@
 @import "@primecoderin/fast-ui-angular/styles.css";
 @import "tailwindcss";
-@import "primeicons/primeicons.css";
 @import "@copilotkit/angular/styles.css";
 
 @source "./app/**/*.{html,ts}";
@@ -61,7 +60,7 @@
 
   @media (min-width: 768px) {
     html {
-      font-size: 14.5px;
+      font-size: 14px;
     }
   }
 
@@ -115,7 +114,6 @@ a {
 .custom-scrollbar {
   scrollbar-color: #cbd5e1 transparent;
   scrollbar-width: thin;
-  scroll-behavior: smooth;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
 }
@@ -214,17 +212,27 @@ a {
 }
 
 /* ─── Dark mode prose overrides ────────────────────────────────────────────── */
+.dark .prose-normora strong,
+.dark .prose-normora h1,
+.dark .prose-normora h2,
+.dark .prose-normora h3,
 .app-dark .prose-normora strong,
 .app-dark .prose-normora h1,
 .app-dark .prose-normora h2,
 .app-dark .prose-normora h3 {
   color: #f1f5f9;
 }
+.dark .prose-normora code,
 .app-dark .prose-normora code {
   background: #1e293b;
   border-color: #334155;
   color: #e2e8f0;
 }
+.dark .prose-normora blockquote,
 .app-dark .prose-normora blockquote {
   color: #94a3b8;
+}
+.dark .prose-normora a,
+.app-dark .prose-normora a {
+  color: #818cf8;
 }
