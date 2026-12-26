@@ -26,8 +26,9 @@ Welcome to the frontend application for **Normora**. The client is an enterprise
 3. **Path-Based Workspace Multi-Tenancy**:
    - Visual workspace isolation via route structure: `/app/workspaces/:slug/{employer|employee}/*`.
    - Dynamic workspace branding (custom hex colors, logos, favicons) loaded per tenant and bound to CSS custom properties at runtime.
-4. **Tailwind CSS v4 & Fast UI Hybrid Theming**:
-   - Configured globally in `app.config.ts` with `provideFastUi(...)` and mounted at root in `<fast-design-system-provider>` with live `[themeMode]` and `[branding]` bindings.
+4. **Tailwind CSS v4 & Fast UI Hybrid Theming (`compact` SaaS Density)**:
+   - Configured globally in `app.config.ts` with `provideFastUi({ density: 'compact', ... })` and mounted at root in `<fast-design-system-provider>` with live `[themeMode]` and `[theme]="brandingService.fastTheme()"` (`createTheme(...)` combining contrast-safe tenant hex branding with crisp compact typography/sidebar tokens).
+   - Desktop viewport `rem` calibration (`14.5px` base at `min-width: 768px` in `styles.css`) keeps cards, tables, and sidebars crisp without an oversized/zoomed appearance.
    - Dark mode synchronized across Fast UI (`data-theme="dark"`) and Tailwind utility classes (`@custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));`).
    - Tailwind v4 important syntax compliance (`class!` instead of legacy `!class`).
 5. **Centralized Interceptor Pipeline**:
@@ -50,7 +51,8 @@ client/src/app/
 │   ├── models/                   # Strict TypeScript domain interfaces and DTOs
 │   └── services/                 # Cross-cutting core services (AuthService, TenantService, ThemeService)
 ├── features/                     # Domain feature slices (lazy-loaded routes)
-│   ├── auth/                     # BFF authentication redirection and login status views
+│   ├── public/                   # Server-rendered SEO public site (/, /how-it-works, /features, /faq, /contact, /privacy-policy, /terms-of-service)
+│   ├── auth/                     # BFF authentication callback handler
 │   ├── employee/                 # Employee knowledge portal
 │   │   ├── ask/                  # Multi-turn Conversational RAG, citations drawer, suggestions
 │   │   ├── profile/              # User profile, account preferences, joined workspaces

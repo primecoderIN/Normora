@@ -22,12 +22,13 @@ Welcome to the **Normora Angular SPA** (`client/`). This guide is tailored for f
 
 Normora implements a dual-system theme engine that synchronizes `@primecoderin/fast-ui-angular` UI components, white-label tenant branding, and custom Tailwind v4 styling:
 
-- **Fast UI Configuration**: Bootstrapped in `app.config.ts` via `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'comfortable', branding: { primary: '#4f46e5', onPrimary: '#ffffff' } })` and bound dynamically in `app.html` with `<fast-design-system-provider [themeMode]="themeService.themeMode()" [branding]="brandingService.fastBranding()">`.
+- **Fast UI Configuration**: Bootstrapped in `app.config.ts` via `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'compact', branding: { primary: '#4f46e5', onPrimary: '#ffffff' } })` and bound dynamically in `app.html` with `<fast-design-system-provider [themeMode]="themeService.themeMode()" [theme]="brandingService.fastTheme()">`, where `TenantBrandingService.fastTheme` calls `createTheme(...)` with tenant colors plus calibrated compact typography and sidebar width tokens (`232px` expanded / `60px` collapsed) alongside a `14.5px` desktop root scale in `styles.css`.
+- **Global Command Palette & Key Widgets**: `CommandPaletteComponent` (`Ctrl/Cmd + K` via `injectHotkeys`) powers instant workspace navigation and quick actions across layouts, while complex tables (`<fast-data-table>`, `<fast-timeline>`), permission assignments (`<fast-transfer-list>`), dashboards (`<fast-gauge-chart>`, `<fast-donut-chart>`, `<fast-line-chart>`), split chat panes (`<fast-resizable-panels>`, `<fast-context-menu>`), and A2UI action cards leverage Fast UI components, `@primecoderin/fast-ui-angular/forms`, and `createClipboard()`.
 - **Tailwind v4 Configuration**: Configured in `styles.css` (`@import "@primecoderin/fast-ui-angular/styles.css";` before `@import "tailwindcss";`) using:
   ```css
   @custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));
   ```
-- **Toggle Mechanism**: `ThemeService` synchronizes `FastUiThemeService.setThemeMode(...)` alongside `.dark` / `.app-dark` classes on `document.documentElement`, while `TenantBrandingService` pushes contrast-checked primary hex tokens to `fastBranding`.
+- **Toggle Mechanism**: `ThemeService` synchronizes `FastUiThemeService.setThemeMode(...)` alongside `.dark` / `.app-dark` classes on `document.documentElement`, `TenantBrandingService` pushes contrast-checked primary hex tokens to `fastBranding` (automatically updating `BrandMarkComponent`'s live `--fast-primary` SVG monogram), and `FaviconService` reactively updates the browser tab SVG favicon whenever Light/Dark mode or workspace brand colors change (falling back to custom uploaded `faviconUrl` when configured).
 - **Tailwind v4 Syntax Rule**: The `!important` modifier is a **suffix**, not a prefix. Always write `class!` (e.g. `border-none!`, `shadow-none!`), and never legacy `!border-none`.
 
 ---
@@ -45,7 +46,8 @@ client/src/app/
 │   ├── models/                   # Strict domain contracts and DTO interfaces
 │   └── services/                 # Global services (AuthService, TenantService, ThemeService)
 ├── features/                     # Domain feature modules (lazy-loaded routes)
-│   ├── auth/                     # Login redirection and session state views
+│   ├── public/                   # Server-rendered public marketing, walkthrough, FAQ, contact, and legal pages
+│   ├── auth/                     # BFF callback redirection views
 │   ├── employer/                 # Employer administration portal
 │   │   ├── dashboard/            # Telemetry, storage metrics, active user stats
 │   │   ├── documents/            # Ingestion table, upload modal, version history

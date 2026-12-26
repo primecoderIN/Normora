@@ -1,6 +1,6 @@
 # Architecture
 
-Normora follows a **Modular Monolith** architecture on the backend and an Angular **hybrid-rendered application** on the frontend (server-rendered root route with client-rendered application routes). The API, background worker, and one-off migration runner are independently deployable processes built from the same server solution.
+Normora follows a **Modular Monolith** architecture on the backend and an Angular **hybrid-rendered application** on the frontend (server-rendered public marketing, FAQ, contact, and legal routes with client-rendered authenticated workspace routes). The API, background worker, and one-off migration runner are independently deployable processes built from the same server solution.
 
 ## High-Level Tech Stack
 - **Frontend**: Angular 22, TypeScript, Tailwind CSS v4, `@primecoderin/fast-ui-angular` (`lucide` icons, SVG charts, reactive forms), `@copilotkit/angular`, Nginx
@@ -818,7 +818,7 @@ Following a comprehensive senior architectural audit, the codebase implements st
 - **Contract Realignment & Strict Types**:
   - All Angular services and components use strict TypeScript typing, avoiding `: any`.
   - Route guards (`workspace.guard.ts`, `role.guard.ts`) strictly type user profiles using `CurrentUser` and `UserTenantMembership`.
-  - Paginated list components use typed `PagedResult<T>` and Fast UI `FastPaginationComponent` (`<fast-pagination>`).
+  - Paginated list components use typed `PagedResult<T>` and Fast UI `FastPaginationComponent` (`<fast-pagination>`), `<fast-data-table>`, `<fast-transfer-list>`, `<fast-timeline>`, and pure-SVG Fast UI charts (`<fast-donut-chart>`, `<fast-line-chart>`, `<fast-gauge-chart>`), paired with global `Ctrl/Cmd + K` `<fast-command-palette>` navigation and calibrated `compact` SaaS density.
   - UI reactive state uses Angular Signals (`signal`, `computed`) and eliminates nested RxJS subscriptions.
 - **Eradication of God Components & Strict SRP (Single Responsibility Principle)**:
   - Decomposed oversized legacy monolithic components into modular subcomponents (e.g. `SubscriptionComponent` reduced from ~2,100 lines down to a lean coordinator by extracting `SubscriptionOverviewComponent`, `SubscriptionInvoicesComponent`, `SubscriptionPaymentMethodsComponent`, `SubscriptionSettingsComponent`, and `SubscriptionModalsComponent`).
