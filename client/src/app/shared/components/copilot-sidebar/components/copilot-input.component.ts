@@ -1,4 +1,4 @@
-import { Component, input, output, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { FastButtonComponent, FastKbdComponent } from '@primecoderin/fast-ui-angular';
@@ -7,6 +7,7 @@ import { ArrowUp } from 'lucide';
 @Component({
   selector: 'app-copilot-input',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FormsModule, FastButtonComponent, FastKbdComponent],
   template: `
     <div class="p-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
@@ -17,10 +18,12 @@ import { ArrowUp } from 'lucide';
             (ngModelChange)="userInput.set($event)"
             name="copilotInput"
             rows="2"
+            maxlength="4000"
+            aria-label="Ask Normora Copilot"
             (keydown.enter)="handleKeyDown($event)"
             placeholder="Ask anything about company policies..."
             [disabled]="isSending()"
-            class="w-full px-3.5 py-2.5 pr-12 text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 resize-none border-none! outline-none! shadow-none!"
+            class="w-full px-3.5 py-2.5 pr-12 text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 resize-none border-none! outline-none! shadow-none! custom-scrollbar"
           ></textarea>
 
           <div class="absolute right-2 bottom-2">

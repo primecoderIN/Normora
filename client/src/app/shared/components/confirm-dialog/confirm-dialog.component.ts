@@ -1,10 +1,11 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FastAlertComponent, FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
 
 @Component({
   selector: 'app-confirm-dialog',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [CommonModule, FastDialogComponent, FastButtonComponent, FastAlertComponent],
   template: `
     <fast-dialog
@@ -12,6 +13,7 @@ import { FastAlertComponent, FastButtonComponent, FastDialogComponent } from '@p
       (openChange)="onOpenChange($event)"
       [title]="title()"
       modalType="alert"
+      [closeLabel]="isLoading() ? undefined : 'Close dialog'"
       size="narrow"
     >
       <p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed m-0">
@@ -34,7 +36,9 @@ import { FastAlertComponent, FastButtonComponent, FastDialogComponent } from '@p
         <fast-button
           [variant]="confirmVariant()"
           size="medium"
+          [className]="confirmButtonClass()"
           [isLoading]="isLoading()"
+          [disabled]="isLoading()"
           (clicked)="confirm.emit()"
         >
           {{ confirmLabel() }}
@@ -50,9 +54,7 @@ export class ConfirmDialogComponent {
   cancelLabel = input<string>('Cancel');
   isLoading = input<boolean>(false);
   error = input<string | null | undefined>('');
-
-  // By default styling for delete/danger, but can be overridden
-  confirmButtonClass = input<string>('bg-red-600 border border-red-600 text-white hover:bg-red-700');
+  confirmButtonClass = input<string>('');
 
   readonly confirmVariant = computed<'primary' | 'destructive'>(() => {
     const cls = this.confirmButtonClass();
@@ -64,13 +66,14 @@ export class ConfirmDialogComponent {
   confirm = output<void>();
   cancel = output<void>();
 
-  onOpenChange(open: boolean) {
-    if (!open && this.visible()) {
+  onOpenChange(open: boolean): void {
+    if (!open && !this.isLoading() && this.visible()) {
       this.cancel.emit();
     }
   }
 
-  onCancel() {
+  onCancel(): void {
+    if (this.isLoading()) return;
     this.cancel.emit();
   }
 }

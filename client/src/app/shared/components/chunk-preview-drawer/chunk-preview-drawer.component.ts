@@ -1,6 +1,15 @@
-import { Component, EventEmitter, Input, Output, inject, signal, computed, ChangeDetectorRef } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  model,
+  signal,
+} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
+import { Subscription } from 'rxjs';
 import {
   DescriptionListItem,
   FastAlertComponent,
@@ -14,14 +23,16 @@ import { DocumentService, DocumentChunkPreviewDto } from '@core/services/documen
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { UserService } from '@core/services/user.service';
 import { ApiMessages } from '@core/constants/api-messages';
+import { isAdminRole } from '@core/utils/format.utils';
 
 /**
  * Component responsible solely for displaying document chunk citation previews in a slide-over drawer.
- * Adheres to SRP by handling citation chunk data fetching, loading state, error display, and rendering.
+ * Cancels stale in-flight requests on rapid citation switches or close.
  */
 @Component({
   selector: 'app-chunk-preview-drawer',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FastDrawerComponent,
@@ -32,7 +43,7 @@ import { ApiMessages } from '@core/constants/api-messages';
   ],
   template: `
     <fast-drawer
-      [open]="visible"
+      [open]="visible()"
       (openChange)="onOpenChange($event)"
       side="end"
       size="default"
@@ -61,7 +72,7 @@ import { ApiMessages } from '@core/constants/api-messages';
             />
           </div>
           <div
-            class="text-sm leading-relaxed text-slate-700 dark:text-slate-300 whitespace-pre-wrap font-serif bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4"
+            class="prose-normora text-sm leading-relaxed text-slate-700 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4"
             [innerHTML]="sanitizer.render(previewData()!.text)"
           ></div>
         </div>
@@ -84,26 +95,27 @@ import { ApiMessages } from '@core/constants/api-messages';
   `
 })
 export class ChunkPreviewDrawerComponent {
-  private documentService = inject(DocumentService);
-  private router = inject(Router);
-  public userService = inject(UserService);
-  private cdr = inject(ChangeDetectorRef);
-  public sanitizer = inject(MarkdownSanitizerService);
+  private readonly documentService = inject(DocumentService);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly userService = inject(UserService);
+  public readonly sanitizer = inject(MarkdownSanitizerService);
 
   protected readonly fileTextIcon = FileText;
   protected readonly compassIcon = Compass;
 
-  @Input() visible = false;
-  @Output() visibleChange = new EventEmitter<boolean>();
+  readonly visible = model<boolean>(false);
 
   previewData = signal<DocumentChunkPreviewDto | null>(null);
   currentChunkId = signal<string | null>(null);
   isLoading = signal(false);
   error = signal('');
 
-  readonly canLocateInDocuments = computed(() => {
-    return this.userService.activeTenant()?.role?.toLowerCase() === 'admin';
-  });
+  private activeRequest?: Subscription;
+
+  readonly canLocateInDocuments = computed(() =>
+    isAdminRole(this.userService.activeTenant()?.role)
+  );
 
   readonly citationMetadata = computed<readonly DescriptionListItem[]>(() => {
     const data = this.previewData();
@@ -120,6 +132,10 @@ export class ChunkPreviewDrawerComponent {
     return items;
   });
 
+  constructor() {
+    this.destroyRef.onDestroy(() => this.cancelActiveRequest());
+  }
+
   locateInDocuments(): void {
     const data = this.previewData();
     if (!data) return;
@@ -129,59 +145,57 @@ export class ChunkPreviewDrawerComponent {
     void this.router.navigate(['/app/workspaces', slug, 'employer', 'documents'], {
       queryParams: {
         search: data.documentName,
-        highlightChunk: this.currentChunkId()
-      }
+        highlightChunk: this.currentChunkId(),
+      },
     });
   }
 
-  /**
-   * Opens the drawer and retrieves the document chunk citation preview.
-   *
-   * @param chunkId The unique ID of the document chunk
-   */
   open(chunkId: string): void {
+    this.cancelActiveRequest();
+
     if (!chunkId) {
       this.error.set(ApiMessages.ChunkMissing);
       this.previewData.set(null);
       this.currentChunkId.set(null);
-      this.setVisible(true);
+      this.isLoading.set(false);
+      this.visible.set(true);
       return;
     }
 
     this.currentChunkId.set(chunkId);
-    this.setVisible(true);
+    this.visible.set(true);
     this.isLoading.set(true);
     this.error.set('');
     this.previewData.set(null);
 
-    this.documentService.getDocumentChunk(chunkId).subscribe({
+    this.activeRequest = this.documentService.getDocumentChunk(chunkId).subscribe({
       next: (data) => {
+        if (this.currentChunkId() !== chunkId) return;
         this.previewData.set(data);
         this.isLoading.set(false);
-        this.cdr.markForCheck();
       },
       error: () => {
+        if (this.currentChunkId() !== chunkId) return;
         this.error.set(ApiMessages.ChunkPreviewFailed);
         this.isLoading.set(false);
-        this.cdr.markForCheck();
-      }
+      },
     });
   }
 
   close(): void {
-    this.setVisible(false);
+    this.cancelActiveRequest();
+    this.visible.set(false);
   }
 
   onOpenChange(val: boolean): void {
-    this.setVisible(val);
+    if (!val) {
+      this.cancelActiveRequest();
+    }
+    this.visible.set(val);
   }
 
-  onDrawerHide(): void {
-    this.setVisible(false);
-  }
-
-  setVisible(val: boolean): void {
-    this.visible = val;
-    this.visibleChange.emit(val);
+  private cancelActiveRequest(): void {
+    this.activeRequest?.unsubscribe();
+    this.activeRequest = undefined;
   }
 }

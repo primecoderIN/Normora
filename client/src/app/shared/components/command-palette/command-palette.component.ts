@@ -1,4 +1,5 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, PLATFORM_ID, computed, inject, input } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import { Router } from '@angular/router';
 import {
   CommandGroup,
@@ -29,6 +30,9 @@ import { ThemeService } from '@core/services/theme.service';
 import { CopilotService } from '@core/services/copilot.service';
 import { AuthService } from '@core/services/auth.service';
 import { WorkspaceRouteService } from '@core/services/workspace-route.service';
+import { ApiMessages } from '@core/constants/api-messages';
+import { AppRoutes } from '@core/constants/app-routes';
+import { isAdminRole } from '@core/utils/format.utils';
 
 /**
  * Global keyboard-driven command palette (Ctrl/Cmd + K) providing instant route navigation,
@@ -61,6 +65,7 @@ export class CommandPaletteComponent {
   private readonly workspaceRoute = inject(WorkspaceRouteService);
   private readonly toastService = inject(FastUiToastService);
   private readonly router = inject(Router);
+  private readonly platformId = inject(PLATFORM_ID);
 
   role = input<'employer' | 'employee'>('employee');
 
@@ -103,6 +108,13 @@ export class CommandPaletteComponent {
             keywords: ['chat', 'ask', 'ai'],
             icon: MessageSquare,
             onSelect: () => this.workspaceRoute.resolveAndNavigate('/employer/conversations'),
+          },
+          {
+            id: 'nav-saved',
+            label: 'Saved Answers',
+            keywords: ['bookmarks', 'export', 'library'],
+            icon: Bookmark,
+            onSelect: () => this.workspaceRoute.resolveAndNavigate('/employer/saved-answers'),
           },
           ...(!isPersonal
             ? [
@@ -198,7 +210,7 @@ export class CommandPaletteComponent {
         icon: isDark ? Sun : Moon,
         onSelect: () => {
           this.themeService.toggleTheme();
-          this.toastService.info(`Switched to ${isDark ? 'Light' : 'Dark'} mode`);
+          this.toastService.info(ApiMessages.ThemeSwitched(isDark ? 'Light' : 'Dark'));
         },
       },
       {
@@ -206,7 +218,7 @@ export class CommandPaletteComponent {
         label: 'Create Workspace',
         keywords: ['onboarding', 'organization', 'tenant'],
         icon: Plus,
-        onSelect: () => void this.router.navigateByUrl('/onboarding'),
+        onSelect: () => void this.router.navigateByUrl(AppRoutes.Onboarding),
       },
       {
         id: 'act-logout',
@@ -226,11 +238,15 @@ export class CommandPaletteComponent {
         shortcut: ws.role || 'Member',
         icon: ws.isPersonal ? User : Building2,
         onSelect: () => {
-          this.userService.activeTenantId.set(ws.tenantId);
-          const isAdmin = ws.role?.toLowerCase() === 'admin';
-          window.location.href = isAdmin
-            ? `/app/workspaces/${ws.tenantSlug}/employer/dashboard`
-            : `/app/workspaces/${ws.tenantSlug}/employee/conversations`;
+          this.userService.setActiveTenant(ws.tenantId);
+          const target = isAdminRole(ws.role)
+            ? AppRoutes.WorkspaceEmployerDashboard(ws.tenantSlug)
+            : AppRoutes.WorkspaceEmployeeConversations(ws.tenantSlug);
+          if (isPlatformBrowser(this.platformId)) {
+            window.location.href = target;
+          } else {
+            void this.router.navigateByUrl(target);
+          }
         },
       }));
 

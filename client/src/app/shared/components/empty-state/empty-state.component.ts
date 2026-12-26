@@ -1,7 +1,6 @@
-import { Component, computed, input, output } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FastButtonComponent, FastEmptyStateComponent, FastIconName, FastIconNode } from '@primecoderin/fast-ui-angular';
-import { Bookmark, Clock, FileText } from 'lucide';
+import { Bookmark, Building2, Clock, FileText, FolderOpen, Plus, Search, Shield, Upload, Users } from 'lucide';
 
 /**
  * Reusable empty state view displayed when a list, table, or search result has no items.
@@ -9,7 +8,8 @@ import { Bookmark, Clock, FileText } from 'lucide';
 @Component({
   selector: 'app-empty-state',
   standalone: true,
-  imports: [CommonModule, FastEmptyStateComponent, FastButtonComponent],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [FastEmptyStateComponent, FastButtonComponent],
   template: `
     <fast-empty-state
       [title]="title()"
@@ -32,28 +32,31 @@ import { Bookmark, Clock, FileText } from 'lucide';
   `
 })
 export class EmptyStateComponent {
-  icon = input.required<string>();
-  title = input.required<string>();
-  description = input.required<string>();
+  readonly icon = input.required<FastIconNode | FastIconName | string>();
+  readonly title = input.required<string>();
+  readonly description = input.required<string>();
 
-  iconBgClass = input<string>('bg-slate-100 dark:bg-slate-800');
-  iconColorClass = input<string>('');
+  readonly iconBgClass = input<string>('bg-slate-100 dark:bg-slate-800');
+  readonly iconColorClass = input<string>('');
 
-  actionLabel = input<string>();
-  actionIcon = input<string>();
+  readonly actionLabel = input<string>();
+  readonly actionIcon = input<FastIconNode | FastIconName | string | null>();
 
-  action = output<void>();
+  readonly action = output<void>();
 
   readonly resolvedIcon = computed<FastIconName | FastIconNode>(() => {
     const ic = this.icon();
+    if (typeof ic !== 'string') return ic;
+    if (ic.includes('folder')) return FolderOpen;
     if (ic.includes('file')) return FileText;
-    if (ic.includes('users') || ic.includes('user')) return 'users';
+    if (ic.includes('users') || ic.includes('user')) return Users;
     if (ic.includes('bookmark')) return Bookmark;
     if (ic.includes('history') || ic.includes('clock')) return Clock;
     if (ic.includes('comment') || ic.includes('message')) return 'messages';
-    if (ic.includes('building') || ic.includes('sitemap')) return 'groups';
+    if (ic.includes('building') || ic.includes('sitemap')) return Building2;
+    if (ic.includes('shield')) return Shield;
     if (ic.includes('exclamation') || ic.includes('warning')) return 'warning';
-    return 'search';
+    return Search;
   });
 
   readonly resolvedTone = computed<'neutral' | 'info' | 'success' | 'warning' | 'error'>(() => {
@@ -66,10 +69,12 @@ export class EmptyStateComponent {
   });
 
   readonly resolvedActionIcon = computed<FastIconName | FastIconNode | null>(() => {
-    const ic = this.actionIcon() ?? '';
+    const ic = this.actionIcon();
     if (!ic) return null;
-    if (ic.includes('plus')) return 'add';
-    if (ic.includes('search')) return 'search';
+    if (typeof ic !== 'string') return ic;
+    if (ic.includes('upload')) return Upload;
+    if (ic.includes('plus')) return Plus;
+    if (ic.includes('search')) return Search;
     return null;
   });
 }

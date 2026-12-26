@@ -1,4 +1,4 @@
-import { Component, computed, input, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FastButtonComponent,
@@ -13,14 +13,31 @@ import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
 import { Check, CircleCheck, Copy, Wallet } from 'lucide';
 import { ActionCardDto } from '@core/services/conversation.service';
 
+type LocationTier = 'Tier 1' | 'Tier 2' | 'Tier 3';
+
+function parseLocationTier(raw?: string): LocationTier {
+  const normalized = (raw || '').toLowerCase();
+  if (normalized.includes('3') || normalized.includes('standard')) return 'Tier 3';
+  if (normalized.includes('2') || normalized.includes('regional')) return 'Tier 2';
+  return 'Tier 1';
+}
+
+function parsePositiveNumber(raw?: string): number | null {
+  if (!raw) return null;
+  const cleaned = raw.replace(/[^0-9.]/g, '');
+  const parsed = Number(cleaned);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
 /**
  * Interactive A2UI Expense & Policy Limit Simulator Card.
- * Allows employees to dynamically calculate reimbursement caps, per-diem allowances,
- * and travel hotel ceilings based on location tiers and trip duration directly in chat.
+ * Hydrates initial tier, nights, and optional custom caps from ActionCardDto.parameters
+ * without mutating the input object.
  */
 @Component({
   selector: 'app-expense-simulator-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FastButtonComponent,
@@ -32,7 +49,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
   ],
   template: `
     <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 max-w-[95%] shadow-sm space-y-3">
-      <!-- Card Header -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
@@ -48,9 +64,7 @@ import { ActionCardDto } from '@core/services/conversation.service';
         <fast-tag tone="success" size="small">Simulator</fast-tag>
       </div>
 
-      <!-- Simulator Interactive Controls -->
       <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-3">
-        <!-- Tier Selection -->
         <div>
           <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
             Destination Location Tier
@@ -64,7 +78,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
           />
         </div>
 
-        <!-- Nights Slider & Number Stepper -->
         <div class="space-y-2 pt-1">
           <div class="flex items-center justify-between gap-3">
             <div>
@@ -98,7 +111,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
         </div>
       </div>
 
-      <!-- Real-time Allowance Dynamic Calculation Output -->
       <div class="p-2.5 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200/70 dark:border-emerald-800/60">
         <div class="flex items-center justify-between text-xs">
           <span class="font-medium text-slate-600 dark:text-slate-300">Total Max Allowance</span>
@@ -118,7 +130,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
         </div>
       </div>
 
-      <!-- Interactive Actions -->
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
         <fast-button
           variant="outline"
@@ -129,7 +140,7 @@ import { ActionCardDto } from '@core/services/conversation.service';
           {{ clipboard.copied() ? 'Summary Copied!' : 'Copy Summary' }}
         </fast-button>
 
-        @if (card().isConfirmed) {
+        @if (isApplied()) {
           <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
             <fast-icon [icon]="circleCheckIcon" className="w-3.5 h-3.5" />
             Limit Applied
@@ -138,7 +149,7 @@ import { ActionCardDto } from '@core/services/conversation.service';
           <fast-button
             variant="primary"
             size="small"
-            (clicked)="card().isConfirmed = true"
+            (clicked)="isApplied.set(true)"
           >
             Apply Calculation
           </fast-button>
@@ -163,10 +174,27 @@ export class ExpenseSimulatorCardComponent {
     { value: 'Tier 3', label: 'Tier 3 (Standard)' },
   ];
 
-  selectedTier = signal<'Tier 1' | 'Tier 2' | 'Tier 3'>('Tier 1');
-  nights = signal<number>(3);
+  readonly isApplied = linkedSignal(() => Boolean(this.card().isConfirmed));
+
+  readonly initialTier = computed<LocationTier>(() => {
+    const params = this.card().parameters;
+    return parseLocationTier(params?.['Location Tier'] || params?.['locationTier'] || params?.['tier']);
+  });
+
+  readonly selectedTier = linkedSignal<LocationTier>(() => this.initialTier());
+
+  readonly nights = linkedSignal<number>(() => {
+    const params = this.card().parameters;
+    const parsed = parsePositiveNumber(params?.['Hotel Nights'] || params?.['nights'] || params?.['duration']);
+    return parsed ? Math.min(30, Math.max(1, Math.round(parsed))) : 3;
+  });
 
   readonly nightlyCap = computed(() => {
+    const params = this.card().parameters;
+    if (this.selectedTier() === this.initialTier()) {
+      const override = parsePositiveNumber(params?.['Nightly Cap'] || params?.['hotelCap']);
+      if (override) return Math.round(override);
+    }
     switch (this.selectedTier()) {
       case 'Tier 1': return 250;
       case 'Tier 2': return 180;
@@ -175,6 +203,11 @@ export class ExpenseSimulatorCardComponent {
   });
 
   readonly dailyPerDiem = computed(() => {
+    const params = this.card().parameters;
+    if (this.selectedTier() === this.initialTier()) {
+      const override = parsePositiveNumber(params?.['Per Diem'] || params?.['dailyPerDiem']);
+      if (override) return Math.round(override);
+    }
     switch (this.selectedTier()) {
       case 'Tier 1': return 85;
       case 'Tier 2': return 65;

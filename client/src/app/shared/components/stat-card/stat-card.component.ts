@@ -1,13 +1,26 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { FastIconName, FastIconNode, FastStatComponent, StatTrend } from '@primecoderin/fast-ui-angular';
-import { Clock, Database, FileText, Sparkles } from 'lucide';
+import {
+  AlertCircle,
+  Building2,
+  CircleCheck,
+  Clock,
+  Database,
+  FileText,
+  MessageSquare,
+  Shield,
+  Sparkles,
+  User,
+  Users,
+} from 'lucide';
 
 /**
- * Metric KPI stat card backed by Fast UI's `<fast-stat>` with automatic Lucide icon and tone mapping.
+ * Metric KPI stat card backed by Fast UI's `<fast-stat>` with direct Lucide icon and tone support.
  */
 @Component({
   selector: 'app-stat-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FastStatComponent],
   template: `
     <fast-stat
@@ -22,13 +35,13 @@ import { Clock, Database, FileText, Sparkles } from 'lucide';
   `
 })
 export class StatCardComponent {
-  title = input.required<string>();
-  value = input.required<string | number | null>();
-  icon = input.required<string>();
-  colorClass = input<string>('bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400');
+  readonly title = input.required<string>();
+  readonly value = input.required<string | number | null>();
+  readonly icon = input.required<FastIconNode | FastIconName | string>();
+  readonly colorClass = input<string>('bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400');
 
-  trend = input<'up' | 'down' | 'neutral'>('neutral');
-  trendText = input<string>('');
+  readonly trend = input<'up' | 'down' | 'neutral'>('neutral');
+  readonly trendText = input<string>('');
 
   readonly displayValue = computed(() => {
     const val = this.value();
@@ -52,15 +65,18 @@ export class StatCardComponent {
 
   readonly mappedIcon = computed<FastIconName | FastIconNode>(() => {
     const ic = this.icon();
+    if (typeof ic !== 'string') return ic;
     if (ic.includes('file')) return FileText;
-    if (ic.includes('check')) return 'check';
+    if (ic.includes('check')) return CircleCheck;
     if (ic.includes('spinner') || ic.includes('clock')) return Clock;
-    if (ic.includes('exclamation')) return 'error';
-    if (ic.includes('users') || ic.includes('user')) return 'users';
-    if (ic.includes('comment') || ic.includes('message')) return 'messages';
+    if (ic.includes('exclamation')) return AlertCircle;
+    if (ic.includes('shield')) return Shield;
+    if (ic.includes('building')) return Building2;
+    if (ic.includes('users')) return Users;
+    if (ic.includes('user')) return User;
+    if (ic.includes('comment') || ic.includes('message')) return MessageSquare;
     if (ic.includes('sparkles') || ic.includes('bolt')) return Sparkles;
     if (ic.includes('database') || ic.includes('server')) return Database;
     return 'analytics';
   });
 }
-

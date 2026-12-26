@@ -1,7 +1,8 @@
-import { Component, computed, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, linkedSignal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   DescriptionListItem,
+  FastAlertComponent,
   FastButtonComponent,
   FastDescriptionListComponent,
   FastIconComponent,
@@ -15,14 +16,15 @@ import { ActionCardDto } from '@core/services/conversation.service';
 
 /**
  * Interactive A2UI HR Escalation Stepper Card.
- * Displays live end-to-end escalation lifecycle tracking across Dispatched, Review, and Resolution
- * stages directly inside the chat message feed.
+ * Displays live escalation lifecycle tracking and safely surfaces dispatch failures.
  */
 @Component({
   selector: 'app-hr-escalation-card',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
+    FastAlertComponent,
     FastButtonComponent,
     FastDescriptionListComponent,
     FastIconComponent,
@@ -31,7 +33,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
   ],
   template: `
     <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 max-w-[95%] shadow-sm space-y-3">
-      <!-- Card Header -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 shrink-0">
@@ -46,26 +47,32 @@ import { ActionCardDto } from '@core/services/conversation.service';
         </div>
         <fast-status-badge
           size="small"
-          [tone]="isUrgent() ? 'error' : 'info'"
-          [label]="urgencyLevel()"
+          [tone]="hasDispatchFailure() ? 'error' : isUrgent() ? 'error' : 'info'"
+          [label]="hasDispatchFailure() ? 'Dispatch Failed' : urgencyLevel()"
           [dot]="true"
         />
       </div>
 
-      <!-- Live Lifecycle Stepper -->
-      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-2">
-        <span class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-          Resolution Lifecycle
-        </span>
-        <fast-stepper
-          [steps]="escalationSteps"
-          [activeStep]="card().isConfirmed ? 2 : 1"
-          orientation="horizontal"
-          aria-label="HR escalation resolution lifecycle"
+      @if (hasDispatchFailure()) {
+        <fast-alert
+          tone="error"
+          title="Escalation delivery failed"
+          [description]="dispatchStatus() || 'Unable to dispatch this HR escalation automatically. Please contact HR directly with the reference ID below.'"
         />
-      </div>
+      } @else {
+        <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-2">
+          <span class="block text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
+            Resolution Lifecycle
+          </span>
+          <fast-stepper
+            [steps]="escalationSteps"
+            [activeStep]="isAcknowledged() ? 2 : 1"
+            orientation="horizontal"
+            aria-label="HR escalation resolution lifecycle"
+          />
+        </div>
+      }
 
-      <!-- Escalation Summary Metadata -->
       @if (descriptionItems().length > 0) {
         <fast-description-list
           [items]="descriptionItems()"
@@ -75,7 +82,6 @@ import { ActionCardDto } from '@core/services/conversation.service';
         />
       }
 
-      <!-- Interactive Actions -->
       <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
         <fast-button
           variant="outline"
@@ -86,19 +92,21 @@ import { ActionCardDto } from '@core/services/conversation.service';
           {{ clipboard.copied() ? 'ID Copied!' : 'Copy Ticket #HR-' + referenceId() }}
         </fast-button>
 
-        @if (card().isConfirmed) {
-          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-            <fast-icon [icon]="circleCheckIcon" className="w-3.5 h-3.5" />
-            Escalation Acknowledged
-          </span>
-        } @else {
-          <fast-button
-            variant="primary"
-            size="small"
-            (clicked)="card().isConfirmed = true"
-          >
-            Acknowledge Escalation
-          </fast-button>
+        @if (!hasDispatchFailure()) {
+          @if (isAcknowledged()) {
+            <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+              <fast-icon [icon]="circleCheckIcon" className="w-3.5 h-3.5" />
+              Escalation Acknowledged
+            </span>
+          } @else {
+            <fast-button
+              variant="primary"
+              size="small"
+              (clicked)="isAcknowledged.set(true)"
+            >
+              Acknowledge Escalation
+            </fast-button>
+          }
         }
       </div>
     </div>
@@ -113,6 +121,7 @@ export class HrEscalationCardComponent {
   protected readonly circleCheckIcon = CircleCheck;
 
   readonly clipboard = createClipboard();
+  readonly isAcknowledged = linkedSignal(() => Boolean(this.card().isConfirmed));
 
   readonly escalationSteps: readonly StepperStep[] = [
     { id: 'dispatched', label: 'Dispatched', description: 'Just now' },
@@ -120,8 +129,15 @@ export class HrEscalationCardComponent {
     { id: 'resolved', label: 'Resolution', description: '< 1 business day' },
   ];
 
+  readonly dispatchStatus = computed(() => this.card().parameters?.['Dispatch Status'] || '');
+
+  readonly hasDispatchFailure = computed(() => {
+    const status = this.dispatchStatus().toLowerCase();
+    return status.includes('fail') || status.includes('error') || status.includes('unavail');
+  });
+
   readonly referenceId = computed(() => {
-    const raw = this.card().parameters['Inquiry Subject'] || 'HR';
+    const raw = this.card().parameters?.['Inquiry Subject'] || 'HR';
     let hash = 0;
     for (let i = 0; i < raw.length; i++) {
       hash = (hash << 5) - hash + raw.charCodeAt(i);
@@ -130,12 +146,11 @@ export class HrEscalationCardComponent {
     return Math.abs(hash % 9000 + 1000).toString();
   });
 
-  readonly urgencyLevel = computed(() => {
-    return this.card().parameters['Urgency Level'] || 'Normal';
-  });
+  readonly urgencyLevel = computed(() => this.card().parameters?.['Urgency Level'] || 'Normal');
 
   readonly isUrgent = computed(() => {
-    return this.urgencyLevel().toLowerCase().includes('urgent') || this.urgencyLevel().toLowerCase().includes('high');
+    const level = this.urgencyLevel().toLowerCase();
+    return level.includes('urgent') || level.includes('high');
   });
 
   readonly descriptionItems = computed<readonly DescriptionListItem[]>(() => {
@@ -147,11 +162,15 @@ export class HrEscalationCardComponent {
   });
 
   copyTicketId(): void {
+    const params = this.card().parameters;
+    const statusText = this.hasDispatchFailure()
+      ? `Failed (${this.dispatchStatus()})`
+      : 'Under Review (People Ops Administration)';
     const text = `HR Escalation Ticket #HR-${this.referenceId()}:
-Inquiry: ${this.card().parameters['Inquiry Subject'] || 'General inquiry'}
+Inquiry: ${params?.['Inquiry Subject'] || 'General inquiry'}
 Urgency: ${this.urgencyLevel()}
-Category: ${this.card().parameters['Department Category'] || 'General'}
-Status: Under Review (People Ops Administration)`;
+Category: ${params?.['Department Category'] || 'General'}
+Status: ${statusText}`;
 
     void this.clipboard.copy(text);
   }

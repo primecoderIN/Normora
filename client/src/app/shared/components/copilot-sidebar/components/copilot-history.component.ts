@@ -1,9 +1,10 @@
-import { Component, input, output, signal, computed } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
   FastButtonComponent,
   FastEmptyStateComponent,
   FastIconComponent,
+  FastPopconfirmComponent,
   FastSearchInputComponent,
   FastSkeletonTextComponent,
 } from '@primecoderin/fast-ui-angular';
@@ -13,11 +14,13 @@ import { ConversationDto } from '@core/services/conversation.service';
 @Component({
   selector: 'app-copilot-history',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FastButtonComponent,
     FastEmptyStateComponent,
     FastIconComponent,
+    FastPopconfirmComponent,
     FastSearchInputComponent,
     FastSkeletonTextComponent,
   ],
@@ -26,7 +29,7 @@ import { ConversationDto } from '@core/services/conversation.service';
       <!-- History Header -->
       <div class="flex items-center justify-between p-3.5 border-b border-slate-200/80 dark:border-slate-800">
         <div class="flex items-center gap-2">
-          <fast-icon [icon]="clockIcon" className="w-3.5 h-3.5 text-primary-600" />
+          <fast-icon [icon]="clockIcon" className="w-3.5 h-3.5 text-primary-600 dark:text-primary-400" />
           <span class="text-xs font-bold text-slate-800 dark:text-white">Past Threads</span>
         </div>
         <fast-button
@@ -67,8 +70,12 @@ import { ConversationDto } from '@core/services/conversation.service';
         } @else {
           @for (conv of filteredConversations(); track conv.id) {
             <div
+              role="button"
+              tabindex="0"
               (click)="onSelectThread.emit(conv.id)"
-              class="group flex items-center justify-between p-2.5 rounded-xl text-xs transition-all cursor-pointer border"
+              (keydown.enter)="onSelectThread.emit(conv.id)"
+              (keydown.space)="$event.preventDefault(); onSelectThread.emit(conv.id)"
+              class="group flex items-center justify-between p-2.5 rounded-xl text-xs transition-all cursor-pointer border focus:outline-none focus:ring-2 focus:ring-primary-500/40"
               [class.bg-white]="activeConversationId() === conv.id"
               [class.dark:bg-slate-900]="activeConversationId() === conv.id"
               [class.border-primary-500]="activeConversationId() === conv.id"
@@ -83,17 +90,35 @@ import { ConversationDto } from '@core/services/conversation.service';
             >
               <div class="min-w-0 flex-1 pr-1.5">
                 <p class="font-medium truncate m-0">{{ conv.title || 'Conversation' }}</p>
-                <span class="text-[10px] text-slate-400 block mt-0.5">{{ formatRelativeTime(conv.lastMessageAt || conv.createdAt) }}</span>
+                <span class="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
+                  {{ formatRelativeTime(conv.lastMessageAt || conv.createdAt) }}
+                </span>
               </div>
-              <button
-                type="button"
-                (click)="deleteThread($event, conv.id)"
-                title="Delete thread"
-                aria-label="Delete thread"
-                class="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded transition-all cursor-pointer shrink-0"
+              <span
+                class="shrink-0 opacity-100 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity"
+                (click)="$event.stopPropagation()"
+                (keydown)="$event.stopPropagation()"
               >
-                <fast-icon icon="delete" className="w-3.5 h-3.5" />
-              </button>
+                <fast-popconfirm
+                  title="Delete this thread?"
+                  description="This conversation and all its messages will be permanently removed."
+                  confirmLabel="Delete"
+                  cancelLabel="Cancel"
+                  tone="danger"
+                  placement="bottom-end"
+                  (confirmed)="onDeleteThread.emit(conv.id)"
+                >
+                  <button
+                    slot="trigger"
+                    type="button"
+                    title="Delete thread"
+                    aria-label="Delete thread"
+                    class="p-1 text-slate-400 hover:text-red-500 hover:bg-red-50 dark:hover:bg-red-950/40 rounded transition-colors cursor-pointer"
+                  >
+                    <fast-icon icon="delete" className="w-3.5 h-3.5" />
+                  </button>
+                </fast-popconfirm>
+              </span>
             </div>
           }
         }
@@ -104,6 +129,7 @@ import { ConversationDto } from '@core/services/conversation.service';
 export class CopilotHistoryComponent {
   protected readonly clockIcon = Clock;
   protected readonly messageSquareIcon = MessageSquare;
+
   conversations = input<ConversationDto[]>([]);
   activeConversationId = input<string | null>(null);
   isLoadingHistory = input<boolean>(false);
@@ -120,11 +146,6 @@ export class CopilotHistoryComponent {
     if (!term) return list;
     return list.filter(c => (c.title || '').toLowerCase().includes(term));
   });
-
-  deleteThread(event: Event, id: string): void {
-    event.stopPropagation();
-    this.onDeleteThread.emit(id);
-  }
 
   formatRelativeTime(isoDate?: string): string {
     if (!isoDate) return '';

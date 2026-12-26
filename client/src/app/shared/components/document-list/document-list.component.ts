@@ -1,4 +1,4 @@
-import { Component, TemplateRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, inject, input, output, signal, viewChild } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { Document } from '@core/services/document.service';
 import { Department } from '@core/services/department.service';
@@ -22,7 +22,7 @@ type DocumentRow = {
   id: string;
   fileName: string;
   departmentIds: string[];
-  uploadedAt: string | Date;
+  uploadedAt: string;
   status: Document['status'];
   raw: Document;
 };
@@ -30,6 +30,7 @@ type DocumentRow = {
 @Component({
   selector: 'app-document-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     DatePipe,
@@ -58,7 +59,7 @@ type DocumentRow = {
         </div>
       } @else {
         <fast-data-table
-          [rows]="sortedRows()"
+          [rows]="rows()"
           [columns]="columns()"
           [rowKey]="trackById"
           [(sort)]="sortState"
@@ -123,7 +124,7 @@ type DocumentRow = {
             size="small"
             [icon]="clockIcon"
             aria-label="Toggle version history"
-            [ariaExpanded]="isExpanded(row.id)"
+            [aria-expanded]="isExpanded(row.id)"
             (clicked)="toggleExpand(row.id)"
           />
         </fast-tooltip>
@@ -136,6 +137,7 @@ type DocumentRow = {
           placement="bottom-end"
           [loading]="isDeleting() && documentToDeleteId() === row.id"
           (confirmed)="confirmAndDelete(row.id)"
+          (cancelled)="onCancelDelete.emit()"
         >
           <span slot="trigger">
             <fast-tooltip content="Delete document" placement="top">
@@ -167,7 +169,7 @@ type DocumentRow = {
   `
 })
 export class DocumentListComponent {
-  private datePipe = inject(DatePipe);
+  private readonly datePipe = inject(DatePipe);
 
   protected readonly fileTextIcon = FileText;
   protected readonly uploadIcon = Upload;
@@ -178,13 +180,11 @@ export class DocumentListComponent {
   departments = input<Department[]>([]);
   tenantName = input.required<string>();
 
-  // Action events
   onConfirmDelete = output<string>();
   onCancelDelete = output<void>();
   onExecuteDelete = output<void>();
   onUploadNewVersion = output<string>();
 
-  // State inputs
   documentToDeleteId = input<string | null>(null);
   isDeleting = input<boolean>(false);
 
@@ -198,30 +198,20 @@ export class DocumentListComponent {
 
   readonly trackById = (row: DocumentRow): string => row.id;
 
-  readonly sortedRows = computed<DocumentRow[]>(() => {
-    const rows: DocumentRow[] = this.documents().map(d => ({
-      id: d.id,
-      fileName: d.fileName,
-      departmentIds: d.departmentIds || [],
-      uploadedAt: d.uploadedAt,
-      status: d.status,
-      raw: d,
-    }));
-
-    const sort = this.sortState();
-    if (!sort) return rows;
-
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      if (sort.key === 'uploadedAt') {
-        return (new Date(a.uploadedAt).getTime() - new Date(b.uploadedAt).getTime()) * factor;
-      }
-      if (sort.key === 'status') {
-        return a.status.localeCompare(b.status) * factor;
-      }
-      return a.fileName.localeCompare(b.fileName) * factor;
-    });
-  });
+  readonly rows = computed<DocumentRow[]>(() =>
+    this.documents().map(d => {
+      const parsed = new Date(d.uploadedAt);
+      const isoUploadedAt = Number.isNaN(parsed.getTime()) ? String(d.uploadedAt) : parsed.toISOString();
+      return {
+        id: d.id,
+        fileName: d.fileName,
+        departmentIds: d.departmentIds || [],
+        uploadedAt: isoUploadedAt,
+        status: d.status,
+        raw: d,
+      };
+    })
+  );
 
   readonly columns = computed<readonly DataTableColumn<DocumentRow>[]>(() => [
     { key: 'fileName', header: 'Document', sortable: true, cellTemplate: this.docTpl() },

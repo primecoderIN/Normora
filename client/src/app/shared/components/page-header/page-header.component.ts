@@ -1,4 +1,4 @@
-import { Component, computed, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { FastButtonComponent, FastIconName, FastIconNode } from '@primecoderin/fast-ui-angular';
 import { Download, Plus, RefreshCw, Send, Upload, UserPlus } from 'lucide';
 
@@ -8,6 +8,7 @@ import { Download, Plus, RefreshCw, Send, Upload, UserPlus } from 'lucide';
 @Component({
   selector: 'app-page-header',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FastButtonComponent],
   template: `
     <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
@@ -35,16 +36,17 @@ import { Download, Plus, RefreshCw, Send, Upload, UserPlus } from 'lucide';
   `,
 })
 export class PageHeaderComponent {
-  eyebrow = input<string>('');
-  title = input.required<string>();
-  subtitle = input<string>('');
-  actionLabel = input<string>('');
-  actionIcon = input<string>('');
-  action = output<void>();
+  readonly eyebrow = input<string>('');
+  readonly title = input.required<string>();
+  readonly subtitle = input<string>('');
+  readonly actionLabel = input<string>('');
+  readonly actionIcon = input<FastIconNode | FastIconName | string | null>('');
+  readonly action = output<void>();
 
   readonly resolvedActionIcon = computed<FastIconName | FastIconNode | null>(() => {
     const icon = this.actionIcon();
     if (!icon) return null;
+    if (typeof icon !== 'string') return icon;
     if (icon.includes('user-plus')) return UserPlus;
     if (icon.includes('plus')) return Plus;
     if (icon.includes('upload')) return Upload;
