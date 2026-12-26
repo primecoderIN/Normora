@@ -18,9 +18,8 @@ interface PublicNavEntry {
 }
 
 /**
- * Shared public site shell mirroring SpendWise's clean navigation frame:
- * sticky frosted header, light/dark toggle, session-aware action button,
- * slide-out Fast UI mobile navigation drawer, and semantic 4-column footer.
+ * Shared public site shell with sticky frosted header, light/dark toggle,
+ * session-aware action button, slide-out Fast UI mobile drawer, and 4-column semantic footer.
  */
 @Component({
   selector: 'app-public-frame',
@@ -121,6 +120,7 @@ interface PublicNavEntry {
         <nav aria-label="Mobile public navigation" class="flex flex-col gap-1 p-3">
           <a
             routerLink="/"
+            [attr.aria-current]="currentPage() === 'landing' ? 'page' : null"
             (click)="mobileNavOpen.set(false)"
             class="rounded-lg px-3.5 py-2.5 text-sm transition-colors no-underline"
             [class.bg-primary-50]="currentPage() === 'landing'"
@@ -158,15 +158,35 @@ interface PublicNavEntry {
           <div class="mt-3 flex flex-col gap-1 border-t border-slate-200 dark:border-slate-800 pt-3">
             <a
               routerLink="/privacy-policy"
+              [attr.aria-current]="currentPage() === 'privacy' ? 'page' : null"
               (click)="mobileNavOpen.set(false)"
-              class="rounded-lg px-3.5 py-2 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors no-underline"
+              class="rounded-lg px-3.5 py-2 text-xs transition-colors no-underline"
+              [class.bg-primary-50]="currentPage() === 'privacy'"
+              [class.dark:bg-primary-950/60]="currentPage() === 'privacy'"
+              [class.font-semibold]="currentPage() === 'privacy'"
+              [class.text-primary-700]="currentPage() === 'privacy'"
+              [class.dark:text-primary-300]="currentPage() === 'privacy'"
+              [class.text-slate-500]="currentPage() !== 'privacy'"
+              [class.dark:text-slate-400]="currentPage() !== 'privacy'"
+              [class.hover:bg-slate-100]="currentPage() !== 'privacy'"
+              [class.dark:hover:bg-slate-800]="currentPage() !== 'privacy'"
             >
               {{ content.footer.privacy }}
             </a>
             <a
               routerLink="/terms-of-service"
+              [attr.aria-current]="currentPage() === 'terms' ? 'page' : null"
               (click)="mobileNavOpen.set(false)"
-              class="rounded-lg px-3.5 py-2 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 hover:text-slate-900 dark:hover:text-white transition-colors no-underline"
+              class="rounded-lg px-3.5 py-2 text-xs transition-colors no-underline"
+              [class.bg-primary-50]="currentPage() === 'terms'"
+              [class.dark:bg-primary-950/60]="currentPage() === 'terms'"
+              [class.font-semibold]="currentPage() === 'terms'"
+              [class.text-primary-700]="currentPage() === 'terms'"
+              [class.dark:text-primary-300]="currentPage() === 'terms'"
+              [class.text-slate-500]="currentPage() !== 'terms'"
+              [class.dark:text-slate-400]="currentPage() !== 'terms'"
+              [class.hover:bg-slate-100]="currentPage() !== 'terms'"
+              [class.dark:hover:bg-slate-800]="currentPage() !== 'terms'"
             >
               {{ content.footer.terms }}
             </a>

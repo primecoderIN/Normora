@@ -1,33 +1,68 @@
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
+import { FastSpinnerComponent } from '@primecoderin/fast-ui-angular';
+import { AppRoutes } from '@core/constants/app-routes';
+import { StorageKeys } from '@core/constants/storage-keys';
+import { AuthService } from '@core/services/auth.service';
+import { UserService } from '@core/services/user.service';
+import { resolveDefaultWorkspaceRoute } from '@core/utils/workspace-navigation.utils';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 /**
- * Auth Callback Component
- *
- * This is the landing page after Keycloak/GitHub redirects the user back.
- * The URL will look like: /auth/callback?code=XXX&state=YYY
- *
- * The checkAuth() in app.ts handles the actual token
- * exchange. This component just shows a loading state so the user does not
- * see the login form flash briefly during the OAuth callback round-trip.
- *
- * If checkAuth() has already resolved (it runs in app.ts ngOnInit), we
- * actively re-check here and navigate to the correct dashboard.
+ * OIDC callback handoff view shown while completing the Duende BFF sign-in redirect.
+ * Actively resolves authentication and navigates if visited after app bootstrap.
  */
 @Component({
   selector: 'app-auth-callback',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [BrandMarkComponent, FastSpinnerComponent],
   template: `
-    <div style="display:flex;height:100vh;align-items:center;justify-content:center;background:#0f172a;flex-direction:column;gap:1rem;">
-      <div style="width:48px;height:48px;border:4px solid #334155;border-top-color:#6366f1;border-radius:50%;animation:spin 0.8s linear infinite;"></div>
-      <p style="color:#94a3b8;font-family:sans-serif;font-size:0.95rem;margin:0;">Completing sign-in…</p>
-      <style>@keyframes spin{to{transform:rotate(360deg)}}</style>
-    </div>
+    <main class="min-h-screen flex flex-col items-center justify-center gap-4 bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 px-4">
+      <app-brand-mark sizeClass="size-12" [decorative]="false" />
+      <fast-spinner size="medium" label="Completing sign-in" />
+      <p class="text-sm font-medium text-slate-500 dark:text-slate-400 m-0">Completing sign-in…</p>
+    </main>
   `,
 })
-export class AuthCallback {
-  // This component is intentionally empty.
-  // The global app.ts component handles the checkAuth() token exchange
-  // and routes the user to the correct dashboard automatically.
-  // This component just prevents the login form from flashing during the redirect.
+export class AuthCallback implements OnInit {
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
+  private readonly router = inject(Router);
+
+  ngOnInit(): void {
+    if (!isPlatformBrowser(this.platformId)) return;
+
+    this.authService
+      .checkAuth()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(isAuthenticated => {
+        if (!isAuthenticated) {
+          void this.router.navigate([AppRoutes.Login]);
+          return;
+        }
+
+        const pendingToken = localStorage.getItem(StorageKeys.PendingInvitation);
+        if (pendingToken) {
+          void this.router.navigate([AppRoutes.AcceptInvite], { queryParams: { token: pendingToken } });
+          return;
+        }
+
+        this.userService
+          .getMe()
+          .pipe(takeUntilDestroyed(this.destroyRef))
+          .subscribe(res => {
+            if (!res.success || !res.data) {
+              void this.router.navigate([AppRoutes.Login]);
+              return;
+            }
+            const target = resolveDefaultWorkspaceRoute(res.data, this.userService.activeTenant());
+            void this.router.navigateByUrl(target);
+          });
+      });
+  }
 }

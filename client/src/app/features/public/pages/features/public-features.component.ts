@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FastButtonComponent, FastIconComponent } from '@primecoderin/fast-ui-angular';
 import { ArrowRight, CircleCheck } from 'lucide';
 import { PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
@@ -47,11 +47,9 @@ import { FeaturePreviewsComponent } from '../../components/feature-previews.comp
                 size="medium"
                 [showArrow]="true"
               />
-              <a routerLink="/faq" class="no-underline">
-                <fast-button variant="outline" size="medium">
-                  {{ page.readFaq }}
-                </fast-button>
-              </a>
+              <fast-button variant="outline" size="medium" (clicked)="navigate('/faq')">
+                {{ page.readFaq }}
+              </fast-button>
             </div>
           </div>
 
@@ -167,11 +165,14 @@ import { FeaturePreviewsComponent } from '../../components/feature-previews.comp
                 size="small"
                 [showArrow]="true"
               />
-              <a routerLink="/how-it-works" class="no-underline">
-                <fast-button variant="outline" size="small" [trailingIcon]="arrowRightIcon">
-                  {{ page.howItWorksCta }}
-                </fast-button>
-              </a>
+              <fast-button
+                variant="outline"
+                size="small"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="navigate('/how-it-works')"
+              >
+                {{ page.howItWorksCta }}
+              </fast-button>
             </div>
           </div>
         </div>
@@ -180,8 +181,13 @@ import { FeaturePreviewsComponent } from '../../components/feature-previews.comp
   `,
 })
 export class PublicFeaturesComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string): void {
+    void this.router.navigate([path]);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
   protected readonly page = PUBLIC_CONTENT.featuresPage;

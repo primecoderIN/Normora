@@ -1,11 +1,11 @@
-import { Component, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
 import { Router } from '@angular/router';
 import { FastButtonComponent, FastResultComponent } from '@primecoderin/fast-ui-angular';
 import { LogOut } from 'lucide';
 import { AuthService } from '@core/services/auth.service';
 import { UserService } from '@core/services/user.service';
-import { TenantRoles } from '@core/constants/tenant-roles';
 import { AppRoutes } from '@core/constants/app-routes';
+import { resolveDefaultWorkspaceRoute, resolveWorkspaceHomeLabel } from '@core/utils/workspace-navigation.utils';
 
 /**
  * Access Denied error view displayed when an authenticated user attempts to access
@@ -14,9 +14,10 @@ import { AppRoutes } from '@core/constants/app-routes';
 @Component({
   selector: 'app-access-denied',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [FastButtonComponent, FastResultComponent],
   template: `
-    <div class="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
+    <main class="min-h-screen flex items-center justify-center bg-slate-50 dark:bg-slate-950 px-4 py-8">
       <div class="w-full max-w-md page-enter">
         <fast-result
           status="forbidden"
@@ -27,54 +28,37 @@ import { AppRoutes } from '@core/constants/app-routes';
           className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg"
         >
           <fast-button variant="primary" size="small" (clicked)="goHome()">
-            Go to Dashboard
+            {{ primaryActionLabel() }}
           </fast-button>
           <fast-button variant="outline" size="small" [icon]="logoutIcon" (clicked)="logout()">
             Sign Out
           </fast-button>
         </fast-result>
       </div>
-    </div>
+    </main>
   `,
 })
 export class AccessDeniedComponent {
-  private router = inject(Router);
-  private authService = inject(AuthService);
-  private userService = inject(UserService);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
 
   protected readonly logoutIcon = LogOut;
+  protected readonly primaryActionLabel = computed(() =>
+    resolveWorkspaceHomeLabel(this.userService.currentUser(), this.userService.activeTenant())
+  );
 
-  goHome() {
+  goHome(): void {
     const user = this.userService.currentUser();
-    const activeTenant = this.userService.activeTenant();
-
-    if (activeTenant) {
-      const membership = user?.memberships?.find(m => m.tenantId === activeTenant.tenantId);
-      const isAdmin = membership?.role === TenantRoles.Admin;
-      const target = isAdmin
-        ? AppRoutes.WorkspaceEmployerDashboard(activeTenant.tenantSlug)
-        : AppRoutes.WorkspaceEmployeeConversations(activeTenant.tenantSlug);
-      this.router.navigateByUrl(target);
+    if (!user) {
+      void this.router.navigate([AppRoutes.Login]);
       return;
     }
-
-    if (user?.memberships && user.memberships.length > 0) {
-      const defaultMembership = user.memberships.find(m => !m.isPersonal) || user.memberships[0];
-      const isAdmin = defaultMembership.role === TenantRoles.Admin;
-      const slug = defaultMembership.tenantSlug;
-      if (slug) {
-        const target = isAdmin
-          ? AppRoutes.WorkspaceEmployerDashboard(slug)
-          : AppRoutes.WorkspaceEmployeeConversations(slug);
-        this.router.navigateByUrl(target);
-        return;
-      }
-    }
-
-    this.router.navigate([AppRoutes.Login]);
+    const target = resolveDefaultWorkspaceRoute(user, this.userService.activeTenant());
+    void this.router.navigateByUrl(target);
   }
 
-  logout() {
+  logout(): void {
     this.authService.logout();
   }
 }

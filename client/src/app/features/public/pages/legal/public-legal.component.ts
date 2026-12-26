@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, effect, inject, input } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FastButtonComponent } from '@primecoderin/fast-ui-angular';
 import { LegalDocument, PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
 import { PublicSeoService } from '../../services/public-seo.service';
@@ -50,12 +50,8 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
                 }
               </ul>
               <div class="mt-5 flex flex-wrap gap-2 border-t border-slate-100 dark:border-slate-800 pt-4">
-                <a routerLink="/faq" class="no-underline">
-                  <fast-button variant="outline" size="small">FAQ</fast-button>
-                </a>
-                <a routerLink="/contact" class="no-underline">
-                  <fast-button variant="outline" size="small">Contact</fast-button>
-                </a>
+                <fast-button variant="outline" size="small" (clicked)="navigate('/faq')">FAQ</fast-button>
+                <fast-button variant="outline" size="small" (clicked)="navigate('/contact')">Contact</fast-button>
               </div>
             </div>
           </aside>
@@ -74,6 +70,10 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
                 </p>
               </section>
             }
+            <div class="flex flex-wrap gap-2 rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-4 lg:hidden">
+              <fast-button variant="outline" size="small" (clicked)="navigate('/faq')">FAQ</fast-button>
+              <fast-button variant="outline" size="small" (clicked)="navigate('/contact')">Contact</fast-button>
+            </div>
           </div>
         </div>
       </section>
@@ -81,8 +81,13 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
   `,
 })
 export class PublicLegalComponent {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string): void {
+    void this.router.navigate([path]);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
 

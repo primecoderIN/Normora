@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { ButtonSize, ButtonVariant, FastButtonComponent } from '@primecoderin/fast-ui-angular';
 import { ArrowRight } from 'lucide';
 import { AuthService } from '@core/services/auth.service';
 import { UserService } from '@core/services/user.service';
-import { TenantRoles } from '@core/constants/tenant-roles';
-import { AppRoutes } from '@core/constants/app-routes';
+import { resolveDefaultWorkspaceRoute } from '@core/utils/workspace-navigation.utils';
 
 /**
  * Session-aware CTA button shared across public marketing pages.
@@ -29,6 +29,7 @@ import { AppRoutes } from '@core/constants/app-routes';
   `,
 })
 export class PublicSessionActionComponent {
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(AuthService);
   private readonly userService = inject(UserService);
   private readonly router = inject(Router);
@@ -42,8 +43,8 @@ export class PublicSessionActionComponent {
   showArrow = input<boolean>(false);
   className = input<string>('');
 
-  readonly isSignedIn = computed(() =>
-    this.authService.isAuthenticated || Boolean(this.userService.currentUser())
+  readonly isSignedIn = computed(
+    () => this.authService.isAuthenticatedSignal() || Boolean(this.userService.currentUser())
   );
 
   handleAction(): void {
@@ -53,31 +54,21 @@ export class PublicSessionActionComponent {
     }
 
     const user = this.userService.currentUser();
-    const activeTenant = this.userService.activeTenant();
-
-    if (activeTenant) {
-      const membership = user?.memberships?.find(m => m.tenantId === activeTenant.tenantId);
-      const isAdmin = membership?.role === TenantRoles.Admin;
-      const target = isAdmin
-        ? AppRoutes.WorkspaceEmployerDashboard(activeTenant.tenantSlug)
-        : AppRoutes.WorkspaceEmployeeConversations(activeTenant.tenantSlug);
-      void this.router.navigateByUrl(target);
+    if (user) {
+      void this.router.navigateByUrl(resolveDefaultWorkspaceRoute(user, this.userService.activeTenant()));
       return;
     }
 
-    if (user?.memberships && user.memberships.length > 0) {
-      const defaultMembership = user.memberships.find(m => !m.isPersonal) || user.memberships[0];
-      const isAdmin = defaultMembership.role === TenantRoles.Admin;
-      const slug = defaultMembership.tenantSlug;
-      if (slug) {
-        const target = isAdmin
-          ? AppRoutes.WorkspaceEmployerDashboard(slug)
-          : AppRoutes.WorkspaceEmployeeConversations(slug);
-        void this.router.navigateByUrl(target);
-        return;
-      }
-    }
-
-    void this.router.navigate([AppRoutes.Onboarding]);
+    // Session cookie is valid but user profile has not finished loading yet
+    this.userService
+      .getMe()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(res => {
+        if (res.success && res.data) {
+          void this.router.navigateByUrl(resolveDefaultWorkspaceRoute(res.data, this.userService.activeTenant()));
+        } else {
+          this.authService.login();
+        }
+      });
   }
 }

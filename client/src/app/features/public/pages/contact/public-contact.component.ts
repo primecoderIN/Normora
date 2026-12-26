@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FastButtonComponent, FastIconComponent } from '@primecoderin/fast-ui-angular';
 import { Building2, Mail, ShieldCheck } from 'lucide';
 import { PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
@@ -14,7 +14,7 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
   selector: 'app-public-contact',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FastButtonComponent, FastIconComponent, PublicFrameComponent],
+  imports: [FastButtonComponent, FastIconComponent, PublicFrameComponent],
   template: `
     <app-public-frame currentPage="contact">
       <section class="border-b border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/40 py-10 sm:py-12">
@@ -104,12 +104,8 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
               {{ page.responseNote }}
             </p>
             <div class="flex shrink-0 flex-wrap gap-2">
-              <a routerLink="/faq" class="no-underline">
-                <fast-button variant="outline" size="small">FAQ</fast-button>
-              </a>
-              <a routerLink="/how-it-works" class="no-underline">
-                <fast-button variant="outline" size="small">How It Works</fast-button>
-              </a>
+              <fast-button variant="outline" size="small" (clicked)="navigate('/faq')">FAQ</fast-button>
+              <fast-button variant="outline" size="small" (clicked)="navigate('/how-it-works')">How It Works</fast-button>
             </div>
           </div>
         </div>
@@ -118,8 +114,13 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
   `,
 })
 export class PublicContactComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string): void {
+    void this.router.navigate([path]);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
   protected readonly page = PUBLIC_CONTENT.contactPage;

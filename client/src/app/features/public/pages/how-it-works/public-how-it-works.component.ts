@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 import { FastButtonComponent, FastIconComponent } from '@primecoderin/fast-ui-angular';
 import { ArrowRight, CircleCheck, ShieldCheck } from 'lucide';
 import { PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
@@ -15,7 +15,7 @@ import { PublicSessionActionComponent } from '../../components/public-session-ac
   selector: 'app-public-how-it-works',
   standalone: true,
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [RouterLink, FastButtonComponent, FastIconComponent, PublicFrameComponent, PublicSessionActionComponent],
+  imports: [FastButtonComponent, FastIconComponent, PublicFrameComponent, PublicSessionActionComponent],
   template: `
     <app-public-frame currentPage="howItWorks">
       <!-- Hero Band -->
@@ -39,11 +39,14 @@ import { PublicSessionActionComponent } from '../../components/public-session-ac
                 size="medium"
                 [showArrow]="true"
               />
-              <a routerLink="/features" class="no-underline">
-                <fast-button variant="outline" size="medium" [trailingIcon]="arrowRightIcon">
-                  {{ page.exploreFeatures }}
-                </fast-button>
-              </a>
+              <fast-button
+                variant="outline"
+                size="medium"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="navigate('/features')"
+              >
+                {{ page.exploreFeatures }}
+              </fast-button>
             </div>
           </div>
         </div>
@@ -128,16 +131,17 @@ import { PublicSessionActionComponent } from '../../components/public-session-ac
               </p>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2.5">
-              <a routerLink="/features" class="no-underline">
-                <fast-button variant="primary" size="small" [trailingIcon]="arrowRightIcon">
-                  {{ page.exploreFeatures }}
-                </fast-button>
-              </a>
-              <a routerLink="/faq" class="no-underline">
-                <fast-button variant="outline" size="small">
-                  {{ page.readFaq }}
-                </fast-button>
-              </a>
+              <fast-button
+                variant="primary"
+                size="small"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="navigate('/features')"
+              >
+                {{ page.exploreFeatures }}
+              </fast-button>
+              <fast-button variant="outline" size="small" (clicked)="navigate('/faq')">
+                {{ page.readFaq }}
+              </fast-button>
             </div>
           </div>
         </div>
@@ -146,8 +150,13 @@ import { PublicSessionActionComponent } from '../../components/public-session-ac
   `,
 })
 export class PublicHowItWorksComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string): void {
+    void this.router.navigate([path]);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
   protected readonly page = PUBLIC_CONTENT.howItWorksPage;

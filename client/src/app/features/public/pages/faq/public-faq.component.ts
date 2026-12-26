@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FastButtonComponent, FastIconComponent } from '@primecoderin/fast-ui-angular';
 import { ArrowRight, ChevronDown, HelpCircle } from 'lucide';
 import { PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
@@ -77,16 +77,17 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
                   {{ page.ctaSubtitle }}
                 </p>
                 <div class="mt-4 flex flex-wrap gap-2">
-                  <a routerLink="/contact" class="no-underline">
-                    <fast-button variant="primary" size="small">
-                      {{ page.contactCta }}
-                    </fast-button>
-                  </a>
-                  <a routerLink="/features" class="no-underline">
-                    <fast-button variant="outline" size="small" [trailingIcon]="arrowRightIcon">
-                      {{ page.featuresCta }}
-                    </fast-button>
-                  </a>
+                  <fast-button variant="primary" size="small" (clicked)="navigate('/contact')">
+                    {{ page.contactCta }}
+                  </fast-button>
+                  <fast-button
+                    variant="outline"
+                    size="small"
+                    [trailingIcon]="arrowRightIcon"
+                    (clicked)="navigate('/features')"
+                  >
+                    {{ page.featuresCta }}
+                  </fast-button>
                 </div>
               </div>
             </div>
@@ -120,6 +121,28 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
                 </div>
               </section>
             }
+            <!-- Mobile / Tablet Support CTA (visible below lg where desktop sidebar is hidden) -->
+            <div class="rounded-2xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/60 p-5 lg:hidden">
+              <h2 class="text-sm font-bold tracking-tight text-slate-900 dark:text-white m-0">
+                {{ page.ctaTitle }}
+              </h2>
+              <p class="mt-1.5 text-xs leading-relaxed text-slate-600 dark:text-slate-400 m-0">
+                {{ page.ctaSubtitle }}
+              </p>
+              <div class="mt-4 flex flex-wrap gap-2">
+                <fast-button variant="primary" size="small" (clicked)="navigate('/contact')">
+                  {{ page.contactCta }}
+                </fast-button>
+                <fast-button
+                  variant="outline"
+                  size="small"
+                  [trailingIcon]="arrowRightIcon"
+                  (clicked)="navigate('/features')"
+                >
+                  {{ page.featuresCta }}
+                </fast-button>
+              </div>
+            </div>
           </div>
         </div>
       </section>
@@ -127,8 +150,13 @@ import { PublicFrameComponent } from '../../components/public-frame.component';
   `,
 })
 export class PublicFaqComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string): void {
+    void this.router.navigate([path]);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
   protected readonly page = PUBLIC_CONTENT.faqPage;

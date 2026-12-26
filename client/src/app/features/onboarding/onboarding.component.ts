@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -11,15 +11,19 @@ import {
 } from '@primecoderin/fast-ui-angular';
 import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
 import { ArrowRight, Building2, FileText, Mail, ShieldCheck, Sparkles, Users } from 'lucide';
+import { ApiMessages } from '@core/constants/api-messages';
+import { AppRoutes } from '@core/constants/app-routes';
 import { TenantService } from '@core/services/tenant.service';
 import { AuthService } from '@core/services/auth.service';
 import { UserService } from '@core/services/user.service';
 import { InvitationService } from '@core/services/invitation.service';
+import { resolveDefaultWorkspaceRoute } from '@core/utils/workspace-navigation.utils';
 import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 @Component({
   selector: 'app-onboarding',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     ReactiveFormsModule,
     FastAlertComponent,
@@ -32,17 +36,14 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
   ],
   template: `
     <div class="min-h-screen bg-[#fafcff] dark:bg-slate-950 flex relative overflow-hidden">
-      <!-- Background decorators -->
       <div class="absolute -top-40 -left-40 w-180 h-180 bg-primary-500/20 rounded-full blur-[100px] opacity-50 pointer-events-none"></div>
       <div class="absolute -bottom-40 -right-40 w-140 h-140 bg-purple-500/20 rounded-full blur-[80px] opacity-40 pointer-events-none"></div>
 
       <!-- Left branding panel -->
-      <div class="hidden lg:flex flex-col justify-between w-96 flex-none bg-slate-950 text-white p-8 relative overflow-hidden border-r border-white/10">
-        <!-- Panel decorators -->
+      <aside class="hidden lg:flex flex-col justify-between w-96 flex-none bg-slate-950 text-white p-8 relative overflow-hidden border-r border-white/10">
         <div class="absolute top-0 right-0 w-56 h-56 bg-primary-600/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
         <div class="absolute bottom-0 left-0 w-44 h-44 bg-blue-600/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
 
-        <!-- Logo -->
         <div class="relative z-10 flex items-center gap-3">
           <app-brand-mark sizeClass="size-9" />
           <div>
@@ -51,7 +52,6 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
           </div>
         </div>
 
-        <!-- Hero text -->
         <div class="relative z-10 space-y-5">
           <div>
             <h2 class="text-2xl font-black leading-tight tracking-tight mb-2.5">
@@ -62,7 +62,6 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
             </p>
           </div>
 
-          <!-- Feature list -->
           <ul class="space-y-3 list-none p-0 m-0">
             @for (feature of features; track feature.label) {
               <li class="flex items-start gap-3">
@@ -78,29 +77,24 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
           </ul>
         </div>
 
-        <!-- Footer -->
         <div class="relative z-10 text-xs text-slate-500">© 2026 Normora. All rights reserved.</div>
-      </div>
+      </aside>
 
       <!-- Right content panel -->
-      <div class="flex-1 flex flex-col items-center justify-center p-5 sm:p-6 relative z-10">
-
-        <!-- Mobile logo -->
+      <main class="flex-1 flex flex-col items-center justify-center p-5 sm:p-6 relative z-10">
         <div class="lg:hidden flex items-center gap-2 mb-6">
           <app-brand-mark sizeClass="size-8" />
           <span class="font-extrabold text-slate-900 dark:text-white">Normora</span>
         </div>
 
         <div class="w-full max-w-md space-y-4 page-enter">
-
-          <!-- Pending invitations card -->
           @if (pendingInvitations().length > 0) {
             <fast-card variant="elevated" padding="none" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
               <div class="px-6 pt-6 pb-5">
                 <div class="flex items-center gap-3 mb-4">
                   <fast-icon-tile [icon]="mailIcon" tone="brand" size="medium" />
                   <div>
-                    <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">You've been invited!</h2>
+                    <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">You've been invited!</h1>
                     <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Accept to join your team's workspace</p>
                   </div>
                 </div>
@@ -122,7 +116,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                           [disabled]="isAccepting()"
                           (clicked)="acceptInvite(invite.token)"
                         >
-                          Accept & Join
+                          Accept &amp; Join
                         </fast-button>
                         <fast-button
                           variant="outline"
@@ -156,14 +150,17 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
             </fast-card>
           }
 
-          <!-- Create workspace card -->
           @if (pendingInvitations().length === 0 || showCreateForm()) {
             <fast-card variant="elevated" padding="none" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
               <div class="p-6">
                 <div class="flex items-center gap-3 mb-5">
                   <fast-icon-tile [icon]="buildingIcon" tone="brand" size="medium" />
                   <div>
-                    <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Create a workspace</h1>
+                    @if (pendingInvitations().length === 0) {
+                      <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Create a workspace</h1>
+                    } @else {
+                      <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">Create a workspace</h2>
+                    }
                     <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Set up your organization in seconds</p>
                   </div>
                 </div>
@@ -212,45 +209,43 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
             </fast-card>
           }
 
-          <!-- Sign out -->
           <div class="text-center">
             <fast-button variant="subtle" size="small" (clicked)="logout()">
               Sign out
             </fast-button>
           </div>
         </div>
-      </div>
+      </main>
     </div>
   `,
 })
-export class OnboardingComponent {
-  private fb = inject(FormBuilder);
-  private tenantService = inject(TenantService);
-  private router = inject(Router);
-  private authService = inject(AuthService);
-  private userService = inject(UserService);
-  private invitationService = inject(InvitationService);
+export class OnboardingComponent implements OnInit {
+  private readonly fb = inject(FormBuilder);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly tenantService = inject(TenantService);
+  private readonly router = inject(Router);
+  private readonly authService = inject(AuthService);
+  private readonly userService = inject(UserService);
+  private readonly invitationService = inject(InvitationService);
 
   protected readonly mailIcon = Mail;
   protected readonly buildingIcon = Building2;
   protected readonly arrowRightIcon = ArrowRight;
 
-  onboardingForm: FormGroup = this.fb.group({
+  readonly onboardingForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
   });
 
-  isLoading = signal(false);
-  error = signal('');
+  readonly isLoading = signal(false);
+  readonly error = signal('');
+  readonly pendingInvitations = computed(() => this.userService.currentUser()?.pendingInvitations ?? []);
+  readonly showCreateForm = signal(false);
+  readonly isAccepting = signal(false);
+  readonly acceptingToken = signal<string | null>(null);
+  readonly acceptError = signal('');
 
-  pendingInvitations = signal(this.userService.currentUser()?.pendingInvitations || []);
-  showCreateForm = signal(false);
-  isAccepting = signal(false);
-  acceptingToken = signal<string | null>(null);
-  acceptError = signal('');
-
-  /** Feature list shown in the left branding panel */
-  features = [
+  readonly features = [
     { icon: Sparkles, label: 'AI-powered Q&A', description: 'Get instant, cited answers from company documents.' },
     { icon: FileText, label: 'Smart knowledge base', description: 'Upload policies, handbooks, and SOPs in any format.' },
     { icon: Users, label: 'Role-based access', description: 'Employers manage. Employees query. Everyone stays in sync.' },
@@ -263,13 +258,13 @@ export class OnboardingComponent {
       .subscribe(() => this.autoSlug());
   }
 
-  /** Auto-generate the slug from the organization name */
-  autoSlug() {
-    // Regex Slug Generation:
-    // Transforms company name into a URL-safe lowercase slug:
-    // 1. Strips non-alphanumeric characters.
-    // 2. Collapses whitespace into single dashes.
-    // 3. Emits without re-triggering form value changes.
+  ngOnInit(): void {
+    if (!this.userService.currentUser()) {
+      this.userService.getMe().pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+    }
+  }
+
+  autoSlug(): void {
     const name = this.onboardingForm.get('name')?.value ?? '';
     const slug = name
       .toLowerCase()
@@ -280,73 +275,93 @@ export class OnboardingComponent {
     this.onboardingForm.get('slug')?.setValue(slug, { emitEvent: false });
   }
 
-  logout() {
+  logout(): void {
     this.authService.logout();
   }
 
-  // Process the acceptance of a workspace invitation and redirect the user to the employee portal on success
-  acceptInvite(token: string) {
-    // Invitation Acceptance from Onboarding:
-    // If the authenticated user has pending invitations to an existing company workspace,
-    // they can accept directly from the onboarding screen instead of creating an empty workspace.
+  acceptInvite(token: string): void {
     this.isAccepting.set(true);
     this.acceptingToken.set(token);
     this.acceptError.set('');
 
-    this.invitationService.acceptInvitation(token).subscribe({
-      next: () => {
-        window.location.href = '/employee/ask';
-      },
-      error: (err: { error?: { message?: string } }) => {
-        this.acceptError.set(err.error?.message || 'Failed to accept invitation');
-        this.isAccepting.set(false);
-        this.acceptingToken.set(null);
-      }
-    });
+    this.invitationService
+      .acceptInvitation(token)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.userService
+            .refreshMe()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(res => {
+              this.isAccepting.set(false);
+              this.acceptingToken.set(null);
+              const target = resolveDefaultWorkspaceRoute(res.data, this.userService.activeTenant());
+              void this.router.navigateByUrl(target);
+            });
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.acceptError.set(err.error?.message || ApiMessages.InvitationAcceptFailed.detail);
+          this.isAccepting.set(false);
+          this.acceptingToken.set(null);
+        }
+      });
   }
 
-  rejectInvite(token: string) {
+  rejectInvite(token: string): void {
     this.isAccepting.set(true);
     this.acceptingToken.set(token);
     this.acceptError.set('');
 
-    this.invitationService.rejectInvitation(token).subscribe({
-      next: () => {
-        window.location.reload();
-      },
-      error: (err: { error?: { message?: string } }) => {
-        this.acceptError.set(err.error?.message || 'Failed to reject invitation');
-        this.isAccepting.set(false);
-        this.acceptingToken.set(null);
-      }
-    });
+    this.invitationService
+      .rejectInvitation(token)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.userService
+            .refreshMe()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+              this.isAccepting.set(false);
+              this.acceptingToken.set(null);
+            });
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.acceptError.set(err.error?.message || ApiMessages.InvitationRejectFailed.detail);
+          this.isAccepting.set(false);
+          this.acceptingToken.set(null);
+        }
+      });
   }
 
-  // Submit the form to create a new workspace and route the newly minted admin to their employer dashboard
-  onSubmit() {
-    // New Workspace Organization Creation:
-    // Issues POST /api/tenants to CreateTenantCommandHandler which:
-    // 1. Enforces slug uniqueness across all organizations.
-    // 2. Establishes the caller as TenantRole.Admin.
-    // 3. Initializes default Free tier quota boundaries in TenantPlans.
-    // 4. Redirects to `/app/workspaces/{slug}/employer/dashboard`.
+  onSubmit(): void {
     if (this.onboardingForm.invalid) return;
 
     this.isLoading.set(true);
     this.error.set('');
 
-    const payload = this.onboardingForm.value;
+    const payload = {
+      name: String(this.onboardingForm.value.name || '').trim(),
+      slug: String(this.onboardingForm.value.slug || '').trim(),
+    };
 
-    this.tenantService.createTenant(payload).subscribe({
-      next: (res: { data?: { slug?: string } }) => {
-        // Use the slug returned from API if available, otherwise the one from payload
-        const slug = res?.data?.slug || payload.slug;
-        window.location.href = `/app/workspaces/${slug}/employer/dashboard`;
-      },
-      error: (err: { error?: { message?: string } }) => {
-        this.error.set(err.error?.message || 'Failed to create organization');
-        this.isLoading.set(false);
-      },
-    });
+    this.tenantService
+      .createTenant(payload)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res: { data?: { slug?: string } }) => {
+          const slug = res?.data?.slug || payload.slug;
+          this.userService
+            .refreshMe()
+            .pipe(takeUntilDestroyed(this.destroyRef))
+            .subscribe(() => {
+              this.isLoading.set(false);
+              void this.router.navigateByUrl(AppRoutes.WorkspaceEmployerDashboard(slug));
+            });
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.error.set(err.error?.message || ApiMessages.OrganizationCreateFailed);
+          this.isLoading.set(false);
+        },
+      });
   }
 }

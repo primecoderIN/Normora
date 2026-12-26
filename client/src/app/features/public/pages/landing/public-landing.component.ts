@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { FastButtonComponent, FastIconComponent } from '@primecoderin/fast-ui-angular';
 import { ArrowRight, CircleCheck, Lock, Sparkles } from 'lucide';
 import { PUBLIC_CONTAINER, PUBLIC_CONTENT } from '../../data/public-content';
@@ -53,11 +53,14 @@ import { HeroWalkthroughComponent } from '../../components/hero-walkthrough.comp
                 size="medium"
                 [showArrow]="true"
               />
-              <a routerLink="/how-it-works" class="no-underline">
-                <fast-button variant="outline" size="medium" [trailingIcon]="arrowRightIcon">
-                  {{ landing.secondaryCta }}
-                </fast-button>
-              </a>
+              <fast-button
+                variant="outline"
+                size="medium"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="navigate('/how-it-works')"
+              >
+                {{ landing.secondaryCta }}
+              </fast-button>
             </div>
 
             <ul class="mt-6 grid w-full gap-x-4 gap-y-2 text-xs font-medium text-slate-500 dark:text-slate-400 sm:grid-cols-2 list-none p-0 m-0">
@@ -129,11 +132,15 @@ import { HeroWalkthroughComponent } from '../../components/hero-walkthrough.comp
                 {{ landing.workflowSubtitle }}
               </p>
             </div>
-            <a routerLink="/how-it-works" class="shrink-0 no-underline">
-              <fast-button variant="outline" size="small" [trailingIcon]="arrowRightIcon">
-                {{ landing.workflowCta }}
-              </fast-button>
-            </a>
+            <fast-button
+              variant="outline"
+              size="small"
+              [trailingIcon]="arrowRightIcon"
+              className="shrink-0"
+              (clicked)="navigate('/how-it-works')"
+            >
+              {{ landing.workflowCta }}
+            </fast-button>
           </div>
 
           <div class="mt-8 grid gap-4 sm:mt-9 md:grid-cols-3 md:gap-5">
@@ -171,16 +178,17 @@ import { HeroWalkthroughComponent } from '../../components/hero-walkthrough.comp
               </p>
             </div>
             <div class="flex shrink-0 flex-wrap gap-2.5">
-              <a routerLink="/how-it-works" fragment="security" class="no-underline">
-                <fast-button variant="outline" size="small" [trailingIcon]="arrowRightIcon">
-                  {{ landing.securityBanner.primaryCta }}
-                </fast-button>
-              </a>
-              <a routerLink="/privacy-policy" class="no-underline">
-                <fast-button variant="subtle" size="small">
-                  {{ landing.securityBanner.secondaryCta }}
-                </fast-button>
-              </a>
+              <fast-button
+                variant="outline"
+                size="small"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="navigate('/how-it-works', 'security')"
+              >
+                {{ landing.securityBanner.primaryCta }}
+              </fast-button>
+              <fast-button variant="subtle" size="small" (clicked)="navigate('/privacy-policy')">
+                {{ landing.securityBanner.secondaryCta }}
+              </fast-button>
             </div>
           </div>
         </div>
@@ -208,15 +216,14 @@ import { HeroWalkthroughComponent } from '../../components/hero-walkthrough.comp
                   [showArrow]="true"
                   className="bg-white! text-primary-700! border-white! hover:bg-primary-50!"
                 />
-                <a routerLink="/faq" class="no-underline">
-                  <fast-button
-                    variant="outline"
-                    size="medium"
-                    className="border-white/40! bg-white/10! text-white! hover:bg-white/20! hover:border-white/60!"
-                  >
-                    {{ landing.ctaSecondary }}
-                  </fast-button>
-                </a>
+                <fast-button
+                  variant="outline"
+                  size="medium"
+                  className="border-white/40! bg-white/10! text-white! hover:bg-white/20! hover:border-white/60!"
+                  (clicked)="navigate('/faq')"
+                >
+                  {{ landing.ctaSecondary }}
+                </fast-button>
               </div>
             </div>
           </div>
@@ -226,8 +233,13 @@ import { HeroWalkthroughComponent } from '../../components/hero-walkthrough.comp
   `,
 })
 export class PublicLandingComponent implements OnInit {
+  private readonly router = inject(Router);
   private readonly seo = inject(PublicSeoService);
   private readonly destroyRef = inject(DestroyRef);
+
+  protected navigate(path: string, fragment?: string): void {
+    void this.router.navigate([path], fragment ? { fragment } : undefined);
+  }
 
   protected readonly containerClass = PUBLIC_CONTAINER;
   protected readonly landing = PUBLIC_CONTENT.landing;
