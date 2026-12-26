@@ -26,7 +26,14 @@ export class FaviconService {
   readonly activeFavicon = computed<{ href: string; isSvg: boolean }>(() => {
     const customUrl = this.brandingService.currentBranding()?.faviconUrl?.trim();
     if (customUrl) {
-      return { href: customUrl, isSvg: customUrl.toLowerCase().endsWith('.svg') };
+      let isSvg = false;
+      try {
+        const parsed = new URL(customUrl, 'https://normora.local');
+        isSvg = parsed.pathname.toLowerCase().endsWith('.svg');
+      } catch {
+        isSvg = customUrl.toLowerCase().includes('.svg');
+      }
+      return { href: customUrl, isSvg };
     }
 
     const isDark = this.themeService.isDarkMode();

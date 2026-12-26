@@ -14,8 +14,12 @@ export const AppRoutes = {
   EmployeeConversations: '/employee/conversations',
   
   // Helper to build dynamic workspace routes
-  WorkspaceRoot: (slug: string) => `/app/workspaces/${slug}`,
-  WorkspaceEmployerDashboard: (slug: string) => `/app/workspaces/${slug}/employer/dashboard`,
-  WorkspaceEmployeeConversations: (slug: string) => `/app/workspaces/${slug}/employee/conversations`,
-  WorkspaceEmployeeSharedConversation: (slug: string, token: string) => `/app/workspaces/${slug}/employee/conversations/shared/${token}`
+  WorkspaceRoot: (slug: string) => `/app/workspaces/${encodeURIComponent(slug)}`,
+  WorkspaceEmployerDashboard: (slug: string) => `/app/workspaces/${encodeURIComponent(slug)}/employer/dashboard`,
+  WorkspaceEmployerSubscription: (slug: string) => `/app/workspaces/${encodeURIComponent(slug)}/employer/settings/subscription`,
+  WorkspaceEmployeeConversations: (slug: string) => `/app/workspaces/${encodeURIComponent(slug)}/employee/conversations`,
+  WorkspaceSharedConversation: (slug: string, roleSegment: 'employer' | 'employee', token: string) =>
+    `/app/workspaces/${encodeURIComponent(slug)}/${roleSegment}/conversations/shared/${encodeURIComponent(token)}`,
+  WorkspaceEmployeeSharedConversation: (slug: string, token: string) =>
+    `/app/workspaces/${encodeURIComponent(slug)}/employee/conversations/shared/${encodeURIComponent(token)}`
 };

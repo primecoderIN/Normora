@@ -114,13 +114,26 @@ export class SubscriptionService {
 
   /**
    * Automatically creates and submits a hidden HTML form to redirect to the hosted checkout gateway.
+   * Validates HTTPS scheme (or localhost in dev) before posting to prevent unsafe redirects.
    */
   submitPaymentForm(session: CheckoutSessionResult): void {
-    if (!session?.actionUrl) return;
+    if (typeof document === 'undefined' || !session?.actionUrl) return;
+
+    let parsedUrl: URL;
+    try {
+      parsedUrl = new URL(session.actionUrl);
+    } catch {
+      return;
+    }
+
+    const isAllowedScheme =
+      parsedUrl.protocol === 'https:' ||
+      (parsedUrl.protocol === 'http:' && (parsedUrl.hostname === 'localhost' || parsedUrl.hostname === '127.0.0.1'));
+    if (!isAllowedScheme) return;
 
     const form = document.createElement('form');
     form.method = 'POST';
-    form.action = session.actionUrl;
+    form.action = parsedUrl.toString();
     form.style.display = 'none';
 
     if (session.params) {

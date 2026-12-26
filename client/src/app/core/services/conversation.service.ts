@@ -2,6 +2,9 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
 import { environment } from '@env/environment';
+import { ApiResponse } from '@core/models/api-response.model';
+
+export type { ApiResponse };
 
 // ─── Domain models ────────────────────────────────────────────────────────────
 
@@ -98,13 +101,7 @@ export interface SendMessageResult {
   sources: { documentId: string; fileName: string; chunkIndex: number; score: number }[];
 }
 
-// ─── API wrapper ──────────────────────────────────────────────────────────────
-
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-}
+// ─── Service ──────────────────────────────────────────────────────────────────
 
 @Injectable({ providedIn: 'root' })
 export class ConversationService {

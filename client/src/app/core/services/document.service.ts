@@ -3,6 +3,9 @@ import { HttpClient, HttpEventType, HttpRequest, HttpResponse } from '@angular/c
 import { environment } from '@env/environment';
 import { Observable } from 'rxjs';
 import { map, filter } from 'rxjs/operators';
+import { ApiResponse } from '@core/models/api-response.model';
+
+export type { ApiResponse };
 
 // Document Versioning (Phase 19): Added interface to map backend versions to frontend.
 export interface DocumentVersion {
@@ -27,12 +30,6 @@ export interface Document {
   uploadedAt: string;
   departmentIds: string[];
   versions?: DocumentVersion[];
-}
-
-export interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
 }
 
 /** Upload progress event emitted during document upload. */

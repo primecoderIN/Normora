@@ -1,7 +1,7 @@
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@env/environment';
-import { catchError, of, tap } from 'rxjs';
+import { Subscription, catchError, of, tap } from 'rxjs';
 import { TenantBranding, Theme, createTheme } from '@primecoderin/fast-ui-angular';
 import { ApiResponse } from '../models/api-response.model';
 
@@ -15,34 +15,32 @@ export interface TenantBrandingDto {
   faviconUrl: string | null;
 }
 
+const DEFAULT_PRIMARY_HEX = '#4f46e5';
+const PRIMARY_SHADE_KEYS = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950] as const;
+
 /**
  * Service managing tenant white-label branding.
- * Dynamically computes PrimeNG Aura palette variables (50-950) from the tenant's primary hex color,
- * injects CSS custom properties into :root, updates the favicon, and exposes the active branding signal.
+ * Dynamically computes palette CSS custom properties from the tenant's primary hex color,
+ * resets cleanly when switching to unbranded workspaces, and exposes the active Fast UI theme signal.
  */
 @Injectable({
   providedIn: 'root'
 })
 export class TenantBrandingService {
-  private http = inject(HttpClient);
-  private apiUrl = `${environment.apiUrl}/api/tenants`;
+  private readonly http = inject(HttpClient);
+  private readonly apiUrl = `${environment.apiUrl}/api/tenants`;
+  private activeFetchSub?: Subscription;
 
-  /**
-   * The active branding configuration exposed as a reactive signal.
-   */
-  currentBranding = signal<TenantBrandingDto | null>(null);
+  /** The active branding configuration exposed as a reactive signal. */
+  readonly currentBranding = signal<TenantBrandingDto | null>(null);
 
-  /**
-   * Reactive branding token payload consumed by Fast UI's design-system provider.
-   */
-  fastBranding = signal<TenantBranding>({
-    primary: '#4f46e5',
+  /** Reactive branding token payload consumed by Fast UI's design-system provider. */
+  readonly fastBranding = signal<TenantBranding>({
+    primary: DEFAULT_PRIMARY_HEX,
     onPrimary: '#ffffff',
   });
 
-  /**
-   * Unified Fast UI theme combining dynamic tenant branding with calibrated SaaS density/type tokens.
-   */
+  /** Unified Fast UI theme combining dynamic tenant branding with calibrated SaaS density/type tokens. */
   readonly fastTheme = computed<Theme>(() =>
     createTheme({
       branding: this.fastBranding(),
@@ -63,24 +61,31 @@ export class TenantBrandingService {
     })
   );
 
-  /**
-   * Fetches branding metadata for a tenant slug and applies CSS variables globally.
-   */
+  /** Cancels any in-flight branding fetch and loads branding for the given workspace slug. */
+  loadBrandingForSlug(slug: string): void {
+    this.activeFetchSub?.unsubscribe();
+    this.activeFetchSub = this.applyBrandingForSlug(slug).subscribe();
+  }
+
+  /** Fetches branding metadata for a tenant slug and applies CSS variables globally. */
   applyBrandingForSlug(slug: string) {
-    return this.http.get<ApiResponse<TenantBrandingDto>>(`${this.apiUrl}/branding/${slug}`).pipe(
+    return this.http.get<ApiResponse<TenantBrandingDto>>(`${this.apiUrl}/branding/${encodeURIComponent(slug)}`).pipe(
       tap(response => {
         if (response.success && response.data) {
           this.currentBranding.set(response.data);
           this.applyCssVariables(response.data);
+        } else {
+          this.resetToDefaultBranding();
         }
       }),
-      catchError(() => of(null))
+      catchError(() => {
+        this.resetToDefaultBranding();
+        return of(null);
+      })
     );
   }
 
-  /**
-   * Persists updated branding configurations (colors, logos, favicon).
-   */
+  /** Persists updated branding configurations (colors, logos, favicon). */
   updateBranding(payload: FormData) {
     return this.http.put<ApiResponse<TenantBrandingDto>>(`${this.apiUrl}/branding`, payload).pipe(
       tap(response => {
@@ -92,56 +97,92 @@ export class TenantBrandingService {
     );
   }
 
-  /**
-   * Fetches branding for the currently authenticated tenant by slug.
-   */
+  /** Fetches branding for the currently authenticated tenant by slug. */
   applyBrandingForAuthenticatedTenant(tenantSlug: string) {
     return this.applyBrandingForSlug(tenantSlug);
   }
 
-  /**
-   * Injects tenant brand colors into document root as CSS variables.
-   * Generates shades 50-950 for PrimeNG Aura components and custom styles.
-   */
+  /** Resets theme variables and Fast UI branding tokens back to Normora defaults. */
+  resetToDefaultBranding(): void {
+    this.currentBranding.set(null);
+    this.fastBranding.set({
+      primary: DEFAULT_PRIMARY_HEX,
+      onPrimary: '#ffffff',
+    });
+    this.clearCustomProperties();
+  }
+
+  private clearCustomProperties(): void {
+    if (typeof document === 'undefined') return;
+    const root = document.documentElement;
+    root.style.removeProperty('--brand-primary');
+    root.style.removeProperty('--primary');
+    root.style.removeProperty('--p-primary-color');
+    root.style.removeProperty('--primary-hover');
+    root.style.removeProperty('--brand-primary-hover');
+    root.style.removeProperty('--brand-secondary');
+    root.style.removeProperty('--secondary');
+    for (const shade of PRIMARY_SHADE_KEYS) {
+      root.style.removeProperty(`--primary-${shade}`);
+      root.style.removeProperty(`--p-primary-${shade}`);
+    }
+  }
+
   private applyCssVariables(branding: TenantBrandingDto): void {
-    // SSR safe-guard: prevent DOM manipulation crashes when rendering on the Node.js server engine.
     if (typeof document === 'undefined') return;
 
     const root = document.documentElement;
+    const validPrimary = branding.primaryColor ? this.normalizeHex(branding.primaryColor) : null;
 
-    if (branding.primaryColor) {
+    if (validPrimary) {
       this.fastBranding.set({
-        primary: branding.primaryColor,
-        onPrimary: this.getContrastForeground(branding.primaryColor),
+        primary: validPrimary,
+        onPrimary: this.getContrastForeground(validPrimary),
       });
 
-      root.style.setProperty('--brand-primary', branding.primaryColor);
-      root.style.setProperty('--primary', branding.primaryColor);
+      root.style.setProperty('--brand-primary', validPrimary);
+      root.style.setProperty('--primary', validPrimary);
 
-      const palette = this.generatePalette(branding.primaryColor);
-
-      // Populate backwards-compatible custom property palette variables alongside Fast UI branding
+      const palette = this.generatePalette(validPrimary);
       for (const [shade, value] of Object.entries(palette)) {
         root.style.setProperty(`--primary-${shade}`, value);
         root.style.setProperty(`--p-primary-${shade}`, value);
       }
-      root.style.setProperty('--p-primary-color', branding.primaryColor);
+      root.style.setProperty('--p-primary-color', validPrimary);
 
       if (palette[700]) {
         root.style.setProperty('--primary-hover', palette[700]);
         root.style.setProperty('--brand-primary-hover', palette[700]);
       }
+    } else {
+      this.fastBranding.set({
+        primary: DEFAULT_PRIMARY_HEX,
+        onPrimary: '#ffffff',
+      });
+      this.clearCustomProperties();
     }
 
-    if (branding.secondaryColor) {
-      root.style.setProperty('--brand-secondary', branding.secondaryColor);
-      root.style.setProperty('--secondary', branding.secondaryColor);
+    const validSecondary = branding.secondaryColor ? this.normalizeHex(branding.secondaryColor) : null;
+    if (validSecondary) {
+      root.style.setProperty('--brand-secondary', validSecondary);
+      root.style.setProperty('--secondary', validSecondary);
+    } else {
+      root.style.removeProperty('--brand-secondary');
+      root.style.removeProperty('--secondary');
     }
   }
 
-  /**
-   * Interpolates base color with white and black to generate balanced 50-950 palette shades.
-   */
+  private normalizeHex(hex: string): string | null {
+    const clean = hex.trim().replace(/^#/, '');
+    if (/^[0-9a-fA-F]{3}$/.test(clean)) {
+      return `#${clean[0]}${clean[0]}${clean[1]}${clean[1]}${clean[2]}${clean[2]}`.toLowerCase();
+    }
+    if (/^[0-9a-fA-F]{6}$/.test(clean)) {
+      return `#${clean.toLowerCase()}`;
+    }
+    return null;
+  }
+
   private generatePalette(hex: string): Record<number, string> {
     const base = this.hexToRgb(hex);
     if (!base) return {};
@@ -159,18 +200,18 @@ export class TenantBrandingService {
     for (const [shade, mix] of Object.entries(shades)) {
       const num = Number(shade);
       const target = num <= 500 ? white : black;
-      const factor = mix;
-      const r = Math.round(base.r + (target.r - base.r) * factor);
-      const g = Math.round(base.g + (target.g - base.g) * factor);
-      const b = Math.round(base.b + (target.b - base.b) * factor);
+      const r = Math.round(base.r + (target.r - base.r) * mix);
+      const g = Math.round(base.g + (target.g - base.g) * mix);
+      const b = Math.round(base.b + (target.b - base.b) * mix);
       palette[num] = `rgb(${r}, ${g}, ${b})`;
     }
     return palette;
   }
 
   private hexToRgb(hex: string): { r: number; g: number; b: number } | null {
-    const clean = hex.replace('#', '');
-    if (clean.length !== 6) return null;
+    const normalized = this.normalizeHex(hex);
+    if (!normalized) return null;
+    const clean = normalized.slice(1);
     return {
       r: parseInt(clean.substring(0, 2), 16),
       g: parseInt(clean.substring(2, 4), 16),

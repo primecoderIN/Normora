@@ -1,4 +1,4 @@
-import { Injectable, signal, inject } from '@angular/core';
+import { Injectable, OnDestroy, signal } from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import { environment } from '@env/environment';
 
@@ -12,23 +12,29 @@ export interface WorkspaceStateSnapshot {
 /**
  * Service managing real-time workspace state synchronization.
  * Listens to SignalR events and SSE state snapshots to maintain a reactive dataVersion Signal.
- * Components and services can watch dataVersion to automatically reload state without full-page refetches.
  */
 @Injectable({ providedIn: 'root' })
-export class RealtimeStateService {
+export class RealtimeStateService implements OnDestroy {
   private hubConnection: signalR.HubConnection | null = null;
+  private activeTenantId: string | null = null;
 
   /** Reactive signal containing the current workspace data version. */
   public readonly dataVersion = signal<number>(1);
   public readonly lastMutationSource = signal<string>('initial');
 
   public startConnection(tenantId: string): void {
-    if (this.hubConnection && this.hubConnection.state === signalR.HubConnectionState.Connected) {
+    if (this.hubConnection && this.hubConnection.state !== signalR.HubConnectionState.Disconnected) {
+      if (this.activeTenantId !== tenantId && this.hubConnection.state === signalR.HubConnectionState.Connected) {
+        this.activeTenantId = tenantId;
+        void this.hubConnection.invoke('JoinTenant', tenantId).catch(() => void 0);
+      }
       return;
     }
 
+    this.activeTenantId = tenantId;
     this.hubConnection = new signalR.HubConnectionBuilder()
       .withUrl(`${environment.apiUrl}/hubs/documents`, {
+        headers: { 'X-CSRF': '1' },
         withCredentials: true
       })
       .withAutomaticReconnect()
@@ -41,21 +47,31 @@ export class RealtimeStateService {
       }
     });
 
+    this.hubConnection.onreconnected(() => {
+      if (this.activeTenantId && this.hubConnection?.state === signalR.HubConnectionState.Connected) {
+        void this.hubConnection.invoke('JoinTenant', this.activeTenantId).catch(() => void 0);
+      }
+    });
+
     this.hubConnection
       .start()
       .then(() => {
-        return this.hubConnection?.invoke('JoinTenant', tenantId);
+        if (this.activeTenantId) {
+          return this.hubConnection?.invoke('JoinTenant', this.activeTenantId);
+        }
+        return undefined;
       })
-      .catch((err) => {
-        // Silently handle connection failure in environments where WebSockets are unavailable
-        console.debug('RealtimeStateService connection skipped:', err);
+      .catch(() => {
+        this.hubConnection = null;
       });
   }
 
   public stopConnection(): void {
+    this.activeTenantId = null;
     if (this.hubConnection) {
-      void this.hubConnection.stop();
+      const conn = this.hubConnection;
       this.hubConnection = null;
+      void conn.stop();
     }
   }
 
@@ -72,5 +88,8 @@ export class RealtimeStateService {
     this.dataVersion.update(v => v + 1);
     this.lastMutationSource.set('local_mutation');
   }
-}
 
+  ngOnDestroy(): void {
+    this.stopConnection();
+  }
+}

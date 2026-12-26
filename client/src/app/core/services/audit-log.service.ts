@@ -4,6 +4,9 @@ import { Observable } from 'rxjs';
 import { map } from 'rxjs/operators';
 import { environment } from '@env/environment';
 import { ApiResponse } from '../models/api-response.model';
+import { PagedResult } from '../models/paged-result.model';
+
+export type { PagedResult };
 
 /**
  * Historical security/audit record payload.
@@ -18,14 +21,6 @@ export interface AuditLogDto {
   targetId: string | null;
   metadata: string | null;
   occurredAt: string;
-}
-
-export interface PagedResult<T> {
-  items: T[];
-  totalCount: number;
-  page: number;
-  pageSize: number;
-  totalPages: number;
 }
 
 export interface AuditLogFilterParams {

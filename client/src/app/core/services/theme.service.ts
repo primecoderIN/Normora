@@ -1,6 +1,7 @@
 import { Injectable, PLATFORM_ID, computed, inject, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { FastUiThemeService, ThemePreference } from '@primecoderin/fast-ui-angular';
+import { StorageKeys } from '@core/constants/storage-keys';
 
 /**
  * Service managing client-side dark mode theme preferences and SSR hydration safety.
@@ -29,7 +30,7 @@ export class ThemeService {
   private initTheme() {
     if (!this.isBrowser) return;
 
-    const savedTheme = localStorage.getItem('theme');
+    const savedTheme = localStorage.getItem(StorageKeys.Theme);
     const prefersDark =
       typeof window.matchMedia === 'function'
         ? window.matchMedia('(prefers-color-scheme: dark)').matches
@@ -55,7 +56,7 @@ export class ThemeService {
 
     this.isDarkMode.set(isDark);
     this.fastTheme.setThemeMode(isDark ? 'dark' : 'light');
-    localStorage.setItem('theme', isDark ? 'dark' : 'light');
+    localStorage.setItem(StorageKeys.Theme, isDark ? 'dark' : 'light');
 
     const html = document.documentElement;
     if (isDark) {

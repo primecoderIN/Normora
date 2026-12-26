@@ -2,6 +2,8 @@ import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map, tap } from 'rxjs';
 import { environment } from '@env/environment';
+import { ApiResponse } from '@core/models/api-response.model';
+import { downloadBlob } from '@core/utils/download.utils';
 
 // ─── Domain models ─────────────────────────────────────────────────────────────
 
@@ -10,7 +12,6 @@ export interface CitationDto {
   documentChunkId: string;
   fileName: string;
   score: number;
-  // Document Versioning (Phase 19): True if the cited document chunk belongs to an inactive (older) DocumentVersion.
   isOutdated: boolean;
 }
 
@@ -25,17 +26,9 @@ export interface SavedAnswerDto {
 
 export type ExportFormat = 'Markdown' | 'Pdf' | 'Docx';
 
-// ─── API wrapper ───────────────────────────────────────────────────────────────
-
-interface ApiResponse<T> {
-  success: boolean;
-  message: string;
-  data: T;
-}
-
 @Injectable({ providedIn: 'root' })
 export class SavedAnswerService {
-  private http = inject(HttpClient);
+  private readonly http = inject(HttpClient);
   private readonly baseUrl = `${environment.apiUrl}/api/saved-answers`;
 
   /** Returns all saved answers for the current user, newest first. */
@@ -59,7 +52,7 @@ export class SavedAnswerService {
 
   /**
    * Exports a saved answer as a file download in the requested format.
-   * Fetches the binary payload from the server and triggers a browser save-as dialog.
+   * Fetches the binary payload from the server and triggers an SSR-safe browser download.
    */
   exportAnswer(savedAnswerId: string, format: ExportFormat): Observable<void> {
     const extensionMap: Record<ExportFormat, string> = {
@@ -76,14 +69,9 @@ export class SavedAnswerService {
       })
       .pipe(
         tap(response => {
-          const blob = response.body!;
-          const url = URL.createObjectURL(blob);
-          const anchor = document.createElement('a');
+          if (!response.body) return;
           const today = new Date().toISOString().slice(0, 10);
-          anchor.href = url;
-          anchor.download = `normora-answer-${today}${extensionMap[format]}`;
-          anchor.click();
-          URL.revokeObjectURL(url);
+          downloadBlob(response.body, `normora-answer-${today}${extensionMap[format]}`);
         }),
         map(() => void 0),
       );

@@ -1,7 +1,11 @@
-import { Routes } from '@angular/router';
+import { Routes, Router } from '@angular/router';
+import { inject } from '@angular/core';
 import { authGuard } from '@core/guards/auth.guard';
 import { roleGuard } from '@core/guards/role.guard';
 import { workspaceGuard } from '@core/guards/workspace.guard';
+import { UserService } from '@core/services/user.service';
+import { AppRoutes } from '@core/constants/app-routes';
+import { isAdminRole } from '@core/utils/format.utils';
 
 export const routes: Routes = [
   // Public SEO & marketing routes (server-rendered via app.routes.server.ts)
@@ -78,6 +82,25 @@ export const routes: Routes = [
     path: 'app/workspaces/:slug',
     canActivate: [authGuard, workspaceGuard],
     children: [
+      {
+        path: '',
+        pathMatch: 'full',
+        canActivate: [
+          (route) => {
+            const router = inject(Router);
+            const userService = inject(UserService);
+            const slug = route.parent?.paramMap.get('slug') || userService.activeTenant()?.tenantSlug;
+            if (!slug) return router.createUrlTree([AppRoutes.Onboarding]);
+            const membership = userService.currentUser()?.memberships.find(m => m.tenantSlug === slug);
+            return router.createUrlTree([
+              isAdminRole(membership?.role)
+                ? AppRoutes.WorkspaceEmployerDashboard(slug)
+                : AppRoutes.WorkspaceEmployeeConversations(slug)
+            ]);
+          }
+        ],
+        children: []
+      },
       {
         path: 'employer',
         canActivate: [roleGuard],

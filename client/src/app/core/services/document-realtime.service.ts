@@ -12,33 +12,41 @@ export interface DocumentStatusChanged {
 
 /**
  * Service managing the real-time SignalR connection to DocumentHub.
- * Receives live document lifecycle updates (processing, ready, failed, deleted)
- * without requiring client-side polling.
+ * Handles automatic tenant group re-joining on reconnect and prevents duplicate connections.
  */
 @Injectable({ providedIn: 'root' })
 export class DocumentRealtimeService implements OnDestroy {
-  private realtimeStateService = inject(RealtimeStateService);
+  private readonly realtimeStateService = inject(RealtimeStateService);
   private connection?: HubConnection;
+  private activeTenantId: string | null = null;
+  private connectingPromise?: Promise<void>;
 
-  /**
-   * Establishes a persistent WebSocket connection to the document hub and joins the tenant group.
-   *
-   * @param tenantId The active tenant identifier
-   * @param onStatusChanged Callback invoked when a document's status transitions
-   * @param onDocumentDeleted Optional callback invoked when a document is deleted
-   */
   async connect(
-    tenantId: string, 
+    tenantId: string,
     onStatusChanged: (event: DocumentStatusChanged) => void,
     onDocumentDeleted?: (documentId: string) => void
   ): Promise<void> {
-    if (this.connection?.state === HubConnectionState.Connected) {
+    if (this.connectingPromise) {
+      await this.connectingPromise;
+    }
+
+    if (this.connection && this.connection.state !== HubConnectionState.Disconnected) {
+      this.connection.off('DocumentStatusChanged');
+      this.connection.off('DocumentDeleted');
+      this.connection.on('DocumentStatusChanged', onStatusChanged);
+      if (onDocumentDeleted) {
+        this.connection.on('DocumentDeleted', onDocumentDeleted);
+      }
+
+      if (this.activeTenantId !== tenantId && this.connection.state === HubConnectionState.Connected) {
+        this.activeTenantId = tenantId;
+        await this.connection.invoke('JoinTenant', tenantId);
+      }
       return;
     }
 
-    // Real-time WebSocket connection to ASP.NET Core SignalR hub:
-    // withCredentials: true ensures the Duende BFF encrypted session cookie is sent with the initial HTTP upgrade request.
-    // 'X-CSRF: 1' satisfies anti-forgery middleware constraints.
+    this.activeTenantId = tenantId;
+
     this.connection = new HubConnectionBuilder()
       .withUrl(`${environment.apiUrl}/hubs/documents`, {
         headers: { 'X-CSRF': '1' },
@@ -57,20 +65,36 @@ export class DocumentRealtimeService implements OnDestroy {
       }
     });
 
-    await this.connection.start();
+    this.connection.onreconnected(async () => {
+      if (this.activeTenantId && this.connection?.state === HubConnectionState.Connected) {
+        try {
+          await this.connection.invoke('JoinTenant', this.activeTenantId);
+        } catch {
+          // Will recover on next reconnect or explicit refresh
+        }
+      }
+    });
 
-    // Join the tenant-isolated broadcast group.
-    // The server-side DocumentHub validates that the authenticated connection possesses membership in this tenant before authorizing group entry.
-    await this.connection.invoke('JoinTenant', tenantId);
+    this.connectingPromise = (async () => {
+      try {
+        await this.connection!.start();
+        if (this.activeTenantId) {
+          await this.connection!.invoke('JoinTenant', this.activeTenantId);
+        }
+      } finally {
+        this.connectingPromise = undefined;
+      }
+    })();
+
+    await this.connectingPromise;
   }
 
-  /**
-   * Gracefully terminates the SignalR hub connection.
-   */
   async disconnect(): Promise<void> {
+    this.activeTenantId = null;
     if (this.connection) {
-      await this.connection.stop();
+      const conn = this.connection;
       this.connection = undefined;
+      await conn.stop();
     }
   }
 

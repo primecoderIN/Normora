@@ -17,15 +17,12 @@ export interface NotificationEvent {
 export class NotificationRealtimeService implements OnDestroy {
   private connection?: HubConnection;
 
-  private invitationReceivedSource = new Subject<NotificationEvent>();
+  private readonly invitationReceivedSource = new Subject<NotificationEvent>();
   /** Stream of incoming user invitations pushed from the server */
-  invitationReceived$ = this.invitationReceivedSource.asObservable();
+  readonly invitationReceived$ = this.invitationReceivedSource.asObservable();
 
-  /**
-   * Initializes the SignalR notification hub connection with automatic reconnection.
-   */
   async connect(): Promise<void> {
-    if (this.connection?.state === HubConnectionState.Connected) {
+    if (this.connection && this.connection.state !== HubConnectionState.Disconnected) {
       return;
     }
 
@@ -43,18 +40,17 @@ export class NotificationRealtimeService implements OnDestroy {
 
     try {
       await this.connection.start();
-    } catch (err) {
-      console.error('Failed to connect to notification hub', err);
+    } catch {
+      // Non-critical background hub connection; automatic retry/next navigation recovers
+      this.connection = undefined;
     }
   }
 
-  /**
-   * Disconnects from the notification hub and cleans up connection resources.
-   */
   async disconnect(): Promise<void> {
     if (this.connection) {
-      await this.connection.stop();
+      const conn = this.connection;
       this.connection = undefined;
+      await conn.stop();
     }
   }
 

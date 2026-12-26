@@ -243,6 +243,10 @@ export const ApiMessages = {
     summary: 'Message Received',
     detail: 'Our dedicated enterprise billing team will contact you within 2 business hours.'
   },
+  SupportEmailDraftOpened: {
+    summary: 'Support Email Ready',
+    detail: 'Your billing inquiry has been drafted to support@normora.io in your email client.'
+  },
   WorkspaceContextMissing: {
     summary: 'Workspace Context Missing',
     detail: 'Unable to resolve the active workspace for this navigation action.'
@@ -250,6 +254,70 @@ export const ApiMessages = {
   AdminPrivilegesRequired: {
     summary: 'Administrator Privileges Required',
     detail: 'This section requires workspace administrator permissions.'
+  },
+  CheckingSignIn: 'Checking your sign-in...',
+  LoadingWorkspace: 'Loading your workspace...',
+  SecuringWorkspace: 'Securing your workspace...',
+  ProfileLoadFailed: 'Unable to load your user profile. Please try again.',
+  OrganizationCreateFailed: 'Failed to create organization. Please try again.',
+  ConversationsLoadFailed: 'Could not load conversations.',
+  ConversationLoadFailed: 'Could not load this conversation.',
+  ConversationStartFailed: 'Could not start conversation.',
+  ConversationStreamFailed: 'Something went wrong while streaming the response.',
+  ConversationDeleteFailed: {
+    summary: 'Delete Failed',
+    detail: 'Could not delete this conversation. Please try again.'
+  },
+  ActionExecutionFailed: 'Execution failed. Please try again.',
+  ActionAuthorizationFailed: 'Authorization failed. You lack permission to execute this action.',
+  DocumentUploading: {
+    summary: 'Uploading Document',
+    detail: (fileName: string) => `Uploading ${fileName} to workspace knowledge base...`
+  },
+  DocumentUploadedProcessing: {
+    summary: 'Document Uploaded',
+    detail: (fileName: string) => `${fileName} uploaded and is being processed. You can ask questions once indexing completes.`
+  },
+  DocumentReadyDetail: (fileName: string) => `"${fileName}" is ready for AI search.`,
+  DocumentProcessingFailedDetail: (fileName: string) => `"${fileName}" could not be processed. Please try uploading it again.`,
+  DocumentUploadRejectedType: (fileName: string) => `"${fileName}" has an unsupported file type.`,
+  DocumentUploadRejectedSize: (fileName: string) => `"${fileName}" exceeds the 50 MB size limit.`,
+  DocumentUploadRejectedCount: 'Too many files selected at once.',
+  DocumentsLoadFailed: 'Failed to load documents. Please try again.',
+  EmployeesLoadFailed: 'Failed to load workspace members. Please try again.',
+  DepartmentSaveFailed: 'Could not save department. Please try again.',
+  DepartmentDeleteFailed: 'Failed to delete department. Please try again.',
+  DepartmentsLoadFailed: 'Failed to load departments. Please try again.',
+  UserGroupSaveFailed: 'Could not save user group. Please try again.',
+  UserGroupAssignmentsLoadFailed: 'Failed to load group assignments. Please close and try again.',
+  UserGroupAssignmentsSaveFailed: 'Failed to save assignments. Please try again.',
+  UserGroupDeleteFailed: 'Failed to delete user group. Please try again.',
+  UserGroupsLoadFailed: 'Failed to load user groups. Please try again.',
+  RollingActivityInfo: {
+    summary: 'Trailing Rolling Activity',
+    detail: 'Historical trend metrics display the most recent 7-day rolling window.'
+  },
+  ManageAssignmentsInfo: {
+    summary: 'User Assignments',
+    detail: (name: string) => `Manage group & department assignments for ${name}.`
+  },
+  CsvExportEmpty: {
+    summary: 'Export Notice',
+    detail: 'No employee records currently available to export.'
+  },
+  CsvExportSuccess: {
+    summary: 'Export Complete',
+    detail: (count: number) => `Downloaded CSV report with ${count} visible member record${count === 1 ? '' : 's'}.`
+  },
+  ThemeSwitched: (nextMode: 'Light' | 'Dark') => `Switched to ${nextMode} mode`,
+  SavedAnswerRemoveFailed: {
+    summary: 'Update Failed',
+    detail: 'Could not remove saved answer. Please try again.'
+  },
+  BillingUsageLoadFailed: 'Unable to load workspace subscription and quota metrics. Please try again.',
+  BrandingUnsupportedFormat: {
+    summary: 'Unsupported Format',
+    detail: 'Please choose a PNG, JPG, WebP, or ICO image under 5 MB.'
   }
 } as const;
 

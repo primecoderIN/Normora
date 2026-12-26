@@ -2,6 +2,7 @@ import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { UserService } from '../services/user.service';
 import { environment } from '@env/environment';
+import { StorageKeys } from '@core/constants/storage-keys';
 
 /**
  * HTTP interceptor that attaches the `X-Tenant-Id` header to outgoing API and BFF requests,
@@ -33,7 +34,7 @@ export const tenantInterceptor: HttpInterceptorFn = (req, next) => {
 
     if (isApiRequest) {
       if (typeof sessionStorage !== 'undefined') {
-        sessionStorage.setItem('normora_tenant_id', tenantId);
+        sessionStorage.setItem(StorageKeys.TenantId, tenantId);
       }
       const tenantReq = req.clone({
         headers: req.headers.set('X-Tenant-Id', tenantId)

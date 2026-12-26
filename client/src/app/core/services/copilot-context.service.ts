@@ -1,6 +1,9 @@
 import { Injectable, inject, signal, computed } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter } from 'rxjs';
+import { FastIconNode } from '@primecoderin/fast-ui-angular';
+import { Lock, Shield, Sparkles, Users, Wallet } from 'lucide';
 
 export type PersonaId = 'general' | 'hr' | 'finance' | 'legal' | 'security';
 
@@ -8,7 +11,7 @@ export interface AgentPersona {
   id: PersonaId;
   name: string;
   roleTitle: string;
-  icon: string;
+  icon: FastIconNode;
   colorClass: string;
   description: string;
   suggestedPrompts: string[];
@@ -25,8 +28,8 @@ export const AGENT_PERSONAS: AgentPersona[] = [
     id: 'general',
     name: 'General',
     roleTitle: 'Company Knowledge Assistant',
-    icon: 'pi pi-sparkles',
-    colorClass: 'text-primary-600',
+    icon: Sparkles,
+    colorClass: 'text-primary-600 dark:text-primary-400',
     description: 'Broad enterprise intelligence synthesizing all indexed company documentation.',
     suggestedPrompts: [
       'What are our core operating values and working norms?',
@@ -38,8 +41,8 @@ export const AGENT_PERSONAS: AgentPersona[] = [
     id: 'hr',
     name: 'People & HR',
     roleTitle: 'HR & People Operations Agent',
-    icon: 'pi pi-users',
-    colorClass: 'text-purple-600',
+    icon: Users,
+    colorClass: 'text-purple-600 dark:text-purple-400',
     description: 'Expert in leave policies, benefits, performance reviews, and employee relations.',
     suggestedPrompts: [
       'What are the maternity and paternity leave entitlements?',
@@ -51,8 +54,8 @@ export const AGENT_PERSONAS: AgentPersona[] = [
     id: 'finance',
     name: 'Finance & Travel',
     roleTitle: 'Finance & Procurement Agent',
-    icon: 'pi pi-wallet',
-    colorClass: 'text-emerald-600',
+    icon: Wallet,
+    colorClass: 'text-emerald-600 dark:text-emerald-400',
     description: 'Specialist in travel expense caps, per diems, corporate cards, and vendor invoicing.',
     suggestedPrompts: [
       'What is our daily meal and accommodation allowance for domestic travel?',
@@ -64,8 +67,8 @@ export const AGENT_PERSONAS: AgentPersona[] = [
     id: 'legal',
     name: 'Legal & Compliance',
     roleTitle: 'Legal & Risk Operations Agent',
-    icon: 'pi pi-shield',
-    colorClass: 'text-amber-600',
+    icon: Shield,
+    colorClass: 'text-amber-600 dark:text-amber-400',
     description: 'Specialist on NDAs, data privacy regulations (GDPR/DPDP), IP rights, and contracts.',
     suggestedPrompts: [
       'What is the standard procedure for getting an NDA signed with a vendor?',
@@ -77,8 +80,8 @@ export const AGENT_PERSONAS: AgentPersona[] = [
     id: 'security',
     name: 'InfoSec & IT',
     roleTitle: 'Information Security Agent',
-    icon: 'pi pi-lock',
-    colorClass: 'text-blue-600',
+    icon: Lock,
+    colorClass: 'text-blue-600 dark:text-blue-400',
     description: 'Expert on password policies, device encryption, VPN, phishing alerts, and access keys.',
     suggestedPrompts: [
       'What are our company password strength and rotation policies?',
@@ -92,7 +95,7 @@ export const AGENT_PERSONAS: AgentPersona[] = [
   providedIn: 'root'
 })
 export class CopilotContextService {
-  private router = inject(Router);
+  private readonly router = inject(Router);
 
   readonly currentRoute = signal<string>(this.router.url);
   readonly activePersonaId = signal<PersonaId>('general');
@@ -104,7 +107,10 @@ export class CopilotContextService {
 
   constructor() {
     this.router.events
-      .pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .pipe(
+        filter((event): event is NavigationEnd => event instanceof NavigationEnd),
+        takeUntilDestroyed()
+      )
       .subscribe((event: NavigationEnd) => {
         this.currentRoute.set(event.urlAfterRedirects || event.url);
       });
@@ -138,7 +144,12 @@ export class CopilotContextService {
       };
     }
 
-    if (url.includes('/employer/departments') || url.includes('/employer/user-groups')) {
+    if (
+      url.includes('/employer/settings/departments') ||
+      url.includes('/employer/settings/user-groups') ||
+      url.includes('/employer/departments') ||
+      url.includes('/employer/user-groups')
+    ) {
       return {
         pageTitle: 'Access Control & Departments',
         pageCategory: 'departments',

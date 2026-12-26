@@ -8,9 +8,10 @@ import {
   withInMemoryScrolling,
   withPreloading,
 } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withFetch, withInterceptors } from '@angular/common/http';
 import { provideCopilotKit } from '@copilotkit/angular';
 import { routes } from './app.routes';
+import { StorageKeys } from '@core/constants/storage-keys';
 import { tenantInterceptor } from '@core/interceptors/tenant.interceptor';
 import { apiInterceptor } from '@core/interceptors/api.interceptor';
 import { csrfInterceptor } from '@core/interceptors/csrf.interceptor';
@@ -47,7 +48,7 @@ export const appConfig: ApplicationConfig = {
 
     // Configures the HTTP Client used to make API calls to the backend.
     // We attach our interceptors here to automatically attach the CSRF header and Tenant ID.
-    provideHttpClient(withInterceptors([csrfInterceptor, tenantInterceptor, apiInterceptor])),
+    provideHttpClient(withFetch(), withInterceptors([csrfInterceptor, tenantInterceptor, apiInterceptor])),
 
     provideClientHydration(),
 
@@ -60,7 +61,7 @@ export const appConfig: ApplicationConfig = {
           'X-CSRF': '1',
         };
         if (typeof sessionStorage !== 'undefined') {
-          const tenantId = sessionStorage.getItem('normora_tenant_id');
+          const tenantId = sessionStorage.getItem(StorageKeys.TenantId);
           if (tenantId) {
             headers['X-Tenant-Id'] = tenantId;
           }

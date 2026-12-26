@@ -1,8 +1,10 @@
-import { Injectable, inject } from '@angular/core';
-import { Router } from '@angular/router';
-import { UserService } from './user.service';
+import { Injectable, PLATFORM_ID, inject } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { Params, Router } from '@angular/router';
 import { FastUiToastService } from '@primecoderin/fast-ui-angular';
 import { ApiMessages } from '@core/constants/api-messages';
+import { isAdminRole } from '@core/utils/format.utils';
+import { UserService } from './user.service';
 
 /**
  * Universal service for resolving and actuating workspace-scoped routes from AI tool calls and action cards.
@@ -12,38 +14,42 @@ import { ApiMessages } from '@core/constants/api-messages';
   providedIn: 'root'
 })
 export class WorkspaceRouteService {
-  private router = inject(Router);
-  private userService = inject(UserService);
-  private toastService = inject(FastUiToastService);
+  private readonly router = inject(Router);
+  private readonly userService = inject(UserService);
+  private readonly toastService = inject(FastUiToastService);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly isBrowser = isPlatformBrowser(this.platformId);
 
   /**
    * Resolves a workspace relative path (e.g. '/employer/documents', '/employee/conversations')
    * into a fully qualified workspace route ('/app/workspaces/:slug/employer/documents') and navigates to it.
    */
-  resolveAndNavigate(targetRoute: string, queryParams?: Record<string, any>): void {
+  resolveAndNavigate(targetRoute: string, queryParams?: Params): void {
     if (!targetRoute) return;
 
-    // Handle external URLs
     if (targetRoute.startsWith('http://') || targetRoute.startsWith('https://')) {
-      window.open(targetRoute, '_blank', 'noopener,noreferrer');
+      if (this.isBrowser) {
+        window.open(targetRoute, '_blank', 'noopener,noreferrer');
+      }
       return;
     }
 
-    // If already fully qualified, navigate directly
-    if (targetRoute.startsWith('/app/workspaces/')) {
-      void this.router.navigateByUrl(targetRoute);
-      return;
-    }
-
-    // Resolve active workspace slug
     const activeTenant = this.userService.activeTenant();
     let slug = activeTenant?.tenantSlug;
+    let normalizedPath = targetRoute.trim();
+
+    // Extract slug & relative path if a full `/app/workspaces/:slug/...` URL was passed,
+    // so BFLA role normalization and queryParams are still consistently enforced.
+    const workspaceMatch = normalizedPath.match(/^\/app\/workspaces\/([^/?#]+)(\/.*)?$/);
+    if (workspaceMatch) {
+      slug = decodeURIComponent(workspaceMatch[1]);
+      normalizedPath = workspaceMatch[2] || '/';
+    }
 
     if (!slug) {
-      // Fallback: extract slug from current browser URL
-      const match = this.router.url.match(/\/app\/workspaces\/([^/?#]+)/);
-      if (match) {
-        slug = match[1];
+      const currentMatch = this.router.url.match(/\/app\/workspaces\/([^/?#]+)/);
+      if (currentMatch) {
+        slug = decodeURIComponent(currentMatch[1]);
       }
     }
 
@@ -54,20 +60,15 @@ export class WorkspaceRouteService {
       return;
     }
 
-    // Determine user role in active workspace ('employer' for admins, 'employee' for employees)
-    const effectiveRole = activeTenant?.role?.toLowerCase() === 'admin' ? 'employer' : 'employee';
+    const effectiveRole = isAdminRole(activeTenant?.role) ? 'employer' : 'employee';
 
-    let normalizedPath = targetRoute.trim();
     if (!normalizedPath.startsWith('/')) {
       normalizedPath = '/' + normalizedPath;
     }
 
-    // Role-sensitive route normalization:
-    // If an employee attempts to navigate to an admin-restricted employer section
     if (effectiveRole === 'employee' && normalizedPath.startsWith('/employer/')) {
       const subPath = normalizedPath.substring('/employer/'.length);
 
-      // Shared features that exist in both employer and employee layouts
       if (subPath.startsWith('conversations')) {
         normalizedPath = '/employee/' + subPath;
       } else if (subPath.startsWith('profile')) {
@@ -75,7 +76,6 @@ export class WorkspaceRouteService {
       } else if (subPath.startsWith('saved-answers')) {
         normalizedPath = '/employee/saved-answers';
       } else {
-        // Admin-only sections (documents, employees, settings, dashboard)
         this.toastService.warning(
           `${ApiMessages.AdminPrivilegesRequired.summary}: ${ApiMessages.AdminPrivilegesRequired.detail}`
         );
@@ -83,15 +83,13 @@ export class WorkspaceRouteService {
       }
     }
 
-    // If an employer is routed to employee-prefixed shared features
     if (effectiveRole === 'employer' && normalizedPath.startsWith('/employee/')) {
       const subPath = normalizedPath.substring('/employee/'.length);
       normalizedPath = '/employer/' + subPath;
     }
 
-    // Ensure leading slash
-    if (!normalizedPath.startsWith('/')) {
-      normalizedPath = '/' + normalizedPath;
+    if (normalizedPath === '/' || !normalizedPath) {
+      normalizedPath = effectiveRole === 'employer' ? '/employer/dashboard' : '/employee/conversations';
     }
 
     const fullUrl = `/app/workspaces/${encodeURIComponent(slug)}${normalizedPath}`;
