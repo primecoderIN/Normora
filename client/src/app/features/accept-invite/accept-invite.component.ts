@@ -1,6 +1,14 @@
 import { Component, inject, OnInit, signal } from '@angular/core';
-
 import { ActivatedRoute, Router } from '@angular/router';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastCardComponent,
+  FastIconTileComponent,
+  FastResultComponent,
+  FastSpinnerComponent,
+} from '@primecoderin/fast-ui-angular';
+import { ArrowRight, Check, KeyRound, Mail, X } from 'lucide';
 import { ApiMessages } from '@core/constants/api-messages';
 import { AuthService } from '@core/services/auth.service';
 import { InvitationService, InvitationDto } from '@core/services/invitation.service';
@@ -9,81 +17,123 @@ import { take } from 'rxjs';
 @Component({
   selector: 'app-accept-invite',
   standalone: true,
-  imports: [],
+  imports: [
+    FastAlertComponent,
+    FastButtonComponent,
+    FastCardComponent,
+    FastIconTileComponent,
+    FastResultComponent,
+    FastSpinnerComponent,
+  ],
   template: `
-    <div class="min-h-screen bg-gray-50 dark:bg-slate-950 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div class="sm:mx-auto sm:w-full sm:max-w-md">
-        <h2 class="mt-6 text-center text-3xl font-extrabold text-gray-900 dark:text-white">Invitation</h2>
+    <div class="min-h-screen bg-slate-50 dark:bg-slate-950 flex flex-col justify-center py-10 px-4 sm:px-6 lg:px-8">
+      <div class="sm:mx-auto sm:w-full sm:max-w-md text-center mb-5 page-enter">
+        <div class="inline-flex items-center justify-center w-9 h-9 bg-linear-to-br from-primary-600 to-indigo-600 rounded-xl font-extrabold text-white text-sm shadow-sm mb-3">
+          N
+        </div>
+        <h1 class="text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight m-0">
+          Workspace Invitation
+        </h1>
       </div>
 
-      <div class="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div class="bg-white dark:bg-slate-900 py-8 px-4 shadow sm:rounded-lg sm:px-10">
+      <div class="sm:mx-auto sm:w-full sm:max-w-md page-enter">
+        <fast-card
+          variant="elevated"
+          padding="large"
+          className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg"
+        >
           @if (isLoading()) {
-            <div class="flex justify-center">
-              <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <div class="flex flex-col items-center justify-center py-6 gap-3">
+              <fast-spinner size="medium" label="Verifying invitation" />
+              <p class="text-sm text-slate-500 dark:text-slate-400 m-0">Checking invitation details…</p>
             </div>
           }
 
           @if (!isLoading() && error()) {
-            <div class="bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/50 p-4 rounded-md text-red-700 dark:text-red-300 text-sm text-center">
-              {{ error() }}
+            <div class="space-y-4">
+              <fast-alert
+                tone="error"
+                title="Unable to use invitation"
+                [description]="error()"
+              />
+              <fast-button variant="outline" size="small" [fullWidth]="true" (clicked)="goToApp()">
+                Return to Normora
+              </fast-button>
             </div>
           }
 
           @if (!isLoading() && invitation()) {
-            <div class="text-center">
-              <p class="text-gray-700 dark:text-slate-300 mb-4">
-                You have been invited to join <strong>{{ invitation()?.tenantName }}</strong
-                >!
-              </p>
+            <div class="flex flex-col items-center text-center gap-4">
+              <fast-icon-tile [icon]="mailIcon" tone="brand" size="large" />
+              <div>
+                <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">
+                  Join {{ invitation()?.tenantName }}
+                </h2>
+                <p class="text-sm text-slate-500 dark:text-slate-400 mt-1 mb-0">
+                  You have been invited to collaborate in <strong class="text-slate-800 dark:text-slate-200">{{ invitation()?.tenantName }}</strong>.
+                </p>
+              </div>
+
               @if (isAuthenticated()) {
-                <div class="space-y-3">
-                  <button
-                    (click)="acceptInvite()"
+                <div class="w-full space-y-2.5 pt-1">
+                  <fast-button
+                    variant="primary"
+                    size="medium"
+                    [fullWidth]="true"
+                    [icon]="checkIcon"
+                    [isLoading]="isAccepting()"
                     [disabled]="isAccepting()"
-                    class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                    (clicked)="acceptInvite()"
                   >
-                    @if (!isAccepting()) {
-                      <span>Accept Invitation</span>
-                    }
-                    @if (isAccepting()) {
-                      <span>Accepting...</span>
-                    }
-                  </button>
-                  <button
-                    (click)="rejectInvite()"
+                    Accept Invitation
+                  </fast-button>
+                  <fast-button
+                    variant="outline"
+                    size="medium"
+                    [fullWidth]="true"
+                    [icon]="xIcon"
                     [disabled]="isAccepting()"
-                    class="w-full flex justify-center py-2 px-4 border border-gray-300 dark:border-slate-700 shadow-sm text-base font-medium rounded-md text-gray-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-gray-50 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
+                    (clicked)="rejectInvite()"
                   >
                     Decline Invitation
-                  </button>
+                  </fast-button>
                 </div>
-              }
-              @if (!isAuthenticated()) {
-                <button
-                  (click)="loginAndAccept()"
-                  class="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-base font-medium text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-                >
-                  Log In to Accept
-                </button>
+              } @else {
+                <div class="w-full pt-1">
+                  <fast-button
+                    variant="primary"
+                    size="medium"
+                    [fullWidth]="true"
+                    [icon]="keyIcon"
+                    (clicked)="loginAndAccept()"
+                  >
+                    Log In to Accept
+                  </fast-button>
+                </div>
               }
             </div>
           }
 
           @if (!isLoading() && success()) {
-            <div class="text-center">
-              <div class="bg-green-50 dark:bg-green-950/40 border border-green-200 dark:border-green-900/50 p-4 rounded-md text-green-700 dark:text-green-300 text-sm mb-4">
-                {{ acceptSuccessMessage }}
-              </div>
-              <button
-                (click)="goToApp()"
-                class="text-blue-600 hover:text-blue-500 text-base font-medium"
+            <fast-result
+              status="success"
+              headingLevel="h2"
+              announce="polite"
+              title="You're in!"
+              [description]="acceptSuccessMessage"
+              className="border-0! bg-transparent! p-0!"
+            >
+              <fast-button
+                variant="primary"
+                size="small"
+                [trailingIcon]="arrowRightIcon"
+                (clicked)="goToApp()"
               >
-                Continue to App &rarr;
-              </button>
-            </div>
+                Continue to App
+              </fast-button>
+            </fast-result>
           }
-        </div>
+        </fast-card>
       </div>
     </div>
   `,
@@ -94,9 +144,15 @@ export class AcceptInviteComponent implements OnInit {
   private authService = inject(AuthService);
   private invitationService = inject(InvitationService);
 
+  protected readonly mailIcon = Mail;
+  protected readonly checkIcon = Check;
+  protected readonly xIcon = X;
+  protected readonly keyIcon = KeyRound;
+  protected readonly arrowRightIcon = ArrowRight;
+
   token: string | null = null;
   readonly acceptSuccessMessage = ApiMessages.InvitationAccepted.detail;
-  
+
   // State Signals
   invitation = signal<InvitationDto | null>(null);
   isLoading = signal(true);

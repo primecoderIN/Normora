@@ -1,54 +1,73 @@
 import { Component, inject, signal } from '@angular/core';
-
 import { Router } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastCardComponent,
+  FastIconComponent,
+  FastIconTileComponent,
+} from '@primecoderin/fast-ui-angular';
+import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
+import { ArrowRight, Building2, FileText, Mail, ShieldCheck, Sparkles, Users } from 'lucide';
 import { TenantService } from '@core/services/tenant.service';
 import { AuthService } from '@core/services/auth.service';
 import { UserService } from '@core/services/user.service';
 import { InvitationService } from '@core/services/invitation.service';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 @Component({
   selector: 'app-onboarding',
   standalone: true,
-  imports: [ReactiveFormsModule],
+  imports: [
+    ReactiveFormsModule,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastCardComponent,
+    FastFormTextFieldComponent,
+    FastIconComponent,
+    FastIconTileComponent,
+    BrandMarkComponent,
+  ],
   template: `
-    <div class="min-h-screen bg-[#fafcff] flex relative overflow-hidden">
+    <div class="min-h-screen bg-[#fafcff] dark:bg-slate-950 flex relative overflow-hidden">
       <!-- Background decorators -->
-      <div class="absolute -top-40 -left-40 w-225 h-225 bg-primary-500/20 rounded-full blur-[100px] mix-blend-multiply opacity-50 pointer-events-none"></div>
-      <div class="absolute -bottom-40 -right-40 w-175 h-175 bg-purple-500/20 rounded-full blur-[80px] mix-blend-multiply opacity-40 pointer-events-none"></div>
+      <div class="absolute -top-40 -left-40 w-180 h-180 bg-primary-500/20 rounded-full blur-[100px] opacity-50 pointer-events-none"></div>
+      <div class="absolute -bottom-40 -right-40 w-140 h-140 bg-purple-500/20 rounded-full blur-[80px] opacity-40 pointer-events-none"></div>
 
       <!-- Left branding panel -->
-      <div class="hidden lg:flex flex-col justify-between w-105 flex-none bg-slate-950 text-white p-10 relative overflow-hidden">
+      <div class="hidden lg:flex flex-col justify-between w-96 flex-none bg-slate-950 text-white p-8 relative overflow-hidden border-r border-white/10">
         <!-- Panel decorators -->
-        <div class="absolute top-0 right-0 w-64 h-64 bg-primary-600/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
-        <div class="absolute bottom-0 left-0 w-48 h-48 bg-blue-600/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
+        <div class="absolute top-0 right-0 w-56 h-56 bg-primary-600/20 rounded-full blur-3xl -translate-y-1/2 translate-x-1/2 pointer-events-none"></div>
+        <div class="absolute bottom-0 left-0 w-44 h-44 bg-blue-600/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/2 pointer-events-none"></div>
 
         <!-- Logo -->
         <div class="relative z-10 flex items-center gap-3">
-          <div class="flex items-center justify-center w-10 h-10 bg-primary-600 rounded-xl font-extrabold text-xl shadow-lg shadow-primary-900/50">N</div>
+          <app-brand-mark sizeClass="size-9" />
           <div>
-            <div class="font-extrabold text-lg leading-tight">Normora</div>
+            <div class="font-extrabold text-base leading-tight">Normora</div>
             <div class="text-xs text-slate-400">Your Knowledge Workspace</div>
           </div>
         </div>
 
         <!-- Hero text -->
-        <div class="relative z-10 space-y-6">
+        <div class="relative z-10 space-y-5">
           <div>
-            <h2 class="text-3xl font-black leading-tight tracking-tight mb-3">
+            <h2 class="text-2xl font-black leading-tight tracking-tight mb-2.5">
               Your team's knowledge,<br/>always within reach.
             </h2>
-            <p class="text-slate-400 text-sm leading-relaxed">
+            <p class="text-slate-400 text-xs sm:text-sm leading-relaxed m-0">
               Create a workspace to instantly surface company policies, documents, and answers — powered by AI.
             </p>
           </div>
 
           <!-- Feature list -->
-          <ul class="space-y-3.5">
+          <ul class="space-y-3 list-none p-0 m-0">
             @for (feature of features; track feature.label) {
               <li class="flex items-start gap-3">
-                <div class="flex items-center justify-center flex-none w-7 h-7 bg-primary-600/20 border border-primary-500/30 rounded-lg mt-0.5">
-                  <i [class]="'pi ' + feature.icon + ' text-primary-400 text-base'"></i>
+                <div class="flex items-center justify-center flex-none w-7 h-7 bg-primary-600/20 border border-primary-500/30 rounded-lg mt-0.5 text-primary-400">
+                  <fast-icon [icon]="feature.icon" className="w-4 h-4" />
                 </div>
                 <div>
                   <div class="text-sm font-semibold text-white">{{ feature.label }}</div>
@@ -60,155 +79,144 @@ import { InvitationService } from '@core/services/invitation.service';
         </div>
 
         <!-- Footer -->
-        <div class="relative z-10 text-xs text-slate-500 dark:text-slate-400">© 2026 Normora. All rights reserved.</div>
+        <div class="relative z-10 text-xs text-slate-500">© 2026 Normora. All rights reserved.</div>
       </div>
 
       <!-- Right content panel -->
-      <div class="flex-1 flex flex-col items-center justify-center p-6 relative z-10">
+      <div class="flex-1 flex flex-col items-center justify-center p-5 sm:p-6 relative z-10">
 
         <!-- Mobile logo -->
-        <div class="lg:hidden flex items-center gap-2 mb-8">
-          <div class="flex items-center justify-center w-8 h-8 bg-primary-600 rounded-lg font-extrabold text-white">N</div>
+        <div class="lg:hidden flex items-center gap-2 mb-6">
+          <app-brand-mark sizeClass="size-8" />
           <span class="font-extrabold text-slate-900 dark:text-white">Normora</span>
         </div>
 
-        <div class="w-full max-w-md space-y-5 page-enter">
+        <div class="w-full max-w-md space-y-4 page-enter">
 
           <!-- Pending invitations card -->
           @if (pendingInvitations().length > 0) {
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/50 overflow-hidden">
-              <div class="px-8 pt-8 pb-6">
-                <div class="flex items-center gap-3 mb-5">
-                  <div class="flex items-center justify-center w-11 h-11 bg-primary-50 rounded-xl">
-                    <i class="pi pi-envelope text-primary-600 text-lg"></i>
-                  </div>
+            <fast-card variant="elevated" padding="none" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
+              <div class="px-6 pt-6 pb-5">
+                <div class="flex items-center gap-3 mb-4">
+                  <fast-icon-tile [icon]="mailIcon" tone="brand" size="medium" />
                   <div>
-                    <h2 class="text-lg font-bold text-slate-900 dark:text-white m-0">You've been invited!</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 m-0">Accept to join your team's workspace</p>
+                    <h2 class="text-base font-bold text-slate-900 dark:text-white m-0">You've been invited!</h2>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Accept to join your team's workspace</p>
                   </div>
                 </div>
 
                 <div class="space-y-2.5">
                   @for (invite of pendingInvitations(); track invite.token) {
-                    <div class="flex items-center justify-between gap-3 p-3.5 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-primary-200 hover:bg-primary-50/30 transition-colors group">
-                      <div class="flex items-center gap-3 min-w-0">
-                        <div class="flex items-center justify-center flex-none w-9 h-9 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-sm">
-                          <i class="pi pi-building text-slate-500 dark:text-slate-400 text-base"></i>
+                    <div class="flex items-center justify-between gap-3 p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-700 transition-colors">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="flex items-center justify-center flex-none w-8 h-8 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-lg shadow-xs text-slate-500 dark:text-slate-400">
+                          <fast-icon [icon]="buildingIcon" className="w-4 h-4" />
                         </div>
                         <span class="font-semibold text-slate-900 dark:text-white text-sm truncate">{{ invite.tenantName }}</span>
                       </div>
-                      <div class="flex items-center gap-2">
-                        <button
-                          type="button"
-                          (click)="acceptInvite(invite.token)"
+                      <div class="flex items-center gap-1.5 shrink-0">
+                        <fast-button
+                          variant="primary"
+                          size="small"
+                          [isLoading]="isAccepting() && acceptingToken() === invite.token"
                           [disabled]="isAccepting()"
-                          class="flex-none inline-flex items-center gap-1.5 px-4 py-2 bg-primary-600 hover:bg-primary-700 disabled:opacity-50 text-white text-base font-bold rounded-lg transition-colors shadow-sm shadow-primary-500/20 border-none cursor-pointer whitespace-nowrap"
+                          (clicked)="acceptInvite(invite.token)"
                         >
-                          @if (isAccepting() && acceptingToken() === invite.token) {
-                            <i class="pi pi-spin pi-spinner text-base"></i> Joining...
-                          } @else {
-                            Accept & Join
-                          }
-                        </button>
-                        <button
-                          type="button"
-                          (click)="rejectInvite(invite.token)"
+                          Accept & Join
+                        </fast-button>
+                        <fast-button
+                          variant="outline"
+                          size="small"
                           [disabled]="isAccepting()"
-                          class="flex-none inline-flex items-center gap-1.5 px-4 py-2 bg-slate-200 dark:bg-slate-800 hover:bg-slate-300 dark:hover:bg-slate-700 disabled:opacity-50 text-slate-700 dark:text-slate-300 text-base font-bold rounded-lg transition-colors border-none cursor-pointer whitespace-nowrap"
+                          (clicked)="rejectInvite(invite.token)"
                         >
                           Decline
-                        </button>
+                        </fast-button>
                       </div>
                     </div>
                   }
                 </div>
 
                 @if (acceptError()) {
-                  <div class="flex items-start gap-2 mt-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-sm">
-                    <i class="pi pi-exclamation-circle mt-0.5 flex-none"></i>
-                    <span>{{ acceptError() }}</span>
+                  <div class="mt-3">
+                    <fast-alert tone="error" [description]="acceptError()" />
                   </div>
                 }
               </div>
 
-              <div class="px-8 py-4 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 text-center">
-                <button type="button" class="text-base font-semibold text-primary-600 hover:text-primary-700 transition-colors border-none bg-transparent cursor-pointer" (click)="showCreateForm.set(!showCreateForm())">
+              <div class="px-6 py-3 bg-slate-50 dark:bg-slate-950 border-t border-slate-100 dark:border-slate-800 text-center">
+                <fast-button
+                  variant="subtle"
+                  size="small"
+                  (clicked)="showCreateForm.set(!showCreateForm())"
+                >
                   {{ showCreateForm() ? '← Hide workspace form' : 'Or create a new workspace →' }}
-                </button>
+                </fast-button>
               </div>
-            </div>
+            </fast-card>
           }
 
           <!-- Create workspace card -->
           @if (pendingInvitations().length === 0 || showCreateForm()) {
-            <div class="bg-white dark:bg-slate-900 rounded-2xl border border-slate-100 dark:border-slate-800 shadow-xl shadow-slate-200/50 overflow-hidden">
-              <div class="px-8 pt-8 pb-8">
-                <div class="flex items-center gap-3 mb-6">
-                  <div class="flex items-center justify-center w-11 h-11 bg-primary-50 rounded-xl">
-                    <i class="pi pi-building text-primary-600 text-lg"></i>
-                  </div>
+            <fast-card variant="elevated" padding="none" className="bg-white dark:bg-slate-900 border-slate-200 dark:border-slate-800 shadow-lg overflow-hidden">
+              <div class="p-6">
+                <div class="flex items-center gap-3 mb-5">
+                  <fast-icon-tile [icon]="buildingIcon" tone="brand" size="medium" />
                   <div>
-                    <h2 class="text-lg font-bold text-slate-900 dark:text-white m-0">Create a workspace</h2>
-                    <p class="text-sm text-slate-500 dark:text-slate-400 m-0">Set up your organization in seconds</p>
+                    <h1 class="text-base font-bold text-slate-900 dark:text-white m-0">Create a workspace</h1>
+                    <p class="text-xs text-slate-500 dark:text-slate-400 m-0">Set up your organization in seconds</p>
                   </div>
                 </div>
 
-                <form [formGroup]="onboardingForm" (ngSubmit)="onSubmit()" class="space-y-5">
+                <form [formGroup]="onboardingForm" (ngSubmit)="onSubmit()" class="space-y-4">
                   @if (error()) {
-                    <div class="flex items-start gap-2 p-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
-                      <i class="pi pi-exclamation-circle mt-0.5 flex-none"></i>
-                      <span>{{ error() }}</span>
-                    </div>
+                    <fast-alert tone="error" [description]="error()" />
                   }
 
-                  <div class="space-y-1.5">
-                    <label for="name" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Organization name</label>
-                    <input
-                      id="name"
-                      type="text"
-                      formControlName="name"
-                      (input)="autoSlug()"
-                      placeholder="Acme Corp"
-                      class="w-full h-11 px-4 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl text-base text-slate-900 dark:text-white placeholder:text-slate-400 outline-none focus:border-primary-500 focus:ring-2 focus:ring-primary-100 transition-all"
-                    />
-                  </div>
+                  <fast-form-text-field
+                    formControlName="name"
+                    label="Organization name"
+                    placeholder="Acme Corp"
+                    size="small"
+                    [required]="true"
+                  />
 
-                  <div class="space-y-1.5">
-                    <label for="slug" class="block text-sm font-semibold text-slate-700 dark:text-slate-200">Workspace URL</label>
-                    <div class="flex items-center h-11 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-100 transition-all">
-                      <span class="flex items-center h-full px-3 text-slate-400 text-sm border-r border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 whitespace-nowrap select-none">normora.com/</span>
+                  <div class="space-y-1">
+                    <label for="slug" class="block text-xs font-semibold text-slate-700 dark:text-slate-200">Workspace URL</label>
+                    <div class="flex items-center h-8 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-md overflow-hidden focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 transition-all">
+                      <span class="flex items-center h-full px-2.5 text-slate-400 text-xs border-r border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-800 whitespace-nowrap select-none">normora.com/</span>
                       <input
                         id="slug"
                         type="text"
                         formControlName="slug"
                         placeholder="acme-corp"
-                        class="flex-1 h-full px-3 bg-transparent text-base text-slate-900 dark:text-white placeholder:text-slate-400 outline-none! border-none! focus:outline-none! focus:border-transparent! focus:ring-0!"
+                        class="flex-1 h-full px-2.5 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none! border-none! focus:outline-none! focus:border-transparent! focus:ring-0!"
                       />
                     </div>
-                    <p class="text-xs text-slate-400">Use lowercase letters, numbers, and hyphens only.</p>
+                    <p class="text-[11px] text-slate-400 m-0">Use lowercase letters, numbers, and hyphens only.</p>
                   </div>
 
-                  <button
+                  <fast-button
                     type="submit"
+                    variant="primary"
+                    size="medium"
+                    [fullWidth]="true"
+                    [icon]="arrowRightIcon"
+                    [isLoading]="isLoading()"
                     [disabled]="onboardingForm.invalid || isLoading()"
-                    class="w-full flex items-center justify-center gap-2 h-11 bg-primary-600 hover:bg-primary-700 disabled:bg-slate-200 disabled:text-slate-400 text-white font-bold text-base rounded-xl border-none cursor-pointer transition-colors shadow-sm shadow-primary-500/20 disabled:cursor-not-allowed"
                   >
-                    @if (isLoading()) {
-                      <i class="pi pi-spin pi-spinner text-base"></i> Creating workspace…
-                    } @else {
-                      <i class="pi pi-arrow-right text-base"></i> Create workspace
-                    }
-                  </button>
+                    Create workspace
+                  </fast-button>
                 </form>
               </div>
-            </div>
+            </fast-card>
           }
 
           <!-- Sign out -->
           <div class="text-center">
-            <button (click)="logout()" class="text-base text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 transition-colors border-none bg-transparent cursor-pointer">
+            <fast-button variant="subtle" size="small" (clicked)="logout()">
               Sign out
-            </button>
+            </fast-button>
           </div>
         </div>
       </div>
@@ -223,6 +231,10 @@ export class OnboardingComponent {
   private userService = inject(UserService);
   private invitationService = inject(InvitationService);
 
+  protected readonly mailIcon = Mail;
+  protected readonly buildingIcon = Building2;
+  protected readonly arrowRightIcon = ArrowRight;
+
   onboardingForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(3)]],
     slug: ['', [Validators.required, Validators.pattern(/^[a-z0-9-]+$/)]],
@@ -230,7 +242,7 @@ export class OnboardingComponent {
 
   isLoading = signal(false);
   error = signal('');
-  
+
   pendingInvitations = signal(this.userService.currentUser()?.pendingInvitations || []);
   showCreateForm = signal(false);
   isAccepting = signal(false);
@@ -239,11 +251,17 @@ export class OnboardingComponent {
 
   /** Feature list shown in the left branding panel */
   features = [
-    { icon: 'pi-sparkles', label: 'AI-powered Q&A', description: 'Get instant, cited answers from company documents.' },
-    { icon: 'pi-file', label: 'Smart knowledge base', description: 'Upload policies, handbooks, and SOPs in any format.' },
-    { icon: 'pi-users', label: 'Role-based access', description: 'Employers manage. Employees query. Everyone stays in sync.' },
-    { icon: 'pi-shield', label: 'Secure by design', description: 'Scoped document access with department-level permissions.' },
+    { icon: Sparkles, label: 'AI-powered Q&A', description: 'Get instant, cited answers from company documents.' },
+    { icon: FileText, label: 'Smart knowledge base', description: 'Upload policies, handbooks, and SOPs in any format.' },
+    { icon: Users, label: 'Role-based access', description: 'Employers manage. Employees query. Everyone stays in sync.' },
+    { icon: ShieldCheck, label: 'Secure by design', description: 'Scoped document access with department-level permissions.' },
   ];
+
+  constructor() {
+    this.onboardingForm.get('name')?.valueChanges
+      .pipe(takeUntilDestroyed())
+      .subscribe(() => this.autoSlug());
+  }
 
   /** Auto-generate the slug from the organization name */
   autoSlug() {

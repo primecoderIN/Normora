@@ -1,9 +1,27 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
+import {
+  FastButtonComponent,
+  FastIconComponent,
+  FastIconTileComponent,
+} from '@primecoderin/fast-ui-angular';
+import {
+  ArrowRight,
+  Bookmark,
+  ChevronDown,
+  ExternalLink,
+  FileText,
+  Search,
+  ShieldCheck,
+  Sparkles,
+  Users,
+  Zap,
+} from 'lucide';
 import { AuthService } from '../../../core/services/auth.service';
 import { UserService } from '../../../core/services/user.service';
 import { TenantRoles } from '../../../core/constants/tenant-roles';
 import { AppRoutes } from '../../../core/constants/app-routes';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 
 /**
  * Authentication entry component handling Keycloak login redirect
@@ -12,13 +30,24 @@ import { AppRoutes } from '../../../core/constants/app-routes';
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [],
+  imports: [FastButtonComponent, FastIconComponent, FastIconTileComponent, BrandMarkComponent],
   templateUrl: './login.html',
 })
 export class Login implements OnInit {
   private authService = inject(AuthService);
   private userService = inject(UserService);
   private router = inject(Router);
+
+  protected readonly chevronDownIcon = ChevronDown;
+  protected readonly externalLinkIcon = ExternalLink;
+  protected readonly arrowRightIcon = ArrowRight;
+  protected readonly zapIcon = Zap;
+  protected readonly usersIcon = Users;
+  protected readonly shieldCheckIcon = ShieldCheck;
+  protected readonly searchIcon = Search;
+  protected readonly fileTextIcon = FileText;
+  protected readonly bookmarkIcon = Bookmark;
+  protected readonly sparklesIcon = Sparkles;
 
   ngOnInit() {
     // If user is already authenticated, route directly to their default workspace
@@ -54,5 +83,3 @@ export class Login implements OnInit {
     this.authService.login();
   }
 }
-
-
