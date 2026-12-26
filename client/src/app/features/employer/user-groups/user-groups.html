@@ -4,28 +4,28 @@
     title="User Groups"
     subtitle="Group employees together and assign them to departments in bulk."
     actionLabel="New group"
-    actionIcon="pi-plus"
-    (action)="openCreate()">
-  </app-page-header>
+    [actionIcon]="plusIcon"
+    (action)="openCreate()"
+  />
 
   <!-- Stats -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
     <app-stat-card
       title="Total groups"
       [value]="groups().length"
-      icon="pi-users"
+      [icon]="usersIcon"
       colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
     />
     <app-stat-card
       title="Total members"
       [value]="totalMembersCount()"
-      icon="pi-user"
+      [icon]="userIcon"
       colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
     />
     <app-stat-card
       title="Departments assigned"
       [value]="totalDepartmentsAssignedCount()"
-      icon="pi-building"
+      [icon]="buildingIcon"
       colorClass="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
     />
   </div>
@@ -48,7 +48,13 @@
       </div>
     </div>
 
-    @if (isLoading()) {
+    @if (loadError()) {
+      <div class="p-5">
+        <fast-alert tone="error" title="Could not load user groups" [description]="loadError()!">
+          <fast-button variant="outline" size="small" (clicked)="loadGroups()">Retry</fast-button>
+        </fast-alert>
+      </div>
+    } @else if (isLoading()) {
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
         @for (_ of [1,2,3,4,5]; track $index) {
           <div class="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
@@ -69,13 +75,17 @@
     } @else if (filtered().length === 0) {
       <div class="p-6">
         <fast-empty-state
-          title="No user groups yet"
-          description="Create groups to assign multiple employees to departments at once."
+          [title]="searchTerm().trim() ? 'No matching user groups' : 'No user groups yet'"
+          [description]="searchTerm().trim() ? 'Try another search query or clear the filter.' : 'Create groups to assign multiple employees to departments at once.'"
           icon="users"
         >
-          <fast-button variant="primary" size="medium" icon="add" (clicked)="openCreate()">
-            New group
-          </fast-button>
+          @if (searchTerm().trim()) {
+            <fast-button variant="outline" size="small" (clicked)="searchTerm.set('')">Clear search</fast-button>
+          } @else {
+            <fast-button variant="primary" size="medium" [icon]="plusIcon" (clicked)="openCreate()">
+              New group
+            </fast-button>
+          }
         </fast-empty-state>
       </div>
     } @else {
@@ -83,8 +93,8 @@
         [groups]="filtered()"
         (manage)="openAssignments($event)"
         (edit)="openEdit($event)"
-        (delete)="confirmDelete($event)">
-      </app-user-group-list>
+        (delete)="confirmDelete($event)"
+      />
     }
   </section>
 
@@ -94,13 +104,13 @@
       [isSaving]="isSaving()"
       [error]="formError()"
       (save)="onSaveForm($event)"
-      (cancel)="closeModal()">
-    </app-user-group-form>
+      (cancel)="closeModal()"
+    />
   }
 
   @if (showAssignmentsModal() && assignmentTarget() !== null) {
     @defer (when showAssignmentsModal()) {
-        <app-user-group-assignments
+      <app-user-group-assignments
         [userGroup]="assignmentTarget()!"
         [detail]="assignmentDetail()"
         [allDepartments]="allDepartments()"
@@ -109,8 +119,8 @@
         [isSaving]="isSaving()"
         [error]="formError()"
         (save)="onSaveAssignments($event)"
-        (cancel)="closeAssignmentsModal()">
-      </app-user-group-assignments>
+        (cancel)="closeAssignmentsModal()"
+      />
     }
   }
 
@@ -121,7 +131,7 @@
     [isLoading]="isSaving()"
     [error]="formError()"
     (confirm)="onDelete()"
-    (cancel)="deleteTarget.set(null)">
+    (cancel)="cancelDelete()">
     Are you sure you want to delete <strong class="text-slate-900 dark:text-white">{{ deleteTarget()?.name }}</strong>?
     Members will lose access granted through this group.
   </app-confirm-dialog>

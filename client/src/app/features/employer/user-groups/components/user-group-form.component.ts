@@ -1,13 +1,16 @@
-import { Component, input, output, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
-import {
-  FastFormTextAreaFieldComponent,
-  FastFormTextFieldComponent,
-} from '@primecoderin/fast-ui-angular/forms';
+import { FastFormTextAreaFieldComponent, FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
 import { UserGroup } from '@core/services/user-group.service';
 import { FormErrorComponent } from '@shared/components/form-error/form-error.component';
+
+function trimmedMinLength(min: number) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const val = String(control.value ?? '').trim();
+    return val.length >= min ? null : { minlength: { requiredLength: min, actualLength: val.length } };
+  };
+}
 
 /**
  * Modal form component for creating or editing user group metadata.
@@ -15,8 +18,8 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
 @Component({
   selector: 'app-user-group-form',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FastButtonComponent,
     FastDialogComponent,
@@ -28,6 +31,7 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
     <fast-dialog
       [open]="true"
       (openChange)="!$event && onCancel()"
+      [modalType]="isSaving() ? 'alert' : 'modal'"
       [title]="userGroup() ? 'Edit group' : 'New user group'"
       description="Create cohorts to assign members and department permissions in bulk."
       size="narrow"
@@ -48,7 +52,7 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
           [rows]="3"
         />
 
-        <app-form-error [error]="error()"></app-form-error>
+        <app-form-error [error]="error()" />
       </form>
 
       <div slot="actions" class="flex items-center justify-end gap-2 w-full">
@@ -68,36 +72,41 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
   `
 })
 export class UserGroupFormComponent implements OnInit {
-  private fb = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
 
-  userGroup = input<UserGroup | null>(null);
-  isSaving = input<boolean>(false);
-  error = input<string | null | undefined>('');
+  readonly userGroup = input<UserGroup | null>(null);
+  readonly isSaving = input<boolean>(false);
+  readonly error = input<string | null | undefined>('');
 
-  save = output<{ name: string; description: string }>();
-  cancel = output<void>();
+  readonly save = output<{ name: string; description: string }>();
+  readonly cancel = output<void>();
 
-  readonly formatNameError = (): string => 'Group name must be at least 2 characters.';
+  readonly formatNameError = (): string => 'Group name must be at least 2 non-space characters.';
 
-  form: FormGroup = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
+  readonly form: FormGroup = this.fb.group({
+    name: ['', [Validators.required, trimmedMinLength(2)]],
     description: [''],
   });
 
-  ngOnInit() {
+  ngOnInit(): void {
     const group = this.userGroup();
     if (group) {
       this.form.patchValue({ name: group.name, description: group.description ?? '' });
     }
   }
 
-  onSubmit() {
+  onSubmit(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.isSaving()) return;
-    this.save.emit(this.form.value);
+    this.save.emit({
+      name: String(this.form.value.name ?? '').trim(),
+      description: String(this.form.value.description ?? '').trim(),
+    });
   }
 
-  onCancel() {
-    this.cancel.emit();
+  onCancel(): void {
+    if (!this.isSaving()) {
+      this.cancel.emit();
+    }
   }
 }

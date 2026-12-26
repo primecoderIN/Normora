@@ -1,16 +1,10 @@
-import { Component, OnInit, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
-import { DatePipe, CommonModule } from '@angular/common';
-import { Router } from '@angular/router';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, TemplateRef, computed, effect, inject, signal, viewChild } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, Router } from '@angular/router';
 import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { InvitationService } from '@core/services/invitation.service';
-import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
-import { DepartmentService, Department } from '@core/services/department.service';
-import { RealtimeStateService } from '@core/services/realtime-state.service';
-import { ApiMessages } from '@core/constants/api-messages';
-import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 import {
   DataTableColumn,
-  DataTableSort,
   FastAlertComponent,
   FastAvatarComponent,
   FastButtonComponent,
@@ -29,7 +23,15 @@ import {
   SelectOption,
 } from '@primecoderin/fast-ui-angular';
 import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
-import { EllipsisVertical, Send, UserMinus } from 'lucide';
+import { Clock, EllipsisVertical, Send, Shield, UserMinus, Users } from 'lucide';
+import { ApiMessages } from '@core/constants/api-messages';
+import { DepartmentService, Department } from '@core/services/department.service';
+import { InvitationService } from '@core/services/invitation.service';
+import { RealtimeStateService } from '@core/services/realtime-state.service';
+import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
+import { downloadBlob } from '@core/utils/download.utils';
+import { escapeCsvCell } from '@core/utils/format.utils';
+import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
 
 type EmployeeRow = {
   membershipId: string;
@@ -44,8 +46,8 @@ type EmployeeRow = {
 @Component({
   selector: 'app-employees',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     DatePipe,
     StatCardComponent,
@@ -68,81 +70,75 @@ type EmployeeRow = {
   templateUrl: './employees.html',
 })
 export class Employees implements OnInit {
-  private fb = inject(FormBuilder);
-  private invitationService = inject(InvitationService);
-  private tenantService = inject(TenantService);
-  private departmentService = inject(DepartmentService);
-  private toastService = inject(FastUiToastService);
-  private realtimeStateService = inject(RealtimeStateService);
-  private router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly fb = inject(FormBuilder);
+  private readonly invitationService = inject(InvitationService);
+  private readonly tenantService = inject(TenantService);
+  private readonly departmentService = inject(DepartmentService);
+  private readonly toastService = inject(FastUiToastService);
+  private readonly realtimeStateService = inject(RealtimeStateService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
 
   protected readonly ellipsisIcon = EllipsisVertical;
   protected readonly sendIcon = Send;
   protected readonly userMinusIcon = UserMinus;
+  protected readonly usersIcon = Users;
+  protected readonly clockIcon = Clock;
+  protected readonly shieldIcon = Shield;
 
   readonly formatInviteEmailError = (): string => 'Please enter a valid work email address.';
 
-  constructor() {
-    effect(() => {
-      const version = this.realtimeStateService.dataVersion();
-      if (version > 1) {
-        this.loadEmployees();
-        this.loadStats();
-      }
-    });
-  }
-
-  inviteForm: FormGroup = this.fb.group({
+  readonly inviteForm: FormGroup = this.fb.group({
     email: ['', [Validators.required, Validators.email]],
   });
 
-  isInviting = signal(false);
-  isLoadingEmployees = signal(true);
-  
-  // Data
-  employees = signal<TenantEmployeeDto[]>([]);
-  departments = signal<Department[]>([]);
+  readonly isInviting = signal(false);
+  readonly isLoadingEmployees = signal(true);
+  readonly loadError = signal<string | null>(null);
+
+  readonly employees = signal<TenantEmployeeDto[]>([]);
+  readonly departments = signal<Department[]>([]);
   readonly departmentOptions = computed<SelectOption[]>(() => [
     { value: '', label: 'All departments' },
     ...this.departments().map(d => ({ value: d.id, label: d.name })),
   ]);
-  
-  // Stats
-  pendingInvites = signal<number>(0);
-  adminSeats = signal<number>(0);
-  totalEmployees = signal<number>(0);
-  
-  // UI Messages
-  successMessage = signal('');
-  errorMessage = signal('');
 
-  // Pagination & Filtering
-  currentPage = signal(1);
-  pageSize = signal(10);
-  totalRecords = signal(0);
-  totalPages = signal(0);
-  searchQuery = signal('');
-  selectedDepartmentId = signal<string | null>(null);
+  readonly pendingInvites = signal<number>(0);
+  readonly adminSeats = signal<number>(0);
+  readonly totalEmployees = signal<number>(0);
 
-  employeeToRemoveId = signal<string | null>(null);
-  isRemoving = signal(false);
+  readonly successMessage = signal('');
+  readonly errorMessage = signal('');
+
+  readonly currentPage = signal(1);
+  readonly pageSize = signal(10);
+  readonly totalRecords = signal(0);
+  readonly totalPages = signal(0);
+  readonly searchQuery = signal('');
+  readonly selectedDepartmentId = signal<string | null>(null);
+
+  readonly employeeToRemoveId = signal<string | null>(null);
+  readonly isRemoving = signal(false);
 
   private searchTimeout: ReturnType<typeof setTimeout> | null = null;
 
   readonly skeletonRows = [1, 2, 3, 4, 5];
 
-  userTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('userTpl');
-  roleTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('roleTpl');
-  deptsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('deptsTpl');
-  joinedTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('joinedTpl');
-  actionsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('actionsTpl');
-
-  sortState = signal<DataTableSort | null>(null);
+  readonly userTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('userTpl');
+  readonly roleTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('roleTpl');
+  readonly deptsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('deptsTpl');
+  readonly joinedTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('joinedTpl');
+  readonly actionsTpl = viewChild<TemplateRef<{ $implicit: EmployeeRow; row: EmployeeRow }>>('actionsTpl');
 
   readonly trackByMembershipId = (row: EmployeeRow): string => row.membershipId;
 
-  readonly sortedEmployeeRows = computed<EmployeeRow[]>(() => {
-    const rows: EmployeeRow[] = this.employees().map(e => ({
+  readonly hasActiveFilters = computed(
+    () => Boolean(this.searchQuery().trim() || this.selectedDepartmentId())
+  );
+
+  readonly employeeRows = computed<EmployeeRow[]>(() =>
+    this.employees().map(e => ({
       membershipId: e.membershipId,
       userId: e.userId,
       displayName: e.displayName || '',
@@ -150,26 +146,14 @@ export class Employees implements OnInit {
       role: e.role || 'Employee',
       departments: e.departments || [],
       joinedAt: e.joinedAt || '',
-    }));
-
-    const sort = this.sortState();
-    if (!sort) return rows;
-
-    const factor = sort.direction === 'asc' ? 1 : -1;
-    return [...rows].sort((a, b) => {
-      if (sort.key === 'role') return a.role.localeCompare(b.role) * factor;
-      if (sort.key === 'joinedAt') {
-        return (new Date(a.joinedAt).getTime() - new Date(b.joinedAt).getTime()) * factor;
-      }
-      return (a.displayName || a.email).localeCompare(b.displayName || b.email) * factor;
-    });
-  });
+    }))
+  );
 
   readonly employeeColumns = computed<readonly DataTableColumn<EmployeeRow>[]>(() => [
-    { key: 'displayName', header: 'User', sortable: true, cellTemplate: this.userTpl() },
-    { key: 'role', header: 'Role', sortable: true, cellTemplate: this.roleTpl() },
+    { key: 'displayName', header: 'User', cellTemplate: this.userTpl() },
+    { key: 'role', header: 'Role', cellTemplate: this.roleTpl() },
     { key: 'departments', header: 'Departments', cellTemplate: this.deptsTpl() },
-    { key: 'joinedAt', header: 'Joined', sortable: true, cellTemplate: this.joinedTpl() },
+    { key: 'joinedAt', header: 'Joined', cellTemplate: this.joinedTpl() },
     { key: 'actions', header: 'Actions', align: 'end', width: '72px', cellTemplate: this.actionsTpl() },
   ]);
 
@@ -185,199 +169,232 @@ export class Employees implements OnInit {
     return `Remove ${label} from this workspace? They will lose access immediately.`;
   });
 
-  ngOnInit() {
+  constructor() {
+    effect(() => {
+      const version = this.realtimeStateService.dataVersion();
+      if (version > 1) {
+        this.loadEmployees();
+        this.loadStats();
+      }
+    });
+
+    this.destroyRef.onDestroy(() => {
+      if (this.searchTimeout) {
+        clearTimeout(this.searchTimeout);
+        this.searchTimeout = null;
+      }
+    });
+  }
+
+  ngOnInit(): void {
     this.loadDepartments();
     this.loadEmployees();
     this.loadStats();
   }
 
-  openAssignmentsSettings() {
-    this.router.navigate(['../settings/user-groups']);
+  openAssignmentsSettings(memberName?: string): void {
+    void this.router.navigate(['../settings/user-groups'], { relativeTo: this.route });
     this.toastService.info(
-      'User Assignments: Manage department and user group access in the User Groups settings.'
+      `${ApiMessages.ManageAssignmentsInfo.summary}: ${ApiMessages.ManageAssignmentsInfo.detail(memberName || 'workspace members')}`
     );
   }
 
-  loadDepartments() {
-    this.departmentService.getAll().subscribe({
-      next: (depts) => {
-        this.departments.set(depts || []);
-      },
-      error: (err: unknown) => console.error('Failed to load departments', err)
-    });
+  loadDepartments(): void {
+    this.departmentService
+      .getAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (depts) => this.departments.set(depts || []),
+        error: () => this.departments.set([])
+      });
   }
 
-  loadEmployees() {
+  loadEmployees(): void {
     this.isLoadingEmployees.set(true);
-    
-    this.tenantService.getEmployees(
-      this.currentPage(),
-      this.pageSize(),
-      this.searchQuery(),
-      this.selectedDepartmentId() ?? undefined
-    ).subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.employees.set(res.data.items || []);
-          this.totalRecords.set(res.data.totalCount || 0);
-          this.totalPages.set(res.data.totalPages || 0);
-          
-          // Update total active employees stat only if no filters are applied
-          if (!this.searchQuery() && !this.selectedDepartmentId()) {
-            this.totalEmployees.set(res.data.totalCount || 0);
+    this.loadError.set(null);
+
+    this.tenantService
+      .getEmployees(
+        this.currentPage(),
+        this.pageSize(),
+        this.searchQuery(),
+        this.selectedDepartmentId() ?? undefined
+      )
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            const items = res.data.items || [];
+            // Guard against stranded empty page after deleting the last record on page N > 1
+            if (items.length === 0 && this.currentPage() > 1 && res.data.totalCount > 0) {
+              this.currentPage.update(p => Math.max(1, p - 1));
+              this.loadEmployees();
+              return;
+            }
+            this.employees.set(items);
+            this.totalRecords.set(res.data.totalCount || 0);
+            this.totalPages.set(res.data.totalPages || 0);
+
+            if (!this.hasActiveFilters()) {
+              this.totalEmployees.set(res.data.totalCount || 0);
+            }
           }
+          this.isLoadingEmployees.set(false);
+        },
+        error: () => {
+          this.loadError.set(ApiMessages.EmployeesLoadFailed);
+          this.isLoadingEmployees.set(false);
         }
-        this.isLoadingEmployees.set(false);
-      },
-      error: (err: unknown) => {
-        console.error('Failed to load employees', err);
-        this.isLoadingEmployees.set(false);
-      }
-    });
+      });
   }
 
-  loadStats() {
-    this.tenantService.getEmployeeStats().subscribe({
-      next: (res) => {
-        if (res.success && res.data) {
-          this.pendingInvites.set(res.data.pendingInvites);
-          this.adminSeats.set(res.data.adminSeats);
-        }
-      },
-      error: (err: unknown) => console.error('Failed to load stats', err)
-    });
+  loadStats(): void {
+    this.tenantService
+      .getEmployeeStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          if (res.success && res.data) {
+            this.pendingInvites.set(res.data.pendingInvites);
+            this.adminSeats.set(res.data.adminSeats);
+          }
+        },
+        error: () => void 0
+      });
   }
 
-  onPageChange(page: number) {
+  onPageChange(page: number): void {
     this.currentPage.set(page);
     this.loadEmployees();
   }
 
-  onPageSizeChange(size: number) {
+  onPageSizeChange(size: number): void {
     this.pageSize.set(size);
     this.currentPage.set(1);
     this.loadEmployees();
   }
 
-  onSearchChange(value: string) {
-    // 350ms Debounced Server-Side Search:
-    // Prevents issuing an HTTP query on every individual keystroke.
-    // Resets currentPage back to 1 to view initial results of the filtered set.
+  onSearchChange(value: string): void {
     if (this.searchTimeout) {
       clearTimeout(this.searchTimeout);
     }
     this.searchTimeout = setTimeout(() => {
+      this.searchTimeout = null;
       this.searchQuery.set(value);
       this.currentPage.set(1);
       this.loadEmployees();
     }, 350);
   }
 
-  onDepartmentChange(value: string) {
-    // Relational Department Roster Filtering:
-    // Filters employees belonging to a specific department either directly or through user groups.
+  onDepartmentChange(value: string): void {
     this.selectedDepartmentId.set(value || null);
     this.currentPage.set(1);
     this.loadEmployees();
   }
 
-  clearFilters() {
+  clearFilters(): void {
+    if (this.searchTimeout) {
+      clearTimeout(this.searchTimeout);
+      this.searchTimeout = null;
+    }
     this.searchQuery.set('');
     this.selectedDepartmentId.set(null);
     this.currentPage.set(1);
     this.loadEmployees();
   }
 
-  confirmRemove(membershipId: string) {
+  confirmRemove(membershipId: string): void {
     this.employeeToRemoveId.set(membershipId);
   }
 
-  cancelRemove() {
-    this.employeeToRemoveId.set(null);
+  cancelRemove(): void {
+    if (!this.isRemoving()) {
+      this.employeeToRemoveId.set(null);
+    }
   }
 
-  executeRemove() {
-    // Employee Membership Soft-Deletion & Invariant Enforcement:
-    // Dispatches to RemoveEmployeeCommandHandler in Tenants module.
-    // Enforces:
-    // 1. Self-removal guard: Admins cannot delete their own active membership.
-    // 2. Last-admin invariant: If this employee is the only remaining admin, removal is blocked.
-    // 3. Soft-delete: Sets RemovedAt timestamp while preserving historical message citations and audit logs.
+  executeRemove(): void {
     const membershipId = this.employeeToRemoveId();
-    if (!membershipId) return;
+    if (!membershipId || this.isRemoving()) return;
 
     this.isRemoving.set(true);
-    
-    this.tenantService.removeEmployee(membershipId).subscribe({
-      next: () => {
-        this.isRemoving.set(false);
-        this.employeeToRemoveId.set(null);
-        this.toastService.success(ApiMessages.EmployeeRemoved.detail);
-        this.loadEmployees();
-        this.loadStats();
-      },
-      error: (err: { error?: { message?: string } }) => {
-        console.error('Failed to remove employee', err);
-        this.isRemoving.set(false);
-        this.toastService.error(err.error?.message || ApiMessages.EmployeeRemoveFailed.detail);
-      }
-    });
+
+    this.tenantService
+      .removeEmployee(membershipId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isRemoving.set(false);
+          this.employeeToRemoveId.set(null);
+          if (this.hasActiveFilters()) {
+            this.totalEmployees.update(v => Math.max(0, v - 1));
+          }
+          if (this.employees().length <= 1 && this.currentPage() > 1) {
+            this.currentPage.update(p => p - 1);
+          }
+          this.toastService.success(ApiMessages.EmployeeRemoved.detail);
+          this.loadEmployees();
+          this.loadStats();
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.isRemoving.set(false);
+          this.toastService.error(err.error?.message || ApiMessages.EmployeeRemoveFailed.detail);
+        }
+      });
   }
 
-  onSubmit() {
-    if (this.inviteForm.invalid) return;
+  onSubmit(): void {
+    if (this.inviteForm.invalid || this.isInviting()) return;
 
     this.isInviting.set(true);
     this.successMessage.set('');
     this.errorMessage.set('');
 
-    const payload = this.inviteForm.value;
+    const email = String(this.inviteForm.value.email || '').trim();
 
-    this.invitationService.inviteEmployee(payload.email).subscribe({
-      next: (res) => {
-        this.isInviting.set(false);
-        if (res.success) {
-          this.successMessage.set(res.message);
-          this.inviteForm.reset();
-          this.loadStats();
-        } else {
-          this.errorMessage.set(res.message);
-        }
-      },
-      error: (err: { error?: { message?: string } }) => {
-        this.isInviting.set(false);
-        this.errorMessage.set(err.error?.message || ApiMessages.InvitationSendFailed.detail);
-      },
-    });
+    this.invitationService
+      .inviteEmployee(email)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          this.isInviting.set(false);
+          if (res.success) {
+            this.successMessage.set(res.message);
+            this.inviteForm.reset();
+            this.loadStats();
+          } else {
+            this.errorMessage.set(res.message);
+          }
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.isInviting.set(false);
+          this.errorMessage.set(err.error?.message || ApiMessages.InvitationSendFailed.detail);
+        },
+      });
   }
 
-  exportEmployees() {
+  exportEmployees(): void {
     const list = this.employees();
     if (!list || list.length === 0) {
-      this.toastService.warning('Export Notice: No employee records currently available to export.');
+      this.toastService.warning(`${ApiMessages.CsvExportEmpty.summary}: ${ApiMessages.CsvExportEmpty.detail}`);
       return;
     }
 
     const headers = ['Name', 'Email', 'Role', 'Department', 'Joined Date'];
     const rows = list.map(e => [
-      `"${(e.displayName || '').replace(/"/g, '""')}"`,
-      `"${(e.email || '').replace(/"/g, '""')}"`,
-      `"${(e.role || '').replace(/"/g, '""')}"`,
-      `"${(e.departments?.map(d => d.name).join('; ') || 'Unassigned').replace(/"/g, '""')}"`,
-      `"${e.joinedAt ? new Date(e.joinedAt).toLocaleDateString() : ''}"`
+      escapeCsvCell(e.displayName),
+      escapeCsvCell(e.email),
+      escapeCsvCell(e.role),
+      escapeCsvCell(e.departments?.map(d => d.name).join('; ') || 'Unassigned'),
+      escapeCsvCell(e.joinedAt ? new Date(e.joinedAt).toISOString().slice(0, 10) : ''),
     ]);
 
     const csvContent = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
     const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.setAttribute('href', url);
-    link.setAttribute('download', `normora_employees_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-    URL.revokeObjectURL(url);
+    downloadBlob(blob, `normora_employees_${new Date().toISOString().slice(0, 10)}.csv`);
 
-    this.toastService.success(`Successfully downloaded CSV report with ${list.length} employee records.`);
+    this.toastService.success(
+      `${ApiMessages.CsvExportSuccess.summary}: ${ApiMessages.CsvExportSuccess.detail(list.length)}`
+    );
   }
 }

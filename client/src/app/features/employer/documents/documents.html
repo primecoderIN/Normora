@@ -1,6 +1,5 @@
 <!-- Documents Page -->
 <div class="flex flex-col gap-4 sm:gap-5">
-  <!-- Header -->
   <header class="flex flex-col gap-3">
     <div class="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
       <div>
@@ -32,47 +31,89 @@
     </div>
   </header>
 
-  <!-- Stats -->
+  @if (loadError()) {
+    <fast-alert tone="error" title="Could not load documents" [description]="loadError()!">
+      <fast-button variant="outline" size="small" (clicked)="loadDocuments()">Retry</fast-button>
+    </fast-alert>
+  }
+
+  <!-- Interactive Status KPI Filter Cards -->
   <section class="grid grid-cols-2 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4" aria-label="Document status">
-    <div class="cursor-pointer" (click)="selectStatus('All')" role="button" tabindex="0">
+    <div
+      class="cursor-pointer rounded-xl transition-all"
+      [class.ring-2]="selectedStatus() === 'All'"
+      [class.ring-primary-500/60]="selectedStatus() === 'All'"
+      (click)="selectStatus('All')"
+      (keydown)="onStatusCardKeydown($event, 'All')"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="selectedStatus() === 'All'"
+    >
       <app-stat-card
         title="Total"
         [value]="documents().length"
-        icon="pi-file"
+        [icon]="fileTextIcon"
         colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
         trend="neutral"
-        trendText="All uploaded files">
-      </app-stat-card>
+        trendText="All uploaded files"
+      />
     </div>
-    <div class="cursor-pointer" (click)="selectStatus('Ready')" role="button" tabindex="0">
+    <div
+      class="cursor-pointer rounded-xl transition-all"
+      [class.ring-2]="selectedStatus() === 'Ready'"
+      [class.ring-emerald-500/60]="selectedStatus() === 'Ready'"
+      (click)="selectStatus('Ready')"
+      (keydown)="onStatusCardKeydown($event, 'Ready')"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="selectedStatus() === 'Ready'"
+    >
       <app-stat-card
         title="Ready"
         [value]="readyCount()"
-        icon="pi-check-circle"
+        [icon]="checkCircleIcon"
         colorClass="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
         trend="up"
-        trendText="Searchable now">
-      </app-stat-card>
+        trendText="Searchable now"
+      />
     </div>
-    <div class="cursor-pointer" (click)="selectStatus('Processing')" role="button" tabindex="0">
+    <div
+      class="cursor-pointer rounded-xl transition-all"
+      [class.ring-2]="selectedStatus() === 'Processing'"
+      [class.ring-blue-500/60]="selectedStatus() === 'Processing'"
+      (click)="selectStatus('Processing')"
+      (keydown)="onStatusCardKeydown($event, 'Processing')"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="selectedStatus() === 'Processing'"
+    >
       <app-stat-card
         title="Processing"
         [value]="processingCount()"
-        icon="pi-spin pi-spinner"
+        [icon]="clockIcon"
         colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
         trend="neutral"
-        trendText="Being indexed">
-      </app-stat-card>
+        trendText="Being indexed"
+      />
     </div>
-    <div class="cursor-pointer" (click)="selectStatus('Failed')" role="button" tabindex="0">
+    <div
+      class="cursor-pointer rounded-xl transition-all"
+      [class.ring-2]="selectedStatus() === 'Failed'"
+      [class.ring-rose-500/60]="selectedStatus() === 'Failed'"
+      (click)="selectStatus('Failed')"
+      (keydown)="onStatusCardKeydown($event, 'Failed')"
+      role="button"
+      tabindex="0"
+      [attr.aria-pressed]="selectedStatus() === 'Failed'"
+    >
       <app-stat-card
         title="Failed"
         [value]="failedCount()"
-        icon="pi-exclamation-circle"
+        [icon]="alertCircleIcon"
         colorClass="bg-rose-50 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400"
         trend="down"
-        trendText="Needs attention">
-      </app-stat-card>
+        trendText="Needs attention"
+      />
     </div>
   </section>
 
@@ -87,7 +128,7 @@
     />
   </section>
 
-  <!-- Document list -->
+  <!-- Document List -->
   <section class="min-h-40">
     @if (isLoading()) {
       <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl overflow-hidden divide-y divide-slate-100 dark:divide-slate-800">
@@ -113,19 +154,19 @@
         (onConfirmDelete)="confirmDelete($event)"
         (onCancelDelete)="cancelDelete()"
         (onExecuteDelete)="executeDelete()"
-        (onUploadNewVersion)="openUploadNewVersion($event)">
-      </app-document-list>
-    } @else {
+        (onUploadNewVersion)="openUploadNewVersion($event)"
+      />
+    } @else if (!loadError()) {
       <app-empty-state
-        icon="pi-folder-open"
+        [icon]="folderOpenIcon"
         title="No matching documents"
         description="Upload a file or adjust the current filters."
         actionLabel="Upload document"
-        actionIcon="pi-cloud-upload"
-        iconBgClass="bg-primary-50"
-        iconColorClass="text-primary-600"
-        (action)="openUploadDialog()">
-      </app-empty-state>
+        [actionIcon]="uploadIcon"
+        iconBgClass="bg-primary-50 dark:bg-primary-950/60"
+        iconColorClass="text-primary-600 dark:text-primary-400"
+        (action)="openUploadDialog()"
+      />
     }
   </section>
 
@@ -133,11 +174,10 @@
     [visible]="showUploadDialog()"
     (visibleChange)="showUploadDialog.set($event)"
     [departments]="departments()"
-    [uploadUrl]="uploadUrl"
     [isPersonal]="isPersonalWorkspace()"
     [tenantName]="activeTenantName()"
     [documentId]="uploadingDocumentId()"
     (uploadSuccess)="onUploadSuccess($event)"
-    (uploadError)="onUploadError($event)">
-  </app-document-upload-modal>
+    (uploadError)="onUploadError($event)"
+  />
 </div>

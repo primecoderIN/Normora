@@ -21,19 +21,19 @@
     <app-stat-card
       title="Active employees"
       [value]="totalEmployees()"
-      icon="pi-users"
+      [icon]="usersIcon"
       colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
     />
     <app-stat-card
       title="Pending invites"
       [value]="pendingInvites()"
-      icon="pi-clock"
+      [icon]="clockIcon"
       colorClass="bg-amber-50 dark:bg-amber-950/60 text-amber-600 dark:text-amber-400"
     />
     <app-stat-card
       title="Admin seats"
       [value]="adminSeats()"
-      icon="pi-shield"
+      [icon]="shieldIcon"
       colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
     />
   </div>
@@ -121,7 +121,13 @@
       </div>
     </div>
 
-    @if (isLoadingEmployees()) {
+    @if (loadError()) {
+      <div class="p-5">
+        <fast-alert tone="error" title="Unable to load members" [description]="loadError()!">
+          <fast-button variant="outline" size="small" (clicked)="loadEmployees()">Retry</fast-button>
+        </fast-alert>
+      </div>
+    } @else if (isLoadingEmployees()) {
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
         @for (row of skeletonRows; track row) {
           <div class="flex items-center gap-4 px-5 py-3.5">
@@ -137,10 +143,9 @@
       </div>
     } @else if (employees().length > 0) {
       <fast-data-table
-        [rows]="sortedEmployeeRows()"
+        [rows]="employeeRows()"
         [columns]="employeeColumns()"
         [rowKey]="trackByMembershipId"
-        [(sort)]="sortState"
         [dense]="true"
         aria-label="Workspace members"
         className="border-0! rounded-none!"
@@ -184,7 +189,7 @@
       </ng-template>
 
       <ng-template #actionsTpl let-row>
-        <fast-menu placement="bottom-end" ariaLabel="Member actions">
+        <fast-menu placement="bottom-end" aria-label="Member actions">
           <fast-button
             slot="trigger"
             variant="icon"
@@ -192,7 +197,7 @@
             [icon]="ellipsisIcon"
             aria-label="Member actions"
           />
-          <fast-menu-item icon="groups" (selected)="openAssignmentsSettings()">
+          <fast-menu-item icon="groups" (selected)="openAssignmentsSettings(row.displayName || row.email)">
             Manage Assignments
           </fast-menu-item>
           <fast-menu-separator />
@@ -218,11 +223,11 @@
     } @else {
       <div class="p-6">
         <fast-empty-state
-          title="No members found matching your filters"
-          description="Try clearing your search or department filter to see all workspace members."
+          [title]="hasActiveFilters() ? 'No members found matching your filters' : 'No workspace members yet'"
+          [description]="hasActiveFilters() ? 'Try clearing your search or department filter to see all workspace members.' : 'Send an invite above to add teammates to this workspace.'"
           icon="users"
         >
-          @if (searchQuery() || selectedDepartmentId()) {
+          @if (hasActiveFilters()) {
             <fast-button variant="outline" size="small" (clicked)="clearFilters()">Clear filters</fast-button>
           }
         </fast-empty-state>
@@ -234,6 +239,7 @@
   <fast-dialog
     [open]="employeeToRemoveId() !== null"
     (openChange)="!$event && cancelRemove()"
+    [modalType]="isRemoving() ? 'alert' : 'modal'"
     title="Remove workspace member"
     [description]="removeConfirmDescription()"
     [icon]="userMinusIcon"

@@ -1,5 +1,6 @@
-import { Component, computed, input, output, signal, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, input, output, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ApiMessages } from '@core/constants/api-messages';
 import { Department } from '@core/services/department.service';
 import { DocumentService, Document } from '@core/services/document.service';
 import {
@@ -16,13 +17,13 @@ import { Upload } from 'lucide';
 
 /**
  * Modal dialog for uploading new company documents or publishing revisions to existing documents.
- * Allows employers to scope document access to specific departments or designate them as Company-Wide.
+ * Waits for the authoritative HTTP response (`event.document`) before emitting success and locks dismissal while uploading.
  */
 @Component({
   selector: 'app-document-upload-modal',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     FastDialogComponent,
     FastFieldFrameComponent,
     FastMultiSelectComponent,
@@ -33,6 +34,8 @@ import { Upload } from 'lucide';
     <fast-dialog
       [open]="visible()"
       (openChange)="onDialogOpenChange($event)"
+      [modalType]="isUploading() ? 'alert' : 'modal'"
+      [closeLabel]="isUploading() ? undefined : 'Close dialog'"
       [title]="documentId() ? 'Upload new version' : 'Upload document'"
       [description]="documentId() ? 'Publish a revised file while keeping existing department permissions.' : 'Add a file to your organization knowledge base.'"
       [icon]="uploadIcon"
@@ -98,23 +101,25 @@ import { Upload } from 'lucide';
   `
 })
 export class DocumentUploadModalComponent {
-  visible = input.required<boolean>();
-  departments = input.required<Department[]>();
-  uploadUrl = input<string>();
-  isPersonal = input<boolean>(false);
-  tenantName = input<string>('your organization');
-  documentId = input<string | null>(null);
-  visibleChange = output<boolean>();
-  uploadSuccess = output<Document | undefined>();
-  uploadError = output<unknown>();
+  private readonly documentService = inject(DocumentService);
+  private readonly destroyRef = inject(DestroyRef);
+
+  readonly visible = input.required<boolean>();
+  readonly departments = input.required<Department[]>();
+  readonly isPersonal = input<boolean>(false);
+  readonly tenantName = input<string>('your organization');
+  readonly documentId = input<string | null>(null);
+  readonly visibleChange = output<boolean>();
+  readonly uploadSuccess = output<Document | undefined>();
+  readonly uploadError = output<unknown>();
 
   protected readonly uploadIcon = Upload;
 
-  selectedDeptIds = signal<string[]>([]);
-  selectedFiles = signal<File[]>([]);
-  uploadProgress = signal<number | null>(null);
-  fileError = signal<string | null>(null);
-  isUploading = signal<boolean>(false);
+  readonly selectedDeptIds = signal<string[]>([]);
+  readonly selectedFiles = signal<File[]>([]);
+  readonly uploadProgress = signal<number | null>(null);
+  readonly fileError = signal<string | null>(null);
+  readonly isUploading = signal<boolean>(false);
 
   readonly selectedFile = computed<File | null>(() => this.selectedFiles()[0] ?? null);
 
@@ -128,8 +133,6 @@ export class DocumentUploadModalComponent {
     if (!file || progress === null) return undefined;
     return new Map<File, FileUploadStatus>([[file, { progress }]]);
   });
-
-  private documentService = inject(DocumentService);
 
   onDialogOpenChange(open: boolean): void {
     if (!open && !this.isUploading()) {
@@ -147,17 +150,14 @@ export class DocumentUploadModalComponent {
     if (rejections.length === 0) return;
     const first = rejections[0];
     if (first.reason === 'size') {
-      this.fileError.set(`${first.file.name} exceeds the 20 MB upload limit.`);
+      this.fileError.set(ApiMessages.DocumentUploadRejectedSize(first.file.name));
     } else if (first.reason === 'type') {
-      this.fileError.set(`${first.file.name} is not a supported document or image type.`);
+      this.fileError.set(ApiMessages.DocumentUploadRejectedType(first.file.name));
     } else {
-      this.fileError.set(`Only one file can be uploaded at a time.`);
+      this.fileError.set(ApiMessages.DocumentUploadRejectedCount);
     }
   }
 
-  // Upload Dispatcher:
-  // Submits the multipart form payload with selected department scopes to the DocumentService.
-  // Tracks upload progress events and emits uploadSuccess on completion.
   upload(): void {
     const file = this.selectedFile();
     if (!file || this.isUploading()) return;
@@ -166,25 +166,39 @@ export class DocumentUploadModalComponent {
     this.uploadProgress.set(5);
     this.fileError.set(null);
 
-    this.documentService.uploadDocument(file, this.selectedDeptIds(), this.documentId()).subscribe({
-      next: (event) => {
-        if (typeof event.percent === 'number') {
-          this.uploadProgress.set(event.percent);
-        }
-        if (event.percent === 100) {
+    let completedDoc: Document | undefined;
+    let receivedServerResponse = false;
+
+    this.documentService
+      .uploadDocument(file, this.selectedDeptIds(), this.documentId())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (event) => {
+          if (typeof event.percent === 'number') {
+            // Cap progress at 95% until the server confirms persistence
+            const visualPercent = event.document !== undefined ? 100 : Math.min(95, event.percent);
+            this.uploadProgress.set(visualPercent);
+          }
+          if (event.document !== undefined) {
+            receivedServerResponse = true;
+            completedDoc = event.document;
+          }
+        },
+        error: (err: unknown) => {
+          this.isUploading.set(false);
+          this.uploadProgress.set(null);
+          this.uploadError.emit(err);
+        },
+        complete: () => {
           this.isUploading.set(false);
           this.selectedFiles.set([]);
           this.selectedDeptIds.set([]);
           this.uploadProgress.set(null);
-          this.uploadSuccess.emit(event.document);
-        }
-      },
-      error: (err: unknown) => {
-        this.isUploading.set(false);
-        this.uploadProgress.set(null);
-        this.uploadError.emit(err);
-      },
-    });
+          if (receivedServerResponse) {
+            this.uploadSuccess.emit(completedDoc);
+          }
+        },
+      });
   }
 
   cancel(): void {
@@ -195,4 +209,3 @@ export class DocumentUploadModalComponent {
     this.visibleChange.emit(false);
   }
 }
-

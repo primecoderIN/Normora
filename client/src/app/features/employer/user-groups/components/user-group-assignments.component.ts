@@ -1,5 +1,4 @@
-import { Component, computed, effect, input, output, signal } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { ChangeDetectionStrategy, Component, computed, effect, input, output, signal } from '@angular/core';
 import {
   FastButtonComponent,
   FastDialogComponent,
@@ -17,12 +16,13 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
 
 /**
  * Modal dialog component for assigning members and departments to a user group.
+ * Prevents saving empty payloads if loading group details fails.
  */
 @Component({
   selector: 'app-user-group-assignments',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     FastButtonComponent,
     FastDialogComponent,
     FastIconComponent,
@@ -35,7 +35,8 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
     <fast-dialog
       [open]="true"
       (openChange)="!$event && onCancel()"
-      [title]="'Manage assignments — ' + (userGroup()?.name || '')"
+      [modalType]="isSaving() ? 'alert' : 'modal'"
+      [title]="'Manage assignments — ' + (userGroup().name || '')"
       description="Move employees and departments between available and assigned lists."
       [icon]="slidersIcon"
       size="wide"
@@ -52,9 +53,8 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
               <fast-skeleton-item width="100%" height="8rem" />
             </div>
           </div>
-        } @else {
+        } @else if (detail()) {
           <div class="space-y-5">
-            <!-- Members Transfer List -->
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
@@ -74,7 +74,6 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
               />
             </div>
 
-            <!-- Departments Transfer List -->
             <div class="space-y-2">
               <div class="flex items-center justify-between gap-2">
                 <h4 class="text-sm font-bold text-slate-900 dark:text-white m-0 flex items-center gap-2">
@@ -96,7 +95,7 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
           </div>
         }
 
-        <app-form-error [error]="error()"></app-form-error>
+        <app-form-error [error]="error()" />
       </div>
 
       <div slot="actions" class="flex items-center justify-end gap-2 w-full">
@@ -105,7 +104,7 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
           variant="primary"
           size="small"
           (clicked)="onSave()"
-          [disabled]="isSaving() || isLoadingDetail()"
+          [disabled]="isSaving() || isLoadingDetail() || !detail()"
           [isLoading]="isSaving()"
         >
           Save assignments
@@ -117,20 +116,20 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
 export class UserGroupAssignmentsComponent {
   protected readonly slidersIcon = SlidersHorizontal;
 
-  userGroup = input.required<UserGroup>();
-  detail = input<UserGroupDetail | null>(null);
-  allDepartments = input.required<Department[]>();
-  allEmployees = input<TenantEmployeeDto[]>([]);
+  readonly userGroup = input.required<UserGroup>();
+  readonly detail = input<UserGroupDetail | null>(null);
+  readonly allDepartments = input.required<Department[]>();
+  readonly allEmployees = input<TenantEmployeeDto[]>([]);
 
-  isLoadingDetail = input<boolean>(true);
-  isSaving = input<boolean>(false);
-  error = input<string | null | undefined>('');
+  readonly isLoadingDetail = input<boolean>(true);
+  readonly isSaving = input<boolean>(false);
+  readonly error = input<string | null | undefined>('');
 
-  save = output<{ memberUserIds: string[]; departmentIds: string[] }>();
-  cancel = output<void>();
+  readonly save = output<{ memberUserIds: string[]; departmentIds: string[] }>();
+  readonly cancel = output<void>();
 
-  selectedDeptIds = signal<string[]>([]);
-  selectedUserIds = signal<string[]>([]);
+  readonly selectedDeptIds = signal<string[]>([]);
+  readonly selectedUserIds = signal<string[]>([]);
 
   readonly employeeTransferItems = computed<readonly TransferListItem[]>(() =>
     this.allEmployees().map(emp => ({
@@ -156,17 +155,20 @@ export class UserGroupAssignmentsComponent {
         this.selectedDeptIds.set([]);
         this.selectedUserIds.set([]);
       }
-    }, { allowSignalWrites: true });
+    });
   }
 
-  onSave() {
+  onSave(): void {
+    if (!this.detail() || this.isSaving() || this.isLoadingDetail()) return;
     this.save.emit({
       memberUserIds: this.selectedUserIds(),
       departmentIds: this.selectedDeptIds()
     });
   }
 
-  onCancel() {
-    this.cancel.emit();
+  onCancel(): void {
+    if (!this.isSaving()) {
+      this.cancel.emit();
+    }
   }
 }

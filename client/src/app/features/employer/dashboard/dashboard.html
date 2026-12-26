@@ -56,7 +56,7 @@
       <app-stat-card
         title="Documents"
         [value]="data.stats.totalDocuments | number"
-        icon="pi-file"
+        [icon]="fileTextIcon"
         colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
         trend="up"
         trendText="{{ data.stats.documentsTrend | number }} this month">
@@ -65,7 +65,7 @@
       <app-stat-card
         title="Employees"
         [value]="data.stats.totalEmployees | number"
-        icon="pi-users"
+        [icon]="usersIcon"
         colorClass="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
         trend="up"
         trendText="{{ data.stats.employeesTrend | number }} this month">
@@ -74,7 +74,7 @@
       <app-stat-card
         title="Questions"
         [value]="data.stats.totalQuestions | number"
-        icon="pi-comments"
+        [icon]="messageIcon"
         colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
         trend="up"
         trendText="{{ data.stats.questionsTrend | number }} this month">
@@ -152,6 +152,8 @@
                 [dot]="false"
               />
             </div>
+          } @empty {
+            <p class="py-10 text-center text-xs text-slate-400 m-0">No documents uploaded yet.</p>
           }
         </div>
       </article>
@@ -169,10 +171,12 @@
         <div class="grid gap-1.5 max-h-62 overflow-y-auto custom-scrollbar">
           @for (q of data.topQuestions; track $index) {
             <div class="flex items-center gap-3 min-h-14 p-2.5 rounded-xl hover:bg-slate-50 dark:hover:bg-slate-950 transition-colors">
-              <i class="pi pi-question-circle text-primary-500"></i>
+              <fast-icon [icon]="helpIcon" className="w-4 h-4 text-primary-500 shrink-0" />
               <span class="flex-1 text-[0.875rem] text-slate-900 dark:text-white truncate font-medium">{{ q.question }}</span>
               <fast-tag tone="brand" size="small">{{ q.count }}</fast-tag>
             </div>
+          } @empty {
+            <p class="py-10 text-center text-xs text-slate-400 m-0">No employee questions recorded this month yet.</p>
           }
         </div>
       </article>
@@ -225,7 +229,7 @@
     description="There was a problem retrieving your workspace overview data. This could be due to a network issue or a temporary server error."
     className="min-h-[50vh] bg-white dark:bg-slate-900"
   >
-    <fast-button variant="outline" size="medium" [icon]="refreshIcon" (clicked)="ngOnInit()">
+    <fast-button variant="outline" size="medium" [icon]="refreshIcon" (clicked)="loadSummary()">
       Try again
     </fast-button>
   </fast-result>

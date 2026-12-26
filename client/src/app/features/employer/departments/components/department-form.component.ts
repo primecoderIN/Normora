@@ -1,22 +1,26 @@
-import { Component, input, output, OnInit, inject } from '@angular/core';
-import { CommonModule } from '@angular/common';
-import { FormBuilder, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
+import { ChangeDetectionStrategy, Component, OnInit, inject, input, output } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
-import {
-  FastFormTextAreaFieldComponent,
-  FastFormTextFieldComponent,
-} from '@primecoderin/fast-ui-angular/forms';
+import { FastFormTextAreaFieldComponent, FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
 import { Department } from '@core/services/department.service';
 import { FormErrorComponent } from '@shared/components/form-error/form-error.component';
 
+function trimmedMinLength(min: number) {
+  return (control: AbstractControl): ValidationErrors | null => {
+    const val = String(control.value ?? '').trim();
+    return val.length >= min ? null : { minlength: { requiredLength: min, actualLength: val.length } };
+  };
+}
+
 /**
  * Modal form component for creating or editing department metadata.
+ * Preserves existing descriptions on edit when the description field is left untouched.
  */
 @Component({
   selector: 'app-department-form',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     ReactiveFormsModule,
     FastButtonComponent,
     FastDialogComponent,
@@ -28,6 +32,7 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
     <fast-dialog
       [open]="true"
       (openChange)="!$event && onCancel()"
+      [modalType]="isSaving() ? 'alert' : 'modal'"
       [title]="department() ? 'Edit department' : 'New department'"
       description="Organize your workspace knowledge base by department."
       size="narrow"
@@ -48,7 +53,7 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
           [rows]="3"
         />
 
-        <app-form-error [error]="error()"></app-form-error>
+        <app-form-error [error]="error()" />
       </form>
 
       <div slot="actions" class="flex items-center justify-end gap-2 w-full">
@@ -68,36 +73,50 @@ import { FormErrorComponent } from '@shared/components/form-error/form-error.com
   `
 })
 export class DepartmentFormComponent implements OnInit {
-  private fb = inject(FormBuilder);
+  private readonly fb = inject(FormBuilder);
 
-  department = input<Department | null>(null);
-  isSaving = input<boolean>(false);
-  error = input<string | null | undefined>('');
+  readonly department = input<Department | null>(null);
+  readonly isSaving = input<boolean>(false);
+  readonly error = input<string | null | undefined>('');
 
-  save = output<{ name: string; description: string }>();
-  cancel = output<void>();
+  readonly save = output<{ name: string; description?: string }>();
+  readonly cancel = output<void>();
 
-  readonly formatNameError = (): string => 'Department name must be at least 2 characters.';
+  readonly formatNameError = (): string => 'Department name must be at least 2 non-space characters.';
 
-  form: FormGroup = this.fb.group({
-    name: ['', [Validators.required, Validators.minLength(2)]],
+  readonly form: FormGroup = this.fb.group({
+    name: ['', [Validators.required, trimmedMinLength(2)]],
     description: [''],
   });
 
-  ngOnInit() {
+  ngOnInit(): void {
     const dept = this.department();
     if (dept) {
       this.form.patchValue({ name: dept.name, description: dept.description ?? '' });
     }
   }
 
-  onSubmit() {
+  onSubmit(): void {
     this.form.markAllAsTouched();
     if (this.form.invalid || this.isSaving()) return;
-    this.save.emit(this.form.value);
+
+    const name = String(this.form.value.name ?? '').trim();
+    const rawDesc = String(this.form.value.description ?? '').trim();
+    const descControl = this.form.get('description');
+
+    // Only include description when creating or explicitly modified on edit,
+    // avoiding overwriting a stored description if list DTO omitted it.
+    const payload: { name: string; description?: string } = { name };
+    if (!this.department() || descControl?.dirty || rawDesc.length > 0) {
+      payload.description = rawDesc;
+    }
+
+    this.save.emit(payload);
   }
 
-  onCancel() {
-    this.cancel.emit();
+  onCancel(): void {
+    if (!this.isSaving()) {
+      this.cancel.emit();
+    }
   }
 }

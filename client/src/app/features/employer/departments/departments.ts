@@ -1,36 +1,40 @@
-import { Component, OnInit, inject, signal, computed, effect } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Observable } from 'rxjs';
-import { CommonModule } from '@angular/common';
-import { DepartmentService, Department } from '@core/services/department.service';
-import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
-import { DocumentService } from '@core/services/document.service';
-import { RealtimeStateService } from '@core/services/realtime-state.service';
-import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
-import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
-import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
-import { DepartmentListComponent } from './components/department-list.component';
-import { DepartmentFormComponent } from './components/department-form.component';
 import {
+  FastAlertComponent,
   FastButtonComponent,
   FastEmptyStateComponent,
   FastSearchInputComponent,
   FastSkeletonItemComponent,
 } from '@primecoderin/fast-ui-angular';
+import { Building2, FileText, Plus, Users } from 'lucide';
+import { ApiMessages } from '@core/constants/api-messages';
+import { DepartmentService, Department } from '@core/services/department.service';
+import { DocumentService } from '@core/services/document.service';
+import { RealtimeStateService } from '@core/services/realtime-state.service';
+import { TenantService, TenantEmployeeDto } from '@core/services/tenant.service';
+import { ConfirmDialogComponent } from '@shared/components/confirm-dialog/confirm-dialog.component';
+import { PageHeaderComponent } from '@shared/components/page-header/page-header.component';
+import { StatCardComponent } from '@shared/components/stat-card/stat-card.component';
+import { DepartmentFormComponent } from './components/department-form.component';
+import { DepartmentListComponent } from './components/department-list.component';
 
 /**
- * Employer department management feature view.
- * Handles department creation, updating, deletion, and search filtering using Angular signals.
+ * Employer department management view.
+ * Computes live per-department employee and document counts and surfaces API errors cleanly.
  */
 @Component({
   selector: 'app-departments',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     PageHeaderComponent,
     StatCardComponent,
     ConfirmDialogComponent,
     DepartmentListComponent,
     DepartmentFormComponent,
+    FastAlertComponent,
     FastButtonComponent,
     FastEmptyStateComponent,
     FastSearchInputComponent,
@@ -39,10 +43,40 @@ import {
   templateUrl: './departments.html',
 })
 export class Departments implements OnInit {
-  private deptService = inject(DepartmentService);
-  private tenantService = inject(TenantService);
-  private documentService = inject(DocumentService);
-  private realtimeStateService = inject(RealtimeStateService);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly deptService = inject(DepartmentService);
+  private readonly tenantService = inject(TenantService);
+  private readonly documentService = inject(DocumentService);
+  private readonly realtimeStateService = inject(RealtimeStateService);
+
+  protected readonly plusIcon = Plus;
+  protected readonly buildingIcon = Building2;
+  protected readonly usersIcon = Users;
+  protected readonly fileTextIcon = FileText;
+
+  readonly departments = signal<Department[]>([]);
+  readonly assignedEmployeesCount = signal<number>(0);
+  readonly scopedDocumentsCount = signal<number>(0);
+  readonly employeeCountsByDept = signal<ReadonlyMap<string, number>>(new Map());
+  readonly documentCountsByDept = signal<ReadonlyMap<string, number>>(new Map());
+  readonly isLoading = signal(true);
+  readonly loadError = signal<string | null>(null);
+  readonly isSaving = signal(false);
+
+  readonly showModal = signal(false);
+  readonly editTarget = signal<Department | null>(null);
+  readonly deleteTarget = signal<Department | null>(null);
+
+  readonly searchTerm = signal('');
+  readonly formError = signal('');
+
+  readonly filtered = computed(() => {
+    const q = this.searchTerm().toLowerCase().trim();
+    if (!q) return this.departments();
+    return this.departments().filter(
+      d => d.name.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q)
+    );
+  });
 
   constructor() {
     effect(() => {
@@ -53,78 +87,93 @@ export class Departments implements OnInit {
     });
   }
 
-  departments = signal<Department[]>([]);
-  assignedEmployeesCount = signal<number>(0);
-  scopedDocumentsCount = signal<number>(0);
-  isLoading = signal(true);
-
-  isSaving = signal(false);
-
-  showModal = signal(false);
-  editTarget = signal<Department | null>(null);
-  deleteTarget = signal<Department | null>(null);
-
-  searchTerm = signal('');
-  formError = signal('');
-
-  filtered = computed(() => {
-    const q = this.searchTerm().toLowerCase().trim();
-    if (!q) return this.departments();
-    return this.departments().filter(d => d.name.toLowerCase().includes(q) || (d.description ?? '').toLowerCase().includes(q));
-  });
-
-  ngOnInit() {
+  ngOnInit(): void {
     this.loadDepartments();
   }
 
-  loadDepartments() {
+  loadDepartments(): void {
     this.isLoading.set(true);
-    this.deptService.getAll().subscribe({
-      next: data => { this.departments.set(data ?? []); this.isLoading.set(false); },
-      error: () => this.isLoading.set(false),
-    });
+    this.loadError.set(null);
 
-    this.tenantService.getEmployees(1, 100).subscribe({
-      next: (res) => {
-        const list: TenantEmployeeDto[] = res.data?.items || [];
-        const count = list.filter((e: TenantEmployeeDto) => e.departments && e.departments.length > 0).length;
-        this.assignedEmployeesCount.set(count);
-      },
-      error: () => {}
-    });
+    this.deptService
+      .getAll()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: data => {
+          this.departments.set(data ?? []);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.loadError.set(ApiMessages.DepartmentsLoadFailed);
+          this.isLoading.set(false);
+        },
+      });
 
-    this.documentService.getDocuments().subscribe({
-      next: (docs) => {
-        const count = (docs || []).filter(d => d.departmentIds && d.departmentIds.length > 0).length;
-        this.scopedDocumentsCount.set(count);
-      },
-      error: () => {}
-    });
+    this.tenantService
+      .getEmployees(1, 500)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (res) => {
+          const list: TenantEmployeeDto[] = res.data?.items || [];
+          const counts = new Map<string, number>();
+          let assignedCount = 0;
+          for (const emp of list) {
+            if (emp.departments && emp.departments.length > 0) {
+              assignedCount++;
+              for (const d of emp.departments) {
+                counts.set(d.id, (counts.get(d.id) ?? 0) + 1);
+              }
+            }
+          }
+          this.assignedEmployeesCount.set(assignedCount);
+          this.employeeCountsByDept.set(counts);
+        },
+        error: () => void 0
+      });
+
+    this.documentService
+      .getDocuments()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (docs) => {
+          const list = docs || [];
+          const counts = new Map<string, number>();
+          let scopedCount = 0;
+          for (const doc of list) {
+            if (doc.departmentIds && doc.departmentIds.length > 0) {
+              scopedCount++;
+              for (const id of doc.departmentIds) {
+                counts.set(id, (counts.get(id) ?? 0) + 1);
+              }
+            }
+          }
+          this.scopedDocumentsCount.set(scopedCount);
+          this.documentCountsByDept.set(counts);
+        },
+        error: () => void 0
+      });
   }
 
-  openCreate() {
+  openCreate(): void {
     this.editTarget.set(null);
     this.formError.set('');
     this.showModal.set(true);
   }
 
-  openEdit(dept: Department) {
+  openEdit(dept: Department): void {
     this.editTarget.set(dept);
     this.formError.set('');
     this.showModal.set(true);
   }
 
-  closeModal() {
+  closeModal(): void {
+    if (this.isSaving()) return;
     this.showModal.set(false);
     this.editTarget.set(null);
     this.formError.set('');
   }
 
-  onSave(payload: { name: string; description: string }) {
-    // Department Mutation Dispatch (Create vs Update):
-    // 1. If editTarget is set, issues PUT /api/departments/{id} verifying BOLA tenant ownership.
-    // 2. If editTarget is null, issues POST /api/departments checking case-insensitive name uniqueness.
-    // 3. On success: Dismisses modal, resets editing state, and refreshes the reactive department signal.
+  onSave(payload: { name: string; description?: string }): void {
     this.isSaving.set(true);
     this.formError.set('');
     const target = this.editTarget();
@@ -133,34 +182,48 @@ export class Departments implements OnInit {
       ? this.deptService.update(target.id, payload)
       : this.deptService.create(payload);
 
-    obs.subscribe({
-      next: () => { this.isSaving.set(false); this.closeModal(); this.loadDepartments(); },
+    obs.pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
+      next: () => {
+        this.isSaving.set(false);
+        this.closeModal();
+        this.loadDepartments();
+      },
       error: (err: { error?: { message?: string } }) => {
         this.isSaving.set(false);
-        this.formError.set(err?.error?.message ?? 'Something went wrong. Please try again.');
+        this.formError.set(err?.error?.message ?? ApiMessages.DepartmentSaveFailed);
       },
     });
   }
 
-  confirmDelete(dept: Department) {
+  confirmDelete(dept: Department): void {
     this.deleteTarget.set(dept);
     this.formError.set('');
   }
 
-  onDelete() {
-    // Department Cascade Deletion:
-    // Dispatches DELETE /api/departments/{id}.
-    // Removing the department cascades across relational mappings, unlinking employee direct assignments
-    // and user group department links without deleting the underlying users.
+  cancelDelete(): void {
+    if (this.isSaving()) return;
+    this.deleteTarget.set(null);
+    this.formError.set('');
+  }
+
+  onDelete(): void {
     const target = this.deleteTarget();
-    if (!target) return;
+    if (!target || this.isSaving()) return;
     this.isSaving.set(true);
-    this.deptService.delete(target.id).subscribe({
-      next: () => { this.isSaving.set(false); this.deleteTarget.set(null); this.loadDepartments(); },
-      error: (err: { error?: { message?: string } }) => {
-        this.isSaving.set(false);
-        this.formError.set(err?.error?.message ?? 'Failed to delete department.');
-      },
-    });
+    this.deptService
+      .delete(target.id)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          this.isSaving.set(false);
+          this.deleteTarget.set(null);
+          this.formError.set('');
+          this.loadDepartments();
+        },
+        error: (err: { error?: { message?: string } }) => {
+          this.isSaving.set(false);
+          this.formError.set(err?.error?.message ?? ApiMessages.DepartmentDeleteFailed);
+        },
+      });
   }
 }

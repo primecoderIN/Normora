@@ -4,28 +4,28 @@
     title="Departments"
     subtitle="Create departments to scope document access for your employees."
     actionLabel="New department"
-    actionIcon="pi-plus"
-    (action)="openCreate()">
-  </app-page-header>
+    [actionIcon]="plusIcon"
+    (action)="openCreate()"
+  />
 
   <!-- Stats -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 sm:gap-4">
     <app-stat-card
       title="Total departments"
       [value]="departments().length"
-      icon="pi-building"
+      [icon]="buildingIcon"
       colorClass="bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400"
     />
     <app-stat-card
       title="Employees assigned"
       [value]="assignedEmployeesCount()"
-      icon="pi-users"
+      [icon]="usersIcon"
       colorClass="bg-blue-50 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400"
     />
     <app-stat-card
       title="Documents scoped"
       [value]="scopedDocumentsCount()"
-      icon="pi-file"
+      [icon]="fileTextIcon"
       colorClass="bg-emerald-50 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400"
     />
   </div>
@@ -48,7 +48,13 @@
       </div>
     </div>
 
-    @if (isLoading()) {
+    @if (loadError()) {
+      <div class="p-5">
+        <fast-alert tone="error" title="Could not load departments" [description]="loadError()!">
+          <fast-button variant="outline" size="small" (clicked)="loadDepartments()">Retry</fast-button>
+        </fast-alert>
+      </div>
+    } @else if (isLoading()) {
       <div class="divide-y divide-slate-100 dark:divide-slate-800">
         @for (_ of [1,2,3,4,5]; track $index) {
           <div class="flex items-center justify-between gap-4 px-4 sm:px-5 py-4">
@@ -66,21 +72,27 @@
     } @else if (filtered().length === 0) {
       <div class="p-6">
         <fast-empty-state
-          title="No departments yet"
-          description="Create your first department to start scoping document access."
+          [title]="searchTerm().trim() ? 'No matching departments' : 'No departments yet'"
+          [description]="searchTerm().trim() ? 'Try a different search term or clear the filter.' : 'Create your first department to start scoping document access.'"
           icon="groups"
         >
-          <fast-button variant="primary" size="medium" icon="add" (clicked)="openCreate()">
-            New department
-          </fast-button>
+          @if (searchTerm().trim()) {
+            <fast-button variant="outline" size="small" (clicked)="searchTerm.set('')">Clear search</fast-button>
+          } @else {
+            <fast-button variant="primary" size="medium" [icon]="plusIcon" (clicked)="openCreate()">
+              New department
+            </fast-button>
+          }
         </fast-empty-state>
       </div>
     } @else {
       <app-department-list
         [departments]="filtered()"
+        [employeeCounts]="employeeCountsByDept()"
+        [documentCounts]="documentCountsByDept()"
         (edit)="openEdit($event)"
-        (delete)="confirmDelete($event)">
-      </app-department-list>
+        (delete)="confirmDelete($event)"
+      />
     }
   </section>
 
@@ -90,8 +102,8 @@
       [isSaving]="isSaving()"
       [error]="formError()"
       (save)="onSave($event)"
-      (cancel)="closeModal()">
-    </app-department-form>
+      (cancel)="closeModal()"
+    />
   }
 
   <app-confirm-dialog
@@ -101,7 +113,7 @@
     [isLoading]="isSaving()"
     [error]="formError()"
     (confirm)="onDelete()"
-    (cancel)="deleteTarget.set(null)">
+    (cancel)="cancelDelete()">
     Are you sure you want to delete <strong class="text-slate-900 dark:text-white">{{ deleteTarget()?.name }}</strong>?
     This will remove the department from all associated documents and users.
   </app-confirm-dialog>

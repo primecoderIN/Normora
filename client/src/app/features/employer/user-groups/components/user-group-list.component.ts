@@ -1,5 +1,5 @@
-import { Component, TemplateRef, computed, input, output, signal, viewChild } from '@angular/core';
-import { CommonModule, DatePipe } from '@angular/common';
+import { ChangeDetectionStrategy, Component, TemplateRef, computed, input, output, signal, viewChild } from '@angular/core';
+import { DatePipe } from '@angular/common';
 import {
   DataTableColumn,
   DataTableSort,
@@ -30,8 +30,8 @@ type UserGroupRow = {
 @Component({
   selector: 'app-user-group-list',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
-    CommonModule,
     DatePipe,
     FastAvatarComponent,
     FastButtonComponent,
@@ -65,13 +65,15 @@ type UserGroupRow = {
     </ng-template>
 
     <ng-template #membersTpl let-row>
-      <fast-tag tone="info" size="small">{{ row.memberCount }} members</fast-tag>
+      <fast-tag tone="info" size="small">
+        {{ row.memberCount }} member{{ row.memberCount === 1 ? '' : 's' }}
+      </fast-tag>
     </ng-template>
 
     <ng-template #deptsTpl let-row>
       @if (row.departmentCount > 0) {
         <fast-tag tone="brand" size="small">
-          {{ row.departmentCount }} dept{{ row.departmentCount !== 1 ? 's' : '' }}
+          {{ row.departmentCount }} dept{{ row.departmentCount === 1 ? '' : 's' }}
         </fast-tag>
       } @else {
         <span class="text-slate-400 text-xs">—</span>
@@ -83,7 +85,7 @@ type UserGroupRow = {
     </ng-template>
 
     <ng-template #actionsTpl let-row>
-      <fast-menu placement="bottom-end" ariaLabel="User group actions">
+      <fast-menu placement="bottom-end" aria-label="User group actions">
         <fast-button
           slot="trigger"
           variant="icon"
@@ -103,20 +105,19 @@ export class UserGroupListComponent {
   protected readonly ellipsisIcon = EllipsisVertical;
   protected readonly slidersIcon = SlidersHorizontal;
 
-  groups = input.required<UserGroup[]>();
-  manage = output<UserGroup>();
-  edit = output<UserGroup>();
-  delete = output<UserGroup>();
+  readonly groups = input.required<UserGroup[]>();
+  readonly manage = output<UserGroup>();
+  readonly edit = output<UserGroup>();
+  readonly delete = output<UserGroup>();
 
-  nameTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('nameTpl');
-  descTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('descTpl');
-  membersTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('membersTpl');
-  deptsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('deptsTpl');
-  createdTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('createdTpl');
-  actionsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('actionsTpl');
+  readonly nameTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('nameTpl');
+  readonly descTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('descTpl');
+  readonly membersTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('membersTpl');
+  readonly deptsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('deptsTpl');
+  readonly createdTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('createdTpl');
+  readonly actionsTpl = viewChild<TemplateRef<{ $implicit: UserGroupRow; row: UserGroupRow }>>('actionsTpl');
 
-  sortState = signal<DataTableSort | null>(null);
-
+  readonly sortState = signal<DataTableSort | null>(null);
   readonly trackById = (row: UserGroupRow): string => row.id;
 
   readonly sortedRows = computed<UserGroupRow[]>(() => {
