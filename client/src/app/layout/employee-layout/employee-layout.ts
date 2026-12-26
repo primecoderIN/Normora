@@ -2,13 +2,35 @@ import { Component, inject, signal, computed } from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet, Router } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import {
+  FastAvatarComponent,
+  FastButtonComponent,
   FastIconComponent,
+  FastKbdComponent,
   FastMenuComponent,
   FastMenuItemComponent,
   FastMenuSeparatorComponent,
+  FastStatusBadgeComponent,
+  FastTooltipComponent,
   FastUiToastService,
 } from '@primecoderin/fast-ui-angular';
-import { Building2, ChevronDown, Plus, User } from 'lucide';
+import {
+  Bookmark,
+  Building2,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  LogOut,
+  Mail,
+  Menu,
+  MessageSquare,
+  Moon,
+  Plus,
+  Search,
+  Sparkles,
+  Sun,
+  User,
+  X,
+} from 'lucide';
 import { AuthService } from '../../core/services/auth.service';
 import { UserService } from '@core/services/user.service';
 import { InvitationService } from '@core/services/invitation.service';
@@ -16,7 +38,10 @@ import { TenantService } from '@core/services/tenant.service';
 import { ThemeService } from '@core/services/theme.service';
 import { TenantBrandingService } from '@core/services/tenant-branding.service';
 import { CopilotService } from '@core/services/copilot.service';
+import { CommandPaletteService } from '@core/services/command-palette.service';
 import { CopilotSidebarComponent } from '@shared/components/copilot-sidebar/copilot-sidebar.component';
+import { CommandPaletteComponent } from '@shared/components/command-palette/command-palette.component';
+import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
 import { ApiMessages } from '@core/constants/api-messages';
 @Component({
   imports: [
@@ -24,11 +49,18 @@ import { ApiMessages } from '@core/constants/api-messages';
     RouterLink,
     RouterLinkActive,
     CommonModule,
+    FastAvatarComponent,
+    FastButtonComponent,
+    FastKbdComponent,
     FastMenuComponent,
     FastMenuItemComponent,
     FastMenuSeparatorComponent,
+    FastStatusBadgeComponent,
     FastIconComponent,
+    FastTooltipComponent,
     CopilotSidebarComponent,
+    CommandPaletteComponent,
+    BrandMarkComponent,
   ],
   selector: 'app-employee-layout',
 
@@ -42,12 +74,25 @@ export class EmployeeLayout {
   public themeService = inject(ThemeService);
   public brandingService = inject(TenantBrandingService);
   public copilotService = inject(CopilotService);
+  public commandPalette = inject(CommandPaletteService);
   private invitationService = inject(InvitationService);
   private toastService = inject(FastUiToastService);
   protected readonly buildingIcon = Building2;
   protected readonly userIcon = User;
   protected readonly plusIcon = Plus;
   protected readonly chevronDownIcon = ChevronDown;
+  protected readonly chevronLeftIcon = ChevronLeft;
+  protected readonly chevronRightIcon = ChevronRight;
+  protected readonly messageIcon = MessageSquare;
+  protected readonly bookmarkIcon = Bookmark;
+  protected readonly sunIcon = Sun;
+  protected readonly moonIcon = Moon;
+  protected readonly logoutIcon = LogOut;
+  protected readonly menuIcon = Menu;
+  protected readonly closeIcon = X;
+  protected readonly searchIcon = Search;
+  protected readonly sparklesIcon = Sparkles;
+  protected readonly mailIcon = Mail;
   isAccepting = signal(false);
   isSidebarExpanded = signal(true);
   isMobileDrawerOpen = signal(false);

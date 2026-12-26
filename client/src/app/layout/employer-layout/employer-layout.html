@@ -1,25 +1,32 @@
 <div class="flex flex-col md:flex-row h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-white overflow-hidden">
-  
+
   <!-- Desktop Collapsible Sidebar -->
-  <aside class="md:flex-none flex-col p-4 bg-slate-950 text-white transition-all duration-300 border-r border-white/10 hidden md:flex relative z-20 shadow-xl"
-         [class.md:w-64]="isSidebarExpanded()" [class.md:w-20]="!isSidebarExpanded()" [class.items-center]="!isSidebarExpanded()">
-    
+  <aside
+    class="md:flex-none flex-col p-3.5 bg-slate-950 text-white transition-all duration-300 border-r border-white/10 hidden md:flex relative z-20 shadow-xl"
+    [class.md:w-58]="isSidebarExpanded()"
+    [class.md:w-16]="!isSidebarExpanded()"
+    [class.items-center]="!isSidebarExpanded()"
+  >
     <!-- Expand/Collapse Toggle Button -->
-    <button type="button" 
-            class="absolute -right-3 top-6 w-6 h-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full hidden md:flex items-center justify-center text-slate-400 hover:text-white cursor-pointer z-30 transition-all shadow-md"
-            (click)="isSidebarExpanded.set(!isSidebarExpanded())"
-            [title]="isSidebarExpanded() ? 'Collapse sidebar' : 'Expand sidebar'">
-      <i class="pi text-xs" [class.pi-chevron-left]="isSidebarExpanded()" [class.pi-chevron-right]="!isSidebarExpanded()"></i>
-    </button>
+    <fast-tooltip [content]="isSidebarExpanded() ? 'Collapse sidebar' : 'Expand sidebar'" placement="end">
+      <button
+        type="button"
+        class="absolute -right-3 top-5 w-6 h-6 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-full hidden md:flex items-center justify-center text-slate-400 hover:text-white cursor-pointer z-30 transition-all shadow-md"
+        (click)="isSidebarExpanded.set(!isSidebarExpanded())"
+        [attr.aria-label]="isSidebarExpanded() ? 'Collapse sidebar' : 'Expand sidebar'"
+      >
+        <fast-icon [icon]="isSidebarExpanded() ? chevronLeftIcon : chevronRightIcon" className="w-3.5 h-3.5" />
+      </button>
+    </fast-tooltip>
 
     <!-- Brand / Logo -->
-    <div class="flex items-center gap-3 min-h-12 w-full" [class.justify-center]="!isSidebarExpanded()">
+    <div class="flex items-center gap-2.5 min-h-10 w-full" [class.justify-center]="!isSidebarExpanded()">
       @if (themeService.isDarkMode() && brandingService.currentBranding()?.logoUrlDark) {
-        <img [src]="brandingService.currentBranding()?.logoUrlDark" alt="Logo" class="h-8 max-w-full object-contain">
+        <img [src]="brandingService.currentBranding()?.logoUrlDark" alt="Logo" class="h-7 max-w-full object-contain">
       } @else if (brandingService.currentBranding()?.logoUrl) {
-        <img [src]="brandingService.currentBranding()?.logoUrl" alt="Logo" class="h-8 max-w-full object-contain">
+        <img [src]="brandingService.currentBranding()?.logoUrl" alt="Logo" class="h-7 max-w-full object-contain">
       } @else {
-        <div class="flex items-center justify-center w-8 h-8 bg-linear-to-br from-primary-500 to-indigo-600 rounded-lg font-extrabold text-white text-base shadow-sm shrink-0">N</div>
+        <app-brand-mark sizeClass="size-8" [decorative]="isSidebarExpanded()" />
         <div [class.hidden]="!isSidebarExpanded()" class="min-w-0">
           <div class="text-sm font-extrabold tracking-tight leading-tight text-white">Normora</div>
           <div class="text-[11px] text-slate-400 font-medium">Enterprise Admin</div>
@@ -29,10 +36,13 @@
 
     <!-- Workspace Switcher Pill -->
     @if (activeWorkspace()) {
-      <div class="items-center gap-2.5 p-2.5 my-5 bg-white/5 hover:bg-white/8 border border-white/10 rounded-xl hidden md:flex transition-colors w-full" 
-           [class.flex-col]="!isSidebarExpanded()" [class.p-2]="!isSidebarExpanded()">
-        <div class="flex items-center justify-center w-8 h-8 rounded-lg bg-primary-500/20 text-primary-400 font-bold text-xs shrink-0 border border-primary-500/30">
-          <i [class]="activeWorkspace()?.isPersonal ? 'pi pi-user' : 'pi pi-building'"></i>
+      <div
+        class="items-center gap-2 p-2 my-4 bg-white/5 hover:bg-white/8 border border-white/10 rounded-xl hidden md:flex transition-colors w-full"
+        [class.flex-col]="!isSidebarExpanded()"
+        [class.p-1.5]="!isSidebarExpanded()"
+      >
+        <div class="flex items-center justify-center w-7 h-7 rounded-lg bg-primary-500/20 text-primary-400 font-bold text-xs shrink-0 border border-primary-500/30">
+          <fast-icon [icon]="activeWorkspace()?.isPersonal ? userIcon : buildingIcon" className="w-3.5 h-3.5" />
         </div>
         <div class="min-w-0 flex-1 relative" [class.hidden]="!isSidebarExpanded()">
           <fast-menu placement="bottom-start" ariaLabel="Switch workspace" className="w-full block">
@@ -62,153 +72,163 @@
             </fast-menu-item>
           </fast-menu>
         </div>
-        <a routerLink="/onboarding" 
-           class="flex items-center justify-center flex-none w-7 h-7 bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white rounded-lg transition-colors cursor-pointer" 
-           title="Create workspace" 
-           [class.hidden]="!isSidebarExpanded()">
-          <i class="pi pi-plus text-xs"></i>
-        </a>
+        <fast-tooltip content="Create workspace" placement="bottom" [disabled]="!isSidebarExpanded()">
+          <a
+            routerLink="/onboarding"
+            class="flex items-center justify-center flex-none w-7 h-7 bg-white/10 hover:bg-white/20 text-slate-300 hover:text-white rounded-lg transition-colors cursor-pointer"
+            aria-label="Create workspace"
+            [class.hidden]="!isSidebarExpanded()"
+          >
+            <fast-icon [icon]="plusIcon" className="w-3.5 h-3.5" />
+          </a>
+        </fast-tooltip>
       </div>
     }
 
     <!-- Navigation Menu -->
-    <nav class="flex-1 w-full space-y-1 overflow-y-auto custom-scrollbar" aria-label="Employer navigation">
-      
-      <!-- Group: Workspace -->
-      <div class="px-3 mb-1 text-[10px] font-bold text-slate-500 uppercase tracking-widest" [class.hidden]="!isSidebarExpanded()">
+    <nav class="flex-1 w-full space-y-0.5 overflow-y-auto custom-scrollbar" aria-label="Employer navigation">
+      <div class="px-2.5 mb-1 text-[10px] font-bold text-slate-500 uppercase tracking-widest" [class.hidden]="!isSidebarExpanded()">
         Workspace
       </div>
 
-      <a
-        [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'dashboard']"
-        routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
-        [routerLinkActiveOptions]="{ exact: true }"
-        class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
-        [class.justify-center]="!isSidebarExpanded()"
-        title="Overview"
-      >
-        <i class="pi pi-home text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-        <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Overview</span>
-      </a>
+      <fast-tooltip content="Overview" placement="end" [disabled]="isSidebarExpanded()">
+        <a
+          [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'dashboard']"
+          routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+          [routerLinkActiveOptions]="{ exact: true }"
+          class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+          [class.justify-center]="!isSidebarExpanded()"
+        >
+          <fast-icon [icon]="homeIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+          <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Overview</span>
+        </a>
+      </fast-tooltip>
 
-      <a 
-        [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'documents']" 
-        routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-        class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-        [class.justify-center]="!isSidebarExpanded()"
-        title="Documents"
-      >
-        <i class="pi pi-file text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-        <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Documents</span>
-      </a>
+      <fast-tooltip content="Documents" placement="end" [disabled]="isSidebarExpanded()">
+        <a
+          [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'documents']"
+          routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+          class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+          [class.justify-center]="!isSidebarExpanded()"
+        >
+          <fast-icon [icon]="fileTextIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+          <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Documents</span>
+        </a>
+      </fast-tooltip>
 
-      <button 
-        type="button"
-        (click)="copilotService.openExpanded()" 
-        class="w-full flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white border-l-[3px] border-transparent transition-all group text-left cursor-pointer" 
-        [class.justify-center]="!isSidebarExpanded()"
-        title="Copilot & Conversations"
-      >
-        <i class="pi pi-comments text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-        <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Copilot</span>
-      </button>
+      <fast-tooltip content="Copilot & Conversations" placement="end" [disabled]="isSidebarExpanded()">
+        <button
+          type="button"
+          (click)="copilotService.openExpanded()"
+          class="w-full flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white border-l-[3px] border-transparent transition-all group text-left cursor-pointer"
+          [class.justify-center]="!isSidebarExpanded()"
+        >
+          <fast-icon [icon]="messageIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+          <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Copilot</span>
+        </button>
+      </fast-tooltip>
 
       @if (!activeWorkspace()?.isPersonal) {
-        <a 
-          [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'employees']" 
-          routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-          class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-          [class.justify-center]="!isSidebarExpanded()"
-          title="Employees"
-        >
-          <i class="pi pi-users text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-          <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Employees</span>
-        </a>
+        <fast-tooltip content="Employees" placement="end" [disabled]="isSidebarExpanded()">
+          <a
+            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'employees']"
+            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+            class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+            [class.justify-center]="!isSidebarExpanded()"
+          >
+            <fast-icon [icon]="usersIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Employees</span>
+          </a>
+        </fast-tooltip>
 
-        <!-- Group: Organization & Settings -->
-        <div class="mt-4 pt-3 border-t border-white/10">
-          <div class="px-3 mb-1 text-[10px] font-bold text-slate-500 uppercase tracking-widest" [class.hidden]="!isSidebarExpanded()">
+        <!-- Group: Administration -->
+        <div class="mt-3 pt-2.5 border-t border-white/10 space-y-0.5">
+          <div class="px-2.5 mb-1 text-[10px] font-bold text-slate-500 uppercase tracking-widest" [class.hidden]="!isSidebarExpanded()">
             Administration
           </div>
 
-          <a 
-            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'departments']" 
-            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-            class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-            [class.justify-center]="!isSidebarExpanded()"
-            title="Departments"
-          >
-            <i class="pi pi-building text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Departments</span>
-          </a>
+          <fast-tooltip content="Departments" placement="end" [disabled]="isSidebarExpanded()">
+            <a
+              [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'departments']"
+              routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+              class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+              [class.justify-center]="!isSidebarExpanded()"
+            >
+              <fast-icon [icon]="buildingIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+              <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Departments</span>
+            </a>
+          </fast-tooltip>
 
-          <a 
-            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'user-groups']" 
-            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-            class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-            [class.justify-center]="!isSidebarExpanded()"
-            title="User Groups"
-          >
-            <i class="pi pi-shield text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">User Groups</span>
-          </a>
+          <fast-tooltip content="User Groups" placement="end" [disabled]="isSidebarExpanded()">
+            <a
+              [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'user-groups']"
+              routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+              class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+              [class.justify-center]="!isSidebarExpanded()"
+            >
+              <fast-icon [icon]="shieldIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+              <span [class.hidden]="!isSidebarExpanded()" class="text-xs">User Groups</span>
+            </a>
+          </fast-tooltip>
 
-          <a 
-            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'branding']" 
-            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-            class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-            [class.justify-center]="!isSidebarExpanded()"
-            title="Branding & Theme"
-          >
-            <i class="pi pi-palette text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Branding & Theme</span>
-          </a>
+          <fast-tooltip content="Branding & Theme" placement="end" [disabled]="isSidebarExpanded()">
+            <a
+              [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'branding']"
+              routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+              class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+              [class.justify-center]="!isSidebarExpanded()"
+            >
+              <fast-icon [icon]="paletteIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+              <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Branding & Theme</span>
+            </a>
+          </fast-tooltip>
 
-          <a 
-            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'audit-logs']" 
-            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-            class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-            [class.justify-center]="!isSidebarExpanded()"
-            title="Audit Logs"
-          >
-            <i class="pi pi-list-check text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Audit Logs</span>
-          </a>
+          <fast-tooltip content="Audit Logs" placement="end" [disabled]="isSidebarExpanded()">
+            <a
+              [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'audit-logs']"
+              routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+              class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+              [class.justify-center]="!isSidebarExpanded()"
+            >
+              <fast-icon [icon]="auditIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+              <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Audit Logs</span>
+            </a>
+          </fast-tooltip>
 
-          <a 
-            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'subscription']" 
-            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-            class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-            [class.justify-center]="!isSidebarExpanded()"
-            title="Subscription & Plans"
-          >
-            <i class="pi pi-sparkles text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Subscription & Plans</span>
-          </a>
+          <fast-tooltip content="Subscription & Plans" placement="end" [disabled]="isSidebarExpanded()">
+            <a
+              [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'subscription']"
+              routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+              class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+              [class.justify-center]="!isSidebarExpanded()"
+            >
+              <fast-icon [icon]="billingIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+              <span [class.hidden]="!isSidebarExpanded()" class="text-xs">Subscription & Plans</span>
+            </a>
+          </fast-tooltip>
         </div>
       }
 
-      <div class="mt-4 pt-3 border-t border-white/10">
-        <a 
-          [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'profile']" 
-          routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold" 
-          class="flex items-center gap-3 min-h-10 px-3 py-2 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group" 
-          [class.justify-center]="!isSidebarExpanded()"
-          title="Account Profile"
-        >
-          <i class="pi pi-user text-base w-4 text-slate-400 group-hover:text-primary-400 transition-colors"></i>
-          <span [class.hidden]="!isSidebarExpanded()" class="text-xs">My Profile</span>
-        </a>
+      <div class="mt-3 pt-2.5 border-t border-white/10">
+        <fast-tooltip content="My Profile" placement="end" [disabled]="isSidebarExpanded()">
+          <a
+            [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'profile']"
+            routerLinkActive="bg-primary-500/15! text-white! border-l-primary-500! font-semibold"
+            class="flex items-center gap-2.5 min-h-9 px-2.5 py-1.5 rounded-lg text-slate-400 hover:bg-white/5 hover:text-white no-underline border-l-[3px] border-transparent transition-all group"
+            [class.justify-center]="!isSidebarExpanded()"
+          >
+            <fast-icon [icon]="userIcon" className="w-4 h-4 text-slate-400 group-hover:text-primary-400 transition-colors shrink-0" />
+            <span [class.hidden]="!isSidebarExpanded()" class="text-xs">My Profile</span>
+          </a>
+        </fast-tooltip>
       </div>
     </nav>
 
     <!-- Bottom User Profile & Actions -->
-    <div class="hidden md:flex flex-col gap-3 mt-auto pt-4 border-t border-white/10 w-full" [class.items-center]="!isSidebarExpanded()">
+    <div class="hidden md:flex flex-col gap-2.5 mt-auto pt-3 border-t border-white/10 w-full" [class.items-center]="!isSidebarExpanded()">
       @if (userService.currentUser(); as user) {
-        <div class="flex items-center gap-3 min-w-0 px-1">
-          <div class="flex items-center justify-center flex-none w-9 h-9 bg-linear-to-tr from-primary-600 to-indigo-500 text-white font-bold rounded-lg text-sm shadow-sm">
-            {{ user.displayName.charAt(0) || 'U' }}
-          </div>
+        <div class="flex items-center gap-2.5 min-w-0 px-1">
+          <fast-avatar [name]="user.displayName || user.email" size="small" tone="solid" shape="rounded" />
           <div class="min-w-0 flex-1" [class.hidden]="!isSidebarExpanded()">
             <div class="text-xs font-bold truncate text-white leading-tight">{{ user.displayName }}</div>
             <div class="text-[10px] text-slate-400 truncate leading-none mt-0.5">{{ user.email }}</div>
@@ -216,20 +236,28 @@
         </div>
       }
       <div class="flex gap-2 w-full" [class.flex-col]="!isSidebarExpanded()">
-        <button type="button" 
-                class="flex-none flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer" 
-                (click)="themeService.toggleTheme()" 
-                [title]="themeService.isDarkMode() ? 'Switch to Light mode' : 'Switch to Dark mode'">
-          <i [class]="themeService.isDarkMode() ? 'pi pi-moon text-xs' : 'pi pi-sun text-xs'"></i>
-        </button>
-        <button type="button" 
-                class="flex-1 flex items-center justify-center gap-2 h-8 px-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/30 transition-colors cursor-pointer" 
-                (click)="logout()" 
-                title="Sign out" 
-                [class.w-8]="!isSidebarExpanded()">
-          <i class="pi pi-sign-out text-xs"></i>
-          <span [class.hidden]="!isSidebarExpanded()" class="text-xs font-medium">Sign out</span>
-        </button>
+        <fast-tooltip [content]="themeService.isDarkMode() ? 'Switch to Light mode' : 'Switch to Dark mode'" placement="end">
+          <button
+            type="button"
+            class="flex-none flex items-center justify-center w-8 h-8 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
+            (click)="themeService.toggleTheme()"
+            [attr.aria-label]="themeService.isDarkMode() ? 'Switch to Light mode' : 'Switch to Dark mode'"
+          >
+            <fast-icon [icon]="themeService.isDarkMode() ? moonIcon : sunIcon" className="w-3.5 h-3.5" />
+          </button>
+        </fast-tooltip>
+        <fast-tooltip content="Sign out" placement="end" [disabled]="isSidebarExpanded()">
+          <button
+            type="button"
+            class="flex-1 flex items-center justify-center gap-2 h-8 px-2 rounded-lg bg-white/5 border border-white/10 text-slate-300 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/30 transition-colors cursor-pointer"
+            (click)="logout()"
+            aria-label="Sign out"
+            [class.w-8]="!isSidebarExpanded()"
+          >
+            <fast-icon [icon]="logoutIcon" className="w-3.5 h-3.5" />
+            <span [class.hidden]="!isSidebarExpanded()" class="text-xs font-medium">Sign out</span>
+          </button>
+        </fast-tooltip>
       </div>
     </div>
   </aside>
@@ -237,11 +265,13 @@
   <!-- Mobile Top Bar with Hamburger Trigger -->
   <div class="md:hidden flex items-center justify-between p-3 px-4 bg-slate-950 text-white border-b border-white/10 z-20">
     <div class="flex items-center gap-3">
-      <button type="button" 
-              class="w-9 h-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
-              (click)="toggleMobileDrawer()"
-              aria-label="Toggle navigation drawer">
-        <i class="pi pi-bars text-base"></i>
+      <button
+        type="button"
+        class="w-9 h-9 flex items-center justify-center rounded-lg bg-white/10 hover:bg-white/20 text-white cursor-pointer transition-colors"
+        (click)="toggleMobileDrawer()"
+        aria-label="Toggle navigation drawer"
+      >
+        <fast-icon [icon]="menuIcon" className="w-4 h-4" />
       </button>
       <div class="flex items-center gap-2">
         @if (themeService.isDarkMode() && brandingService.currentBranding()?.logoUrlDark) {
@@ -249,21 +279,35 @@
         } @else if (brandingService.currentBranding()?.logoUrl) {
           <img [src]="brandingService.currentBranding()?.logoUrl" alt="Logo" class="h-6 max-w-full object-contain">
         } @else {
-          <div class="flex items-center justify-center w-6 h-6 bg-primary-600 rounded font-extrabold text-xs text-white">N</div>
+          <app-brand-mark sizeClass="size-6" />
           <span class="text-sm font-extrabold text-white">Normora</span>
         }
       </div>
     </div>
     <div class="flex items-center gap-2">
-      <button type="button" 
-              class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:text-white"
-              (click)="themeService.toggleTheme()">
-        <i [class]="themeService.isDarkMode() ? 'pi pi-moon text-xs' : 'pi pi-sun text-xs'"></i>
+      <button
+        type="button"
+        class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+        (click)="commandPalette.open()"
+        aria-label="Open quick search"
+      >
+        <fast-icon [icon]="searchIcon" className="w-3.5 h-3.5" />
       </button>
-      <button type="button" 
-              class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white" 
-              (click)="logout()">
-        <i class="pi pi-sign-out text-xs"></i>
+      <button
+        type="button"
+        class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-slate-300 hover:text-white cursor-pointer"
+        (click)="themeService.toggleTheme()"
+        aria-label="Toggle theme"
+      >
+        <fast-icon [icon]="themeService.isDarkMode() ? moonIcon : sunIcon" className="w-3.5 h-3.5" />
+      </button>
+      <button
+        type="button"
+        class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-white cursor-pointer"
+        (click)="logout()"
+        aria-label="Sign out"
+      >
+        <fast-icon [icon]="logoutIcon" className="w-3.5 h-3.5" />
       </button>
     </div>
   </div>
@@ -272,18 +316,16 @@
   @if (isMobileDrawerOpen()) {
     <div class="fixed inset-0 z-40 bg-black/60 backdrop-blur-xs md:hidden" (click)="closeMobileDrawer()"></div>
     <div class="fixed inset-y-0 left-0 z-50 w-72 bg-slate-950 text-white p-5 flex flex-col shadow-2xl md:hidden animate-in slide-in-from-left duration-200">
-      
       <div class="flex items-center justify-between pb-4 border-b border-white/10">
         <div class="flex items-center gap-2">
-          <div class="flex items-center justify-center w-7 h-7 bg-primary-600 rounded-lg font-bold text-white text-xs">N</div>
+          <app-brand-mark sizeClass="size-7" />
           <span class="font-extrabold text-sm text-white">Normora</span>
         </div>
-        <button type="button" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-slate-400 hover:text-white" (click)="closeMobileDrawer()">
-          <i class="pi pi-times text-sm"></i>
+        <button type="button" class="w-8 h-8 flex items-center justify-center rounded-lg bg-white/10 text-slate-400 hover:text-white" (click)="closeMobileDrawer()" aria-label="Close navigation drawer">
+          <fast-icon [icon]="closeIcon" className="w-4 h-4" />
         </button>
       </div>
 
-      <!-- Mobile Workspace Switcher -->
       @if (activeWorkspace()) {
         <div class="p-3 my-4 bg-white/5 border border-white/10 rounded-xl">
           <div class="text-[10px] text-slate-400 uppercase font-bold tracking-wider mb-1">Active Workspace</div>
@@ -292,43 +334,42 @@
         </div>
       }
 
-      <!-- Mobile Nav Links -->
       <nav class="flex-1 space-y-1 overflow-y-auto custom-scrollbar my-2" (click)="closeMobileDrawer()">
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'dashboard']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" [routerLinkActiveOptions]="{ exact: true }" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-home text-base"></i> Overview
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'dashboard']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" [routerLinkActiveOptions]="{ exact: true }" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="homeIcon" className="w-4 h-4" /> Overview
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'documents']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-file text-base"></i> Documents
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'documents']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="fileTextIcon" className="w-4 h-4" /> Documents
         </a>
         <button type="button" (click)="copilotService.openExpanded()" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 hover:bg-white/5 text-sm text-left cursor-pointer">
-          <i class="pi pi-comments text-base"></i> Copilot & Conversations
+          <fast-icon [icon]="messageIcon" className="w-4 h-4" /> Copilot & Conversations
         </button>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'employees']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-users text-base"></i> Employees
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'employees']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="usersIcon" className="w-4 h-4" /> Employees
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'departments']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-building text-base"></i> Departments
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'departments']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="buildingIcon" className="w-4 h-4" /> Departments
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'user-groups']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-shield text-base"></i> User Groups
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'user-groups']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="shieldIcon" className="w-4 h-4" /> User Groups
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'branding']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-palette text-base"></i> Branding & Theme
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'branding']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="paletteIcon" className="w-4 h-4" /> Branding & Theme
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'audit-logs']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-list-check text-base"></i> Audit Logs
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'audit-logs']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="auditIcon" className="w-4 h-4" /> Audit Logs
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'subscription']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-sparkles text-base"></i> Subscription & Plans
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'settings', 'subscription']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="billingIcon" className="w-4 h-4" /> Subscription & Plans
         </a>
-        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'profile']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm">
-          <i class="pi pi-user text-base"></i> Profile
+        <a [routerLink]="['/app/workspaces', activeWorkspace()?.tenantSlug, 'employer', 'profile']" routerLinkActive="bg-primary-600/30! text-white! font-semibold" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-slate-300 text-sm no-underline">
+          <fast-icon [icon]="userIcon" className="w-4 h-4" /> Profile
         </a>
       </nav>
 
       <div class="pt-4 border-t border-white/10">
         <button type="button" class="flex items-center gap-2 w-full px-3 py-2 rounded-lg bg-white/5 hover:bg-red-500/20 text-slate-300 hover:text-red-300 text-sm transition-colors cursor-pointer" (click)="logout()">
-          <i class="pi pi-sign-out text-sm"></i> Sign out
+          <fast-icon [icon]="logoutIcon" className="w-4 h-4" /> Sign out
         </button>
       </div>
     </div>
@@ -336,56 +377,83 @@
 
   <!-- Main Work Area -->
   <div class="flex-1 flex flex-col min-w-0 h-full overflow-hidden">
-    
-    <!-- Desktop Top Header Bar (Atlassian / ClickUp Style) -->
-    <header class="hidden md:flex items-center justify-between px-6 py-3 bg-white/70 dark:bg-slate-900/80 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex-none z-10">
+
+    <!-- Desktop Top Header Bar -->
+    <header class="hidden md:flex items-center justify-between px-5 py-2.5 bg-white/75 dark:bg-slate-900/85 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 flex-none z-10 gap-3">
       <div class="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-        <i class="pi pi-building text-slate-400"></i>
+        <fast-icon [icon]="buildingIcon" className="w-3.5 h-3.5 text-slate-400" />
         <span class="font-bold text-slate-800 dark:text-slate-200">{{ activeWorkspace()?.tenantName }}</span>
         <span>/</span>
         <span class="text-primary-600 dark:text-primary-400 font-semibold">Admin Console</span>
       </div>
 
-      <div class="flex items-center gap-3">
-        <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 text-[11px] font-semibold">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
-          Knowledge Engine Online
-        </div>
+      <div class="flex items-center gap-2.5">
+        <button
+          type="button"
+          (click)="commandPalette.open()"
+          class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-slate-100/80 dark:bg-slate-800 hover:bg-slate-200/70 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 text-xs text-slate-500 dark:text-slate-300 cursor-pointer transition-colors"
+          aria-label="Open command palette"
+        >
+          <fast-icon [icon]="searchIcon" className="w-3.5 h-3.5" />
+          <span class="hidden lg:inline">Quick jump...</span>
+          <fast-kbd [keys]="['Ctrl', 'K']" />
+        </button>
+
+        <fast-status-badge
+          size="small"
+          tone="success"
+          label="Knowledge Engine Online"
+          [dot]="true"
+          className="hidden lg:inline-flex"
+        />
+
         <button
           type="button"
           (click)="copilotService.open()"
-          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-linear-to-r from-primary-600 via-indigo-600 to-purple-600 hover:from-primary-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-xs hover:shadow-primary-500/20 cursor-pointer transition-all duration-200 border border-white/10"
+          class="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-linear-to-r from-primary-600 via-indigo-600 to-purple-600 hover:from-primary-500 hover:to-indigo-500 text-white text-xs font-semibold shadow-xs cursor-pointer transition-all duration-200 border border-white/10"
         >
-          <i class="pi pi-sparkles text-xs"></i>
+          <fast-icon [icon]="sparklesIcon" className="w-3.5 h-3.5" />
           <span>Ask Copilot</span>
-          <kbd class="hidden lg:inline-block px-1 py-0.2 bg-white/20 rounded text-[9px] font-mono">Ctrl+J</kbd>
+          <fast-kbd [keys]="['Ctrl', 'J']" className="hidden lg:inline-flex bg-white/20! text-white! border-white/25!" />
         </button>
       </div>
     </header>
 
     <!-- Main Scrollable Area -->
-    <main class="flex-1 min-w-0 overflow-y-auto scroll-smooth overscroll-y-contain p-4 md:p-6 custom-scrollbar">
+    <main class="flex-1 min-w-0 overflow-y-auto scroll-smooth overscroll-y-contain p-4 md:p-5 custom-scrollbar">
       @if (userService.currentUser()?.pendingInvitations; as invites) {
         @if (invites.length > 0) {
           <div class="bg-linear-to-r from-primary-600 to-indigo-700 rounded-xl p-3.5 mb-5 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md shadow-primary-500/20 border border-primary-500/40">
             <div class="flex items-center gap-3">
               <div class="w-8 h-8 rounded-lg bg-white/20 flex items-center justify-center shrink-0">
-                <i class="pi pi-envelope text-white text-base"></i>
+                <fast-icon [icon]="mailIcon" className="w-4 h-4 text-white" />
               </div>
               <div>
                 <div class="font-bold text-xs sm:text-sm">Pending Workspace Invitations</div>
-                <div class="text-[11px] text-white/80">You have been invited to join {{ invites.length }} workspace(s).</div>
+                <div class="text-[11px] text-white/85">You have been invited to join {{ invites.length }} workspace(s).</div>
               </div>
             </div>
             <div class="flex gap-2 flex-wrap self-start sm:self-auto">
               @for (invite of invites; track invite.token) {
                 <div class="flex gap-1.5">
-                  <button (click)="acceptInvite(invite.token)" [disabled]="isAccepting()" class="px-3 py-1 bg-white dark:bg-slate-900 text-primary-600 hover:bg-primary-50 text-xs font-bold rounded-lg shadow-sm transition-colors disabled:opacity-50 cursor-pointer">
+                  <fast-button
+                    variant="outline"
+                    size="small"
+                    [disabled]="isAccepting()"
+                    className="bg-white! text-primary-700! border-white! hover:bg-primary-50!"
+                    (clicked)="acceptInvite(invite.token)"
+                  >
                     Join {{ invite.tenantName }}
-                  </button>
-                  <button (click)="rejectInvite(invite.token)" [disabled]="isAccepting()" class="px-3 py-1 bg-transparent border border-white/30 text-white hover:bg-white/10 text-xs font-bold rounded-lg transition-colors disabled:opacity-50 cursor-pointer">
+                  </fast-button>
+                  <fast-button
+                    variant="outline"
+                    size="small"
+                    [disabled]="isAccepting()"
+                    className="bg-transparent! text-white! border-white/35! hover:bg-white/10!"
+                    (clicked)="rejectInvite(invite.token)"
+                  >
                     Decline
-                  </button>
+                  </fast-button>
                 </div>
               }
             </div>
@@ -396,6 +464,7 @@
     </main>
   </div>
 
-  <!-- Omnipresent AI Copilot Sidebar -->
-  <app-copilot-sidebar></app-copilot-sidebar>
+  <!-- Global Command Palette & Copilot Sidebar -->
+  <app-command-palette role="employer" />
+  <app-copilot-sidebar />
 </div>
