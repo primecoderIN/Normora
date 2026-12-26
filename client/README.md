@@ -28,7 +28,7 @@ Welcome to the frontend application for **Normora**. The client is an enterprise
    - Dynamic workspace branding (custom hex colors, logos, favicons) loaded per tenant and bound to CSS custom properties at runtime.
 4. **Tailwind CSS v4 & Fast UI Hybrid Theming (`compact` SaaS Density)**:
    - Configured globally in `app.config.ts` with `provideFastUi({ density: 'compact', ... })` and mounted at root in `<fast-design-system-provider>` with live `[themeMode]` and `[theme]="brandingService.fastTheme()"` (`createTheme(...)` combining contrast-safe tenant hex branding with crisp compact typography/sidebar tokens).
-   - Desktop viewport `rem` calibration (`14.5px` base at `min-width: 768px` in `styles.css`) keeps cards, tables, and sidebars crisp without an oversized/zoomed appearance.
+   - Desktop viewport `rem` calibration (`14px` integer base at `min-width: 768px` in `styles.css`) keeps cards, tables, and sidebars crisp without fractional subpixel rounding jitter or an oversized/zoomed appearance.
    - Dark mode synchronized across Fast UI (`data-theme="dark"`) and Tailwind utility classes (`@custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));`).
    - Tailwind v4 important syntax compliance (`class!` instead of legacy `!class`).
 5. **Centralized Interceptor Pipeline**:
@@ -44,26 +44,27 @@ Welcome to the frontend application for **Normora**. The client is an enterprise
 
 ```
 client/src/app/
-├── core/                         # Singleton services, guards, interceptors, and models
-│   ├── constants/                # Centralized string constants (ApiMessages, RoutePaths)
+├── core/                         # Singleton services, guards, interceptors, constants, utilities, and models
+│   ├── constants/                # Centralized constants (ApiMessages, AppRoutes, StorageKeys, TenantRoles)
 │   ├── guards/                   # Angular route guards (WorkspaceGuard, RoleGuard, AuthGuard)
-│   ├── interceptors/             # HTTP pipeline interceptors (ApiInterceptor, TenantInterceptor)
+│   ├── interceptors/             # HTTP pipeline interceptors (ApiInterceptor, TenantInterceptor, CsrfInterceptor)
 │   ├── models/                   # Strict TypeScript domain interfaces and DTOs
-│   └── services/                 # Cross-cutting core services (AuthService, TenantService, ThemeService)
+│   ├── services/                 # Cross-cutting core services (AuthService, UserService, TenantBrandingService, ThemeService, ConversationStreamService)
+│   └── utils/                    # Shared pure utilities (format.utils, download.utils, workspace-navigation.utils, conversation-stream.reducer)
 ├── features/                     # Domain feature slices (lazy-loaded routes)
 │   ├── public/                   # Server-rendered SEO public site (/, /how-it-works, /features, /faq, /contact, /privacy-policy, /terms-of-service)
 │   ├── auth/                     # BFF authentication callback handler
 │   ├── employee/                 # Employee knowledge portal
-│   │   ├── ask/                  # Multi-turn Conversational RAG, citations drawer, suggestions
+│   │   ├── conversations/        # Multi-turn Conversational RAG, citations drawer, suggestions, read-only share snapshots
 │   │   ├── profile/              # User profile, account preferences, joined workspaces
-│   │   └── saved/                # Bookmarked answers with multi-format export (PDF, Word, Markdown)
+│   │   └── saved-answers/        # Bookmarked answers with expand/collapse and multi-format export (PDF, Word, Markdown)
 │   └── employer/                 # Employer management portal
 │       ├── dashboard/            # Workspace usage telemetry, storage metrics, active users
 │       ├── documents/            # Document uploads, version history, processing status
 │       ├── employees/            # Team roster, invitations, role assignments, department mappings
-│       └── settings/             # White-label branding, departments, user groups, audit logs, billing
-├── layout/                       # Application shell components (Sidebar, TopNav, WorkspaceSwitcher)
-└── shared/                       # Reusable UI widgets, pipes, directives, and empty-state components
+│       └── settings/             # White-label branding, departments, user groups, audit logs, billing (facade + tier/sidebar slices)
+├── layout/                       # Application shell (EmployerLayout, EmployeeLayout) + shared WorkspaceSwitcher, WorkspaceTopbar, PendingInvitationsBanner
+└── shared/                       # Reusable UI widgets, A2UI cards, ChatMessageBubble/ChatActionCard, CopilotSidebar, CommandPalette, ChunkPreviewDrawer
 ```
 
 ---
@@ -105,8 +106,8 @@ npm test --prefix client
 ## 🛡️ Coding Guidelines & Quality Standards
 
 When contributing to the client codebase, adhere strictly to the following standards:
-- **No Magic Strings**: All error toasts, confirmation prompts, and user-facing notifications must use `ApiMessages` from `client/src/app/core/constants/api-messages.ts`.
-- **Strict Typing**: Never use `any` or `unknown` without explicit type narrowing. Define typed DTOs matching backend MediatR contracts.
+- **No Magic Strings**: All error toasts, confirmation prompts, storage keys, and user-facing notifications must use `ApiMessages` (`client/src/app/core/constants/api-messages.ts`) and `StorageKeys` (`client/src/app/core/constants/storage-keys.ts`).
+- **Strict Typing & OnPush**: Never use `any`; prefer `ChangeDetectionStrategy.OnPush`, `takeUntilDestroyed`, and pure shared utilities (`core/utils/`). Zero legacy PrimeIcons (`pi pi-*`) — render all icons via `@primecoderin/fast-ui-angular` + `lucide`.
 - **Mobile-First Responsiveness**: Ensure all views are responsive across mobile, tablet, and desktop (`sm:`, `md:`, `lg:` modifiers).
 - **Tailwind v4 Important Modifier**: Always write `class!` (e.g., `border-none!`, `shadow-none!`), never `!class`.
 - **Accessible & Semantic HTML**: Use semantic tags (`<header>`, `<main>`, `<article>`, `<section>`, `<nav>`) and include descriptive `alt` tags on all visual assets.

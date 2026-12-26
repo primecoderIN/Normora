@@ -156,9 +156,8 @@ Because `Normora.Worker` (which executes background ingestion jobs) and `Normora
 
 ### Angular Route Guard Synchronization
 The SPA's routing decisions (`AuthGuard`) rely on the authentication state provided by the BFF (`/bff/user`). Because the BFF network check is asynchronous, `AuthGuard` must wait for the initial check to complete before executing.
-- If `AuthGuard` evaluates the state before the check completes (e.g., during a hard page reload), it will incorrectly assume the user is unauthenticated and trigger a premature redirect to the `/auth/login` route.
-- **Fix**: The `AuthService` uses a nullable `BehaviorSubject<boolean | null>` to track initialization. The `AuthGuard` uses an RxJS `filter(state => state !== null)` pipe to pause route evaluation until the BFF check conclusively returns `true` or `false`.
-- **CSRF protection**: All mutating requests (`POST`, `PUT`, `DELETE`) must include the `X-CSRF: 1` header, enforced globally via `.AsBffApiEndpoint()`.
+- If `AuthGuard` evaluates the state before the check completes (e.g., during a hard page reload), it would incorrectly assume the user is unauthenticated and trigger a premature BFF login redirect.
+- **Fix**: `AuthService` uses a nullable `BehaviorSubject<boolean | null>` plus reactive `isAuthenticatedSignal` to track initialization. `AuthGuard` uses an RxJS `filter(state => state !== null)` pipe to pause route evaluation until the BFF check conclusively returns `true` or `false`.
 
 ### JIT User Provisioning
 When a user successfully authenticates via Keycloak (or Google/GitHub via Keycloak), their local shadow profile (`User.cs`) is updated or created. The `GetCurrentUserQueryHandler` automatically syncs their latest `DisplayName` and `Email` from the OIDC claims (populated from the BFF cookie) into PostgreSQL on every login.
@@ -170,7 +169,7 @@ The backend relies on **OpenTelemetry (OTLP)** for a unified observability layer
 - **Exporters**: Designed to export to the console during development and a vendor-neutral OTLP collector in production.
 
 ## Frontend Architecture
-The Angular application resides in the `client/` directory and communicates with the .NET backend via REST APIs. Its root route is server-rendered, while wildcard application routes are client-rendered. During local development and production, requests to `/api/*` are proxied to the backend. The frontend seamlessly handles complex auth flows, including intercepting OAuth callbacks to redirect users accepting invitations.
+The Angular 22 application resides in the `client/` directory and communicates with the .NET backend via REST APIs, SSE streams, and SignalR hubs. All 7 public marketing, FAQ, contact, and legal routes (`/`, `/how-it-works`, `/features`, `/faq`, `/contact`, `/privacy-policy`, `/terms-of-service`) are server-rendered (`RenderMode.Server`), while authenticated workspace routes (`/app/workspaces/:slug/...`) are client-rendered. During local development and production, requests to `/api/*`, `/bff/*`, and `/hubs/*` are proxied to the backend. The frontend follows strict SRP/DRY patterns (`core/utils/`, `StorageKeys`, `ApiMessages`, `ChangeDetectionStrategy.OnPush`, Lucide SVG icons with zero legacy PrimeIcons, and SSR-safe DOMPurify markdown sanitization).
 
 ## Deployment
 The local stack is containerized. `docker-compose.yml` orchestrates PostgreSQL, pgAdmin, Keycloak, MinIO, Redis, a one-off schema migrator, the .NET API, a separate Hangfire worker, and the Angular client served via Nginx.
@@ -821,12 +820,13 @@ Following a comprehensive senior architectural audit, the codebase implements st
   - Paginated list components use typed `PagedResult<T>` and Fast UI `FastPaginationComponent` (`<fast-pagination>`), `<fast-data-table>`, `<fast-transfer-list>`, `<fast-timeline>`, and pure-SVG Fast UI charts (`<fast-donut-chart>`, `<fast-line-chart>`, `<fast-gauge-chart>`), paired with global `Ctrl/Cmd + K` `<fast-command-palette>` navigation and calibrated `compact` SaaS density.
   - UI reactive state uses Angular Signals (`signal`, `computed`) and eliminates nested RxJS subscriptions.
 - **Eradication of God Components & Strict SRP (Single Responsibility Principle)**:
-  - Decomposed oversized legacy monolithic components into modular subcomponents (e.g. `SubscriptionComponent` reduced from ~2,100 lines down to a lean coordinator by extracting `SubscriptionOverviewComponent`, `SubscriptionInvoicesComponent`, `SubscriptionPaymentMethodsComponent`, `SubscriptionSettingsComponent`, and `SubscriptionModalsComponent`).
-  - Separated domain configuration and browser runtime detection into standalone helpers (`subscription-currency.helper.ts`, `subscription-plans.helper.ts`).
-  - Modularized `CopilotSidebarComponent` by extracting `CopilotHistoryComponent`, `CopilotInputComponent`, and delegating route-based context perception to `CopilotContextService`.
+  - Decomposed oversized monolithic components into modular subcomponents and facades: `SubscriptionComponent` delegates state & mutations to `SubscriptionFacadeService` and renders `SubscriptionOverviewComponent`, `SubscriptionTierGridComponent`, `SubscriptionSidebarComponent`, `SubscriptionInvoicesComponent`, `SubscriptionSettingsComponent` (Angular Reactive Forms), and `SubscriptionModalsComponent`.
+  - Split `HeroWalkthroughComponent` (`HeroWalkthroughScenesComponent`), `public-content.ts` (4 typed domain modules), `ChatMessageBubbleComponent` (`ChatActionCardComponent`), and extracted shared shell components (`WorkspaceSwitcherComponent`, `WorkspaceTopbarComponent`, `PendingInvitationsBannerComponent`) reused across both `EmployerLayout` and `EmployeeLayout`.
+  - Separated domain helpers and pure utilities into `core/utils/` (`format.utils.ts`, `download.utils.ts`, `workspace-navigation.utils.ts`, `conversation-stream.reducer.ts`) and `subscription/helpers/` (`subscription-currency.helper.ts`, `subscription-plans.helper.ts`), standardized on `ChangeDetectionStrategy.OnPush`, and removed all legacy PrimeIcons (`primeicons/primeicons.css`) in favor of Lucide SVG icons.
+  - Modularized `CopilotSidebarComponent` by extracting `CopilotHistoryComponent`, `CopilotInputComponent`, mounting `ChunkPreviewDrawerComponent` outside transformed drawer containers, and delegating route-based context perception to `CopilotContextService`.
 - **DRY Unification of Server-Sent Events (SSE) Streaming & Message Rendering**:
-  - Centralized real-time byte stream reading across Copilot and conversation views into `ConversationStreamService`, eliminating duplicate SSE buffer assembly and JSON decoding.
-  - Promoted `ChatMessageBubbleComponent` to `@shared/components/chat-message-bubble/` as the single canonical renderer for user/assistant chat bubbles, autonomous tool chips, citations, A2UI action cards, and markdown rendering across the entire client.
+  - Centralized real-time byte stream reading (`ConversationStreamService` with `AbortSignal`, CRLF-safe framing, and `state_snapshot` support) and assistant turn reduction (`createAssistantStreamSession`) across Copilot and full-page Conversations, eliminating duplicate SSE reducers and preventing duplicate bubbles on `onCitations`.
+  - Promoted `ChatMessageBubbleComponent` and `ChatActionCardComponent` to `@shared/components/chat-message-bubble/` as the single canonical renderer for user/assistant chat bubbles, autonomous tool chips, citations, A2UI action cards, and SSR-safe DOMPurify markdown rendering across the entire client.
 
 ## Deployment Topology & Operational Architecture
 

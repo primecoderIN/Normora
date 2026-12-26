@@ -5,7 +5,7 @@ Welcome to the Normora repository. When making changes to this codebase, you MUS
 ## 1. No Magic Strings (Error Messages & Exceptions)
 We use a centralized constants approach to avoid "magical error strings" across both the frontend and backend.
 - **Backend**: Do not throw exceptions with hardcoded strings (e.g., `throw new Exception("Error");`). Instead, always use `Normora.Shared.Constants.ApiMessages` (e.g., `throw new InvalidOperationException(ApiMessages.TenantContextMissing);`).
-- **Frontend**: Do not hardcode error toasts or alert messages. Always use the central constant object: `ApiMessages` from `client/src/app/core/constants/api-messages.ts`.
+- **Frontend**: Do not hardcode error toasts, alert messages, or browser storage keys. Always use `ApiMessages` (`client/src/app/core/constants/api-messages.ts`) and `StorageKeys` (`client/src/app/core/constants/storage-keys.ts`).
 
 ## 2. Security as Utmost Priority (BOLA & BFLA)
 Security is the highest priority in this codebase. We have strict exception patterns for handling authorization failures to prevent enumeration and unauthorized access:
@@ -32,8 +32,8 @@ A great user experience is paramount. Interfaces should feel premium, fast, and 
 ## 5. Modern Architecture & Practices
 Always default to the most modern, supported capabilities of the frameworks in use.
 - **C# Primary Constructors**: ALWAYS use primary constructors for dependency injection in classes instead of explicitly declaring fields and standard constructors.
-- **Angular Standalone Components**: All UI should be built using Angular standalone components.
-- **Angular Signals**: Leverage Angular Signals (`signal`, `computed`) for synchronous state representation rather than complex RxJS chains, especially in UI components.
+- **Angular Standalone Components & OnPush**: All UI must be built using Angular standalone components with `ChangeDetectionStrategy.OnPush`, `takeUntilDestroyed` for subscription cleanup, and Lucide SVG icons via `@primecoderin/fast-ui-angular` (`<fast-icon>`) — never re-introduce legacy PrimeIcons (`pi pi-*`).
+- **Angular Signals & Shared Pure Utilities**: Leverage Angular Signals (`signal`, `computed`, `linkedSignal`) for synchronous state representation rather than complex RxJS chains, and reuse pure helpers under `client/src/app/core/utils/` (`format.utils.ts`, `download.utils.ts`, `workspace-navigation.utils.ts`, `conversation-stream.reducer.ts`) to prevent god files and code duplication.
 
 ## 6. Quality, Scalability, and SEO
 Ensure all code written is robust and ready for production at scale.

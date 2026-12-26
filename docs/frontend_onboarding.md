@@ -22,8 +22,8 @@ Welcome to the **Normora Angular SPA** (`client/`). This guide is tailored for f
 
 Normora implements a dual-system theme engine that synchronizes `@primecoderin/fast-ui-angular` UI components, white-label tenant branding, and custom Tailwind v4 styling:
 
-- **Fast UI Configuration**: Bootstrapped in `app.config.ts` via `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'compact', branding: { primary: '#4f46e5', onPrimary: '#ffffff' } })` and bound dynamically in `app.html` with `<fast-design-system-provider [themeMode]="themeService.themeMode()" [theme]="brandingService.fastTheme()">`, where `TenantBrandingService.fastTheme` calls `createTheme(...)` with tenant colors plus calibrated compact typography and sidebar width tokens (`232px` expanded / `60px` collapsed) alongside a `14.5px` desktop root scale in `styles.css`.
-- **Global Command Palette & Key Widgets**: `CommandPaletteComponent` (`Ctrl/Cmd + K` via `injectHotkeys`) powers instant workspace navigation and quick actions across layouts, while complex tables (`<fast-data-table>`, `<fast-timeline>`), permission assignments (`<fast-transfer-list>`), dashboards (`<fast-gauge-chart>`, `<fast-donut-chart>`, `<fast-line-chart>`), split chat panes (`<fast-resizable-panels>`, `<fast-context-menu>`), and A2UI action cards leverage Fast UI components, `@primecoderin/fast-ui-angular/forms`, and `createClipboard()`.
+- **Fast UI Configuration**: Bootstrapped in `app.config.ts` via `provideFastUi({ themeMode: 'light', direction: 'ltr', density: 'compact', branding: { primary: '#4f46e5', onPrimary: '#ffffff' } })` and bound dynamically in `app.html` with `<fast-design-system-provider [themeMode]="themeService.themeMode()" [theme]="brandingService.fastTheme()">`, where `TenantBrandingService.fastTheme` calls `createTheme(...)` with tenant colors plus calibrated compact typography and sidebar width tokens (`232px` expanded / `60px` collapsed) alongside a `14px` integer desktop root scale in `styles.css`.
+- **Global Command Palette & Key Widgets**: `CommandPaletteComponent` (`Ctrl/Cmd + K` via `injectHotkeys`) powers instant workspace navigation and quick actions across layouts, while complex tables (`<fast-data-table>`, `<fast-timeline>`), permission assignments (`<fast-transfer-list>`), dashboards (`<fast-gauge-chart>`, `<fast-donut-chart>`, `<fast-line-chart>`), responsive persistent chat panes, and A2UI action cards leverage Fast UI components, `@primecoderin/fast-ui-angular/forms`, Lucide SVG icons (zero legacy PrimeIcons), and `createClipboard()`.
 - **Tailwind v4 Configuration**: Configured in `styles.css` (`@import "@primecoderin/fast-ui-angular/styles.css";` before `@import "tailwindcss";`) using:
   ```css
   @custom-variant dark (&:where(.dark, .dark *, .app-dark, .app-dark *, [data-theme="dark"], [data-theme="dark"] *));
@@ -40,25 +40,26 @@ The frontend follows a domain-driven, vertical slice structure:
 ```
 client/src/app/
 ├── core/                         # Singletons, security, and cross-cutting infrastructure
-│   ├── constants/                # Centralized string constants (ApiMessages, RoutePaths)
+│   ├── constants/                # Centralized constants (ApiMessages, AppRoutes, StorageKeys, TenantRoles)
 │   ├── guards/                   # Route guards (AuthGuard, WorkspaceGuard, RoleGuard)
-│   ├── interceptors/             # HTTP interceptors (ApiInterceptor, TenantContextInterceptor)
+│   ├── interceptors/             # HTTP interceptors (ApiInterceptor, TenantContextInterceptor, CsrfInterceptor)
 │   ├── models/                   # Strict domain contracts and DTO interfaces
-│   └── services/                 # Global services (AuthService, TenantService, ThemeService)
+│   ├── services/                 # Global services (AuthService, UserService, TenantBrandingService, ThemeService, ConversationStreamService)
+│   └── utils/                    # Shared pure helpers (format.utils, download.utils, workspace-navigation.utils, conversation-stream.reducer)
 ├── features/                     # Domain feature modules (lazy-loaded routes)
-│   ├── public/                   # Server-rendered public marketing, walkthrough, FAQ, contact, and legal pages
+│   ├── public/                   # Server-rendered public marketing, split walkthrough scenes, split content modules, FAQ, contact, and legal pages
 │   ├── auth/                     # BFF callback redirection views
 │   ├── employer/                 # Employer administration portal
 │   │   ├── dashboard/            # Telemetry, storage metrics, active user stats
 │   │   ├── documents/            # Ingestion table, upload modal, version history
-│   │   ├── employees/            # Team roster, invitation drawer, pagination
-│   │   └── settings/             # Branding, departments, user groups, audit logs, billing
+│   │   ├── employees/            # Team roster, invitation drawer, CSV export, pagination
+│   │   └── settings/             # Branding, departments, user groups, audit logs, billing (SubscriptionFacadeService + overview/tier-grid/sidebar slices)
 │   └── employee/                 # Employee knowledge workspace
-│       ├── ask/                  # Multi-turn Conversational RAG, citations drawer, suggestions
-│       ├── profile/              # User profile and linked workspaces
-│       └── saved/                # Bookmarked answers with multi-format export (PDF/DOCX/MD)
-├── layout/                       # Application shell components (Sidebar, TopNav, Breadcrumbs)
-└── shared/                       # Reusable UI widgets, empty-states, pipes, and directives
+│       ├── conversations/        # Multi-turn Conversational RAG, citations drawer, suggestions, read-only share snapshots
+│       ├── profile/              # User profile, retry fallback, and linked workspaces
+│       └── saved-answers/        # Bookmarked answers with expand/collapse and multi-format export (PDF/DOCX/MD)
+├── layout/                       # Application shell (EmployerLayout, EmployeeLayout) + shared WorkspaceSwitcher, WorkspaceTopbar, PendingInvitationsBanner
+└── shared/                       # Reusable UI widgets (ChatMessageBubble, ChatActionCard, A2UI cards, CopilotSidebar, CommandPalette, ChunkPreviewDrawer)
 ```
 
 ---
@@ -147,8 +148,8 @@ export class DepartmentListComponent {
 - Real-time status events (`Uploaded` ➔ `Processing` ➔ `Ready` / `Failed`) stream to components, updating UI progress bars instantly without polling.
 
 ### Server-Sent Events (SSE) (Conversational RAG)
-- `AskService` consumes streaming responses from `POST /api/conversations/{id}/messages/stream`.
-- Chunks of generated text are parsed and accumulated in real-time, streaming token-by-token directly into the chat interface alongside clickable citation references.
+- `ConversationStreamService` consumes streaming responses from `POST /api/conversations/{id}/messages/stream` with `AbortSignal` cancellation, CRLF-safe framing, trailing buffer flushes, and `state_snapshot` handling.
+- Shared `createAssistantStreamSession` (`core/utils/conversation-stream.reducer.ts`) powers both `CopilotService` and full-page `Conversations`, accumulating tokens, tool badges, A2UI cards, and citations cleanly into a single assistant bubble without code duplication.
 
 ---
 
