@@ -1,11 +1,13 @@
 import { Component, input, output, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { FastButtonComponent, FastKbdComponent } from '@primecoderin/fast-ui-angular';
+import { ArrowUp } from 'lucide';
 
 @Component({
   selector: 'app-copilot-input',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, FastButtonComponent, FastKbdComponent],
   template: `
     <div class="p-3 border-t border-slate-100 dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
       <form (ngSubmit)="handleSend()" class="flex flex-col gap-2">
@@ -18,32 +20,42 @@ import { FormsModule } from '@angular/forms';
             (keydown.enter)="handleKeyDown($event)"
             placeholder="Ask anything about company policies..."
             [disabled]="isSending()"
-            class="w-full px-3.5 py-2.5 text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 resize-none border-none! outline-none! shadow-none!"
+            class="w-full px-3.5 py-2.5 pr-12 text-xs bg-transparent text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 resize-none border-none! outline-none! shadow-none!"
           ></textarea>
-          
-          <button
-            type="submit"
-            [disabled]="!userInput().trim() || isSending()"
-            aria-label="Send query"
-            class="absolute right-2.5 bottom-2.5 flex items-center justify-center w-7 h-7 rounded-lg bg-primary-600 hover:bg-primary-500 text-white disabled:opacity-40 disabled:cursor-not-allowed transition-all cursor-pointer shadow-sm"
-          >
-            @if (isSending()) {
-              <i class="pi pi-spin pi-spinner text-xs"></i>
-            } @else {
-              <i class="pi pi-arrow-up text-xs"></i>
-            }
-          </button>
+
+          <div class="absolute right-2 bottom-2">
+            <fast-button
+              type="submit"
+              variant="primary"
+              size="small"
+              [iconOnly]="true"
+              [icon]="arrowUpIcon"
+              [isLoading]="isSending()"
+              [disabled]="!userInput().trim() || isSending()"
+              aria-label="Send query"
+            />
+          </div>
         </div>
 
         <div class="flex items-center justify-between px-1 text-[10px] text-slate-400">
-          <span>Enter to send • Shift+Enter for newline</span>
-          <span>Esc to close</span>
+          <span class="flex items-center gap-1">
+            <fast-kbd [keys]="['Enter']" />
+            <span>send ·</span>
+            <fast-kbd [keys]="['Shift', 'Enter']" />
+            <span>newline</span>
+          </span>
+          <span class="flex items-center gap-1">
+            <fast-kbd [keys]="['Esc']" />
+            <span>close</span>
+          </span>
         </div>
       </form>
     </div>
   `
 })
 export class CopilotInputComponent {
+  protected readonly arrowUpIcon = ArrowUp;
+
   isSending = input<boolean>(false);
   onSubmitPrompt = output<string>();
 

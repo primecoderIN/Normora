@@ -1,6 +1,7 @@
-import { Component, EventEmitter, Input, Output, inject, signal } from '@angular/core';
+import { Component, EventEmitter, Input, Output, inject } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FastAlertComponent, FastTooltipComponent } from '@primecoderin/fast-ui-angular';
+import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
 import { MessageDto, ActionCardDto, ConversationService } from '@core/services/conversation.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { WorkspaceRouteService } from '@core/services/workspace-route.service';
@@ -239,7 +240,7 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
               </fast-tooltip>
 
               <!-- Copy button -->
-              <fast-tooltip [content]="copied() ? 'Copied!' : 'Copy'" placement="top">
+              <fast-tooltip [content]="clipboard.copied() ? 'Copied!' : 'Copy'" placement="top">
                 <button
                   type="button"
                   class="flex items-center justify-center w-7 h-7 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-md text-slate-400 hover:text-slate-600 dark:hover:text-slate-300 transition-all cursor-pointer"
@@ -248,9 +249,9 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
                 >
                   <i
                     class="pi text-base"
-                    [class.pi-check]="copied()"
-                    [class.text-green-600]="copied()"
-                    [class.pi-copy]="!copied()"
+                    [class.pi-check]="clipboard.copied()"
+                    [class.text-green-600]="clipboard.copied()"
+                    [class.pi-copy]="!clipboard.copied()"
                   ></i>
                 </button>
               </fast-tooltip>
@@ -348,14 +349,11 @@ export class ChatMessageBubbleComponent {
   @Output() onToggleFeedback = new EventEmitter<{ message: MessageDto; rating: 1 | 2 }>();
   @Output() onPreviewCitation = new EventEmitter<string>();
 
-  copied = signal(false);
+  readonly clipboard = createClipboard({ timeoutMs: 2000 });
 
   copyToClipboard(): void {
     if (!this.message.content) return;
-    navigator.clipboard.writeText(this.message.content).then(() => {
-      this.copied.set(true);
-      setTimeout(() => this.copied.set(false), 2000);
-    });
+    void this.clipboard.copy(this.message.content);
   }
 
   hasOutdatedCitations(): boolean {

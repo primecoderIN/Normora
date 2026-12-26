@@ -1,38 +1,35 @@
 <section class="flex flex-col flex-1 min-w-0 bg-white dark:bg-slate-900 overflow-hidden">
-  
+
   @if (!conversation) {
     <!-- Empty State -->
-    <div class="flex flex-col flex-1 items-center justify-center gap-6 p-8 text-center bg-slate-50 dark:bg-slate-950">
+    <div class="flex flex-col flex-1 items-center justify-center gap-5 p-6 text-center bg-slate-50 dark:bg-slate-950">
       <div>
-        <div class="flex items-center justify-center w-20 h-20 bg-linear-to-br from-primary-100 to-purple-100 text-primary-600 text-3xl rounded-2xl mx-auto mb-4 shadow-sm">
-          <i class="pi pi-comments"></i>
+        <div class="flex items-center justify-center w-14 h-14 bg-linear-to-br from-primary-100 to-purple-100 dark:from-primary-950/60 dark:to-purple-950/60 text-primary-600 dark:text-primary-400 rounded-2xl mx-auto mb-3 shadow-xs">
+          <fast-icon [icon]="messageSquareIcon" className="w-6 h-6" />
         </div>
-        <h2 class="text-2xl font-bold text-slate-900 dark:text-white m-0 mb-1">How can I help you today?</h2>
-        <p class="text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto m-0">Ask anything about company policies, benefits, or your specific context.</p>
+        <h2 class="text-xl font-bold text-slate-900 dark:text-white m-0 mb-1">How can I help you today?</h2>
+        <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-sm mx-auto m-0">Ask anything about company policies, benefits, or your specific context.</p>
       </div>
-      
+
       <!-- Suggestion Cards -->
       @if (isLoadingSuggestions()) {
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl w-full mt-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-3xl w-full mt-2">
           @for (item of [1, 2, 3]; track item) {
-            <div class="flex flex-col text-left gap-3 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl animate-pulse">
-              <div class="w-10 h-10 rounded-lg bg-slate-100 dark:bg-slate-800"></div>
-              <div class="h-4 bg-slate-200 dark:bg-slate-700 rounded w-3/4 mt-2"></div>
-            </div>
+            <fast-skeleton-card [hasMedia]="true" [lines]="2" label="Loading suggested prompt" />
           }
         </div>
       } @else {
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 max-w-3xl w-full mt-4">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5 max-w-3xl w-full mt-2">
           @for (s of suggestions(); track s.question) {
             <button
               type="button"
-              class="flex flex-col text-left gap-3 p-4 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-primary-300 hover:shadow-md transition-all cursor-pointer group"
+              class="flex flex-col text-left gap-2.5 p-3.5 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 rounded-xl hover:border-primary-300 dark:hover:border-primary-600 hover:shadow-sm transition-all cursor-pointer group"
               (click)="selectSuggestion(s.question)"
             >
-              <div class="w-10 h-10 rounded-lg bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                <i class="pi text-lg" [ngClass]="s.iconClass || 'pi-file-edit'"></i>
+              <div class="w-8 h-8 rounded-lg bg-primary-50 dark:bg-primary-950/40 text-primary-600 dark:text-primary-400 flex items-center justify-center group-hover:scale-105 transition-transform">
+                <i class="pi text-sm" [ngClass]="s.iconClass || 'pi-file-edit'"></i>
               </div>
-              <div class="font-semibold text-slate-800 dark:text-slate-100 text-sm">{{ s.question }}</div>
+              <div class="font-semibold text-slate-800 dark:text-slate-100 text-xs sm:text-sm">{{ s.question }}</div>
             </button>
           }
         </div>
@@ -40,39 +37,43 @@
     </div>
   } @else {
     <!-- Chat Header -->
-    <header class="flex items-center justify-between p-4 px-5 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex-none gap-4">
-      <div class="flex items-center gap-3 min-w-0">
-        <button
-          type="button"
-          class="flex md:hidden items-center justify-center flex-none w-9 h-9 bg-slate-50 dark:bg-slate-950 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-600 dark:text-slate-300 cursor-pointer transition-colors"
-          (click)="onToggleSidebar.emit()"
-          aria-label="Toggle sidebar"
-        >
-          <i class="pi pi-bars text-base"></i>
-        </button>
-        <div class="flex items-center justify-center flex-none w-9 h-9 bg-primary-50 dark:bg-primary-950/60 text-primary-600 rounded-lg text-sm">
-          <i class="pi pi-comments"></i>
+    <header class="flex items-center justify-between px-4 py-3 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 flex-none gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="flex md:hidden">
+          <fast-button
+            variant="outline"
+            size="small"
+            [iconOnly]="true"
+            [icon]="menuIcon"
+            aria-label="Toggle sidebar"
+            (clicked)="onToggleSidebar.emit()"
+          />
+        </div>
+        <div class="flex items-center justify-center flex-none w-8 h-8 bg-primary-50 dark:bg-primary-950/60 text-primary-600 dark:text-primary-400 rounded-lg">
+          <fast-icon [icon]="messageSquareIcon" className="w-4 h-4" />
         </div>
         <div class="min-w-0">
-          <div class="text-[0.95rem] font-bold text-slate-900 dark:text-white truncate">{{ conversation.title }}</div>
-          <div class="text-[0.75rem] text-slate-400">
+          <div class="text-sm font-bold text-slate-900 dark:text-white truncate">{{ conversation.title }}</div>
+          <div class="text-[11px] text-slate-400">
             {{ conversation.messages.length > 0 ? (conversation.messages.length + ' messages') : 'No messages yet' }}
           </div>
         </div>
       </div>
       <div class="flex items-center gap-2">
         <fast-tooltip content="Share conversation" placement="bottom">
-          <button
-            type="button"
-            class="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 rounded-lg text-slate-700 dark:text-slate-200 text-xs font-medium cursor-pointer transition-colors"
-            (click)="shareConversation()"
+          <fast-button
+            variant="outline"
+            size="small"
+            [icon]="shareIcon"
+            [isLoading]="isSharing()"
             [disabled]="isSharing()"
+            (clicked)="shareConversation()"
           >
-            <i class="pi" [class.pi-spin]="isSharing()" [class.pi-spinner]="isSharing()" [class.pi-share-alt]="!isSharing()"></i>
-            <span>{{ isSharing() ? 'Sharing...' : 'Share' }}</span>
-          </button>
+            {{ isSharing() ? 'Sharing...' : 'Share' }}
+          </fast-button>
         </fast-tooltip>
         <fast-status-badge
+          size="small"
           tone="success"
           label="Knowledge base online"
           [dot]="true"
@@ -82,22 +83,22 @@
     </header>
 
     <!-- Messages Area -->
-    <div class="flex-1 min-h-0 overflow-y-auto p-5 md:p-6 flex flex-col gap-5 custom-scrollbar" aria-live="polite">
-      
+    <div class="flex-1 min-h-0 overflow-y-auto p-4 md:p-5 flex flex-col gap-4 custom-scrollbar" aria-live="polite">
+
       @if (isLoading) {
-        <div class="flex flex-col gap-4">
+        <div class="flex flex-col gap-3.5">
           @for (n of [1,2,3]; track n) {
             <div class="flex" [class.justify-end]="n % 2 === 0">
-              <fast-skeleton-item width="58%" height="3.5rem" />
+              <fast-skeleton-item width="58%" height="3.25rem" />
             </div>
           }
         </div>
       } @else if (conversation.messages.length === 0) {
-        <div class="flex flex-col flex-1 items-center justify-center gap-3 text-center text-slate-400">
-          <div class="w-16 h-16 flex items-center justify-center bg-linear-to-br from-primary-50 to-purple-50 rounded-2xl">
-            <i class="pi pi-sparkles text-3xl text-primary-300"></i>
+        <div class="flex flex-col flex-1 items-center justify-center gap-2.5 text-center text-slate-400">
+          <div class="w-12 h-12 flex items-center justify-center bg-linear-to-br from-primary-50 to-purple-50 dark:from-primary-950/60 dark:to-purple-950/60 rounded-2xl text-primary-500">
+            <fast-icon [icon]="sparklesIcon" className="w-6 h-6" />
           </div>
-          <p class="text-sm m-0">Ask your first question below.</p>
+          <p class="text-xs sm:text-sm m-0">Ask your first question below.</p>
         </div>
       } @else {
         @for (msg of conversation.messages; track msg.id) {
@@ -114,10 +115,10 @@
       <!-- Dynamic Live Agent Status Indicator -->
       @if (isSending) {
         <div class="flex items-end gap-2.5 max-w-[85%] self-start msg-enter">
-          <div class="flex items-center justify-center flex-none w-8 h-8 bg-linear-to-br from-primary-50 to-purple-50 text-primary-600 rounded-full text-base shadow-sm">
-            <i class="pi pi-sparkles"></i>
+          <div class="flex items-center justify-center flex-none w-7 h-7 bg-linear-to-br from-primary-50 to-purple-50 dark:from-primary-950/60 dark:to-purple-950/60 text-primary-600 dark:text-primary-400 rounded-full shadow-xs">
+            <fast-icon [icon]="sparklesIcon" className="w-3.5 h-3.5" />
           </div>
-          <div class="flex items-center gap-2.5 px-4 py-2.5 bg-white dark:bg-slate-900 border border-primary-200/80 dark:border-primary-800/60 rounded-2xl rounded-bl-sm shadow-xs animate-pulse">
+          <div class="flex items-center gap-2 px-3.5 py-2 bg-white dark:bg-slate-900 border border-primary-200/80 dark:border-primary-800/60 rounded-2xl rounded-bl-sm shadow-xs animate-pulse">
             <i class="pi pi-spin pi-spinner text-primary-600 dark:text-primary-400 text-xs"></i>
             <span class="text-xs font-medium text-slate-700 dark:text-slate-300">
               {{ currentLiveStatus?.message || 'Thinking . . .' }}
@@ -127,17 +128,12 @@
       }
 
       @if (error) {
-        <div class="flex items-center gap-2 p-3 bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900 rounded-lg text-red-600 dark:text-red-400 text-[0.82rem]" role="alert">
-          <i class="pi pi-exclamation-circle flex-none"></i>
-          <span class="flex-1">{{ error }}</span>
-          <button
-            type="button"
-            class="flex items-center gap-1 px-3 py-1.5 bg-red-100 dark:bg-red-900/60 hover:bg-red-200 text-red-700 dark:text-red-300 text-base font-semibold rounded-md border-none cursor-pointer transition-colors"
-            (click)="onRetry.emit()"
-          >
-            <i class="pi pi-refresh text-base"></i> Retry
-          </button>
-        </div>
+        <fast-alert
+          tone="error"
+          [description]="error"
+          actionLabel="Retry"
+          (actionClick)="onRetry.emit()"
+        />
       }
 
       <div #messagesEnd></div>
@@ -145,12 +141,17 @@
 
     <!-- Uploading File Progress Banner -->
     @if (isUploadingFile()) {
-      <div class="px-6 py-2.5 bg-primary-50/90 dark:bg-primary-950/50 border-t border-primary-200 dark:border-primary-800 flex items-center justify-between text-xs text-primary-700 dark:text-primary-300">
-        <div class="flex items-center gap-2">
-          <i class="pi pi-spin pi-spinner text-sm"></i>
-          <span>Uploading and indexing document to knowledge base...</span>
+      <div class="px-4 py-2.5 bg-primary-50/90 dark:bg-primary-950/50 border-t border-primary-200 dark:border-primary-800 space-y-1.5 text-xs text-primary-700 dark:text-primary-300">
+        <div class="flex items-center justify-between gap-2">
+          <span class="font-medium">Uploading and indexing document to knowledge base…</span>
+          <span class="font-bold tabular-nums">{{ uploadPercent() ?? 0 }}%</span>
         </div>
-        <span class="font-bold">{{ uploadPercent() ?? 0 }}%</span>
+        <fast-progress-bar
+          [value]="uploadPercent() ?? 0"
+          tone="brand"
+          size="small"
+          aria-label="Document upload progress"
+        />
       </div>
     }
 

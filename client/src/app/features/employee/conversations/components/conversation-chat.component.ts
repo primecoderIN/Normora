@@ -1,11 +1,18 @@
 import { Component, ElementRef, EventEmitter, Input, OnInit, Output, ViewChild, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import {
+  FastAlertComponent,
+  FastButtonComponent,
+  FastIconComponent,
+  FastProgressBarComponent,
+  FastSkeletonCardComponent,
   FastSkeletonItemComponent,
   FastStatusBadgeComponent,
   FastTooltipComponent,
   FastUiToastService,
 } from '@primecoderin/fast-ui-angular';
+import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
+import { Menu, MessageSquare, Share2, Sparkles } from 'lucide';
 import { ConversationDetailDto, MessageDto, ConversationService, SuggestedQuestionDto } from '@core/services/conversation.service';
 import { AgentLiveStatus } from '@core/services/copilot.service';
 import { DocumentService } from '@core/services/document.service';
@@ -25,6 +32,11 @@ import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-dr
   standalone: true,
   imports: [
     CommonModule,
+    FastAlertComponent,
+    FastButtonComponent,
+    FastIconComponent,
+    FastProgressBarComponent,
+    FastSkeletonCardComponent,
     FastSkeletonItemComponent,
     FastStatusBadgeComponent,
     FastTooltipComponent,
@@ -39,6 +51,13 @@ export class ConversationChatComponent implements OnInit {
   private conversationService = inject(ConversationService);
   private documentService = inject(DocumentService);
   private toastService = inject(FastUiToastService);
+
+  protected readonly menuIcon = Menu;
+  protected readonly messageSquareIcon = MessageSquare;
+  protected readonly shareIcon = Share2;
+  protected readonly sparklesIcon = Sparkles;
+
+  private readonly clipboard = createClipboard();
 
   @Input({ required: true }) conversation: ConversationDetailDto | null = null;
   @Input({ required: true }) isLoading = false;
@@ -101,17 +120,18 @@ export class ConversationChatComponent implements OnInit {
     if (!this.conversation?.id || this.isSharing()) return;
     this.isSharing.set(true);
     this.conversationService.shareConversation(this.conversation.id).subscribe({
-      next: (res) => {
+      next: async (res) => {
         this.isSharing.set(false);
         const match = window.location.pathname.match(/\/app\/workspaces\/[^/]+/);
         const workspacePath = match ? match[0] : '';
         const shareUrl = `${window.location.origin}${workspacePath}/employee/conversations/shared/${res.token}`;
 
-        navigator.clipboard.writeText(shareUrl).then(() => {
+        const ok = await this.clipboard.copy(shareUrl);
+        if (ok) {
           this.toastService.success(ApiMessages.ShareLinkCopied.detail);
-        }).catch(() => {
+        } else {
           this.toastService.info(`${ApiMessages.ShareLinkCopied.summary}: ${shareUrl}`);
-        });
+        }
       },
       error: () => {
         this.isSharing.set(false);

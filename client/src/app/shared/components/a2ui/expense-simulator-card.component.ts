@@ -1,6 +1,16 @@
-import { Component, input, signal, computed } from '@angular/core';
+import { Component, computed, input, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import {
+  FastButtonComponent,
+  FastIconComponent,
+  FastNumberFieldComponent,
+  FastSegmentedControlComponent,
+  FastSliderComponent,
+  FastTagComponent,
+  SegmentedItem,
+} from '@primecoderin/fast-ui-angular';
+import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
+import { Check, CircleCheck, Copy, Wallet } from 'lucide';
 import { ActionCardDto } from '@core/services/conversation.service';
 
 /**
@@ -11,88 +21,80 @@ import { ActionCardDto } from '@core/services/conversation.service';
 @Component({
   selector: 'app-expense-simulator-card',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FastButtonComponent,
+    FastIconComponent,
+    FastNumberFieldComponent,
+    FastSegmentedControlComponent,
+    FastSliderComponent,
+    FastTagComponent,
+  ],
   template: `
     <div class="p-3.5 rounded-2xl bg-white dark:bg-slate-800/95 border border-slate-200 dark:border-slate-700 max-w-[95%] shadow-sm space-y-3">
       <!-- Card Header -->
       <div class="flex items-center justify-between gap-2">
         <div class="flex items-center gap-2 min-w-0">
           <div class="flex items-center justify-center w-6 h-6 rounded-lg bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 shrink-0">
-            <i class="pi pi-calculator text-xs"></i>
+            <fast-icon [icon]="walletIcon" className="w-3.5 h-3.5" />
           </div>
-          <div>
+          <div class="min-w-0">
             <h4 class="text-xs font-bold text-slate-900 dark:text-white m-0 truncate leading-tight">
               {{ card().title || 'Expense & Travel Policy Calculator' }}
             </h4>
             <p class="text-[10px] text-slate-500 dark:text-slate-400 m-0">Interactive corporate allowance estimator</p>
           </div>
         </div>
-        <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[9px] font-bold uppercase tracking-wider bg-emerald-50 dark:bg-emerald-950/40 text-emerald-600 dark:text-emerald-400 border border-emerald-200/60 dark:border-emerald-800/60 shrink-0">
-          A2UI Simulator
-        </span>
+        <fast-tag tone="success" size="small">Simulator</fast-tag>
       </div>
 
       <!-- Simulator Interactive Controls -->
-      <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-2.5">
+      <div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 space-y-3">
         <!-- Tier Selection -->
         <div>
           <label class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider mb-1.5">
             Destination Location Tier
           </label>
-          <div class="grid grid-cols-3 gap-1.5">
-            @for (tierOption of tiers; track tierOption.id) {
-              <button
-                type="button"
-                (click)="selectedTier.set(tierOption.id)"
-                class="px-2 py-1 rounded-lg text-[10px] font-medium border text-center transition-all cursor-pointer truncate"
-                [class.bg-emerald-600]="selectedTier() === tierOption.id"
-                [class.text-white]="selectedTier() === tierOption.id"
-                [class.border-emerald-600]="selectedTier() === tierOption.id"
-                [class.shadow-2xs]="selectedTier() === tierOption.id"
-                [class.bg-white]="selectedTier() !== tierOption.id"
-                [class.dark:bg-slate-800]="selectedTier() !== tierOption.id"
-                [class.text-slate-700]="selectedTier() !== tierOption.id"
-                [class.dark:text-slate-300]="selectedTier() !== tierOption.id"
-                [class.border-slate-200]="selectedTier() !== tierOption.id"
-                [class.dark:border-slate-700]="selectedTier() !== tierOption.id"
-              >
-                {{ tierOption.label }}
-              </button>
-            }
-          </div>
+          <fast-segmented-control
+            [items]="tierItems"
+            [value]="selectedTier()"
+            (valueChange)="onTierChange($event)"
+            size="small"
+            aria-label="Destination location tier"
+          />
         </div>
 
-        <!-- Nights Counter & Stepper -->
-        <div class="flex items-center justify-between gap-3 pt-1">
-          <div>
-            <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
-              Hotel Nights
-            </span>
-            <span class="text-xs text-slate-700 dark:text-slate-300 font-medium">
-              {{ nights() }} {{ nights() === 1 ? 'night' : 'nights' }} ({{ nights() + 1 }} per-diem days)
-            </span>
+        <!-- Nights Slider & Number Stepper -->
+        <div class="space-y-2 pt-1">
+          <div class="flex items-center justify-between gap-3">
+            <div>
+              <span class="block text-[10px] font-semibold text-slate-500 dark:text-slate-400 uppercase tracking-wider">
+                Hotel Nights
+              </span>
+              <span class="text-xs text-slate-700 dark:text-slate-300 font-medium">
+                {{ nights() }} {{ nights() === 1 ? 'night' : 'nights' }} ({{ nights() + 1 }} per-diem days)
+              </span>
+            </div>
+            <div class="w-28 shrink-0">
+              <fast-number-field
+                [value]="nights()"
+                (valueChange)="onNightsChange($event)"
+                [min]="1"
+                [max]="30"
+                [step]="1"
+                size="small"
+                aria-label="Hotel nights"
+              />
+            </div>
           </div>
-          <div class="flex items-center gap-1.5">
-            <button
-              type="button"
-              (click)="decrementNights()"
-              [disabled]="nights() <= 1"
-              class="w-6 h-6 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-xs transition-colors cursor-pointer"
-              aria-label="Decrease nights"
-            >
-              -
-            </button>
-            <span class="w-6 text-center text-xs font-bold text-slate-900 dark:text-white tabular-nums">{{ nights() }}</span>
-            <button
-              type="button"
-              (click)="incrementNights()"
-              [disabled]="nights() >= 30"
-              class="w-6 h-6 rounded-md bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center text-xs transition-colors cursor-pointer"
-              aria-label="Increase nights"
-            >
-              +
-            </button>
-          </div>
+          <fast-slider
+            [value]="nights()"
+            (valueChange)="onSliderChange($event)"
+            [min]="1"
+            [max]="30"
+            [step]="1"
+            aria-label="Hotel nights slider"
+          />
         </div>
       </div>
 
@@ -117,28 +119,29 @@ import { ActionCardDto } from '@core/services/conversation.service';
       </div>
 
       <!-- Interactive Actions -->
-      <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700/60">
-        <button
-          type="button"
-          (click)="copySummary()"
-          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[10px] font-semibold border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 hover:bg-slate-50 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 transition-all cursor-pointer shadow-2xs"
+      <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-100 dark:border-slate-700/60">
+        <fast-button
+          variant="outline"
+          size="small"
+          [icon]="clipboard.copied() ? checkIcon : copyIcon"
+          (clicked)="copySummary()"
         >
-          <i class="pi text-[10px]" [class.pi-check]="isCopied()" [class.text-emerald-600]="isCopied()" [class.pi-copy]="!isCopied()"></i>
-          <span>{{ isCopied() ? 'Summary Copied!' : 'Copy Summary' }}</span>
-        </button>
+          {{ clipboard.copied() ? 'Summary Copied!' : 'Copy Summary' }}
+        </fast-button>
 
         @if (card().isConfirmed) {
-          <span class="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-            <i class="pi pi-check-circle text-xs"></i> Limit Applied
+          <span class="inline-flex items-center gap-1 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+            <fast-icon [icon]="circleCheckIcon" className="w-3.5 h-3.5" />
+            Limit Applied
           </span>
         } @else {
-          <button
-            type="button"
-            (click)="card().isConfirmed = true"
-            class="px-3 py-1 rounded-lg text-[10px] font-bold bg-emerald-600 hover:bg-emerald-500 text-white transition-all cursor-pointer shadow-2xs"
+          <fast-button
+            variant="primary"
+            size="small"
+            (clicked)="card().isConfirmed = true"
           >
             Apply Calculation
-          </button>
+          </fast-button>
         }
       </div>
     </div>
@@ -147,15 +150,21 @@ import { ActionCardDto } from '@core/services/conversation.service';
 export class ExpenseSimulatorCardComponent {
   readonly card = input.required<ActionCardDto>();
 
-  readonly tiers = [
-    { id: 'Tier 1' as const, label: 'Tier 1 (Metro)' },
-    { id: 'Tier 2' as const, label: 'Tier 2 (Regional)' },
-    { id: 'Tier 3' as const, label: 'Tier 3 (Standard)' }
+  protected readonly walletIcon = Wallet;
+  protected readonly copyIcon = Copy;
+  protected readonly checkIcon = Check;
+  protected readonly circleCheckIcon = CircleCheck;
+
+  readonly clipboard = createClipboard();
+
+  readonly tierItems: readonly SegmentedItem[] = [
+    { value: 'Tier 1', label: 'Tier 1 (Metro)' },
+    { value: 'Tier 2', label: 'Tier 2 (Regional)' },
+    { value: 'Tier 3', label: 'Tier 3 (Standard)' },
   ];
 
   selectedTier = signal<'Tier 1' | 'Tier 2' | 'Tier 3'>('Tier 1');
   nights = signal<number>(3);
-  isCopied = signal<boolean>(false);
 
   readonly nightlyCap = computed(() => {
     switch (this.selectedTier()) {
@@ -179,12 +188,20 @@ export class ExpenseSimulatorCardComponent {
     return hotel + meals;
   });
 
-  incrementNights(): void {
-    if (this.nights() < 30) this.nights.update(n => n + 1);
+  onTierChange(value: string): void {
+    if (value === 'Tier 1' || value === 'Tier 2' || value === 'Tier 3') {
+      this.selectedTier.set(value);
+    }
   }
 
-  decrementNights(): void {
-    if (this.nights() > 1) this.nights.update(n => n - 1);
+  onNightsChange(value: number | null): void {
+    const clamped = Math.min(30, Math.max(1, Math.round(value ?? 1)));
+    this.nights.set(clamped);
+  }
+
+  onSliderChange(value: number | readonly number[]): void {
+    const num = typeof value === 'number' ? value : (value[0] ?? 1);
+    this.onNightsChange(num);
   }
 
   copySummary(): void {
@@ -195,9 +212,6 @@ Hotel Cap: \$${this.nightlyCap()}/night (\$${this.nights() * this.nightlyCap()} 
 Per Diem: \$${this.dailyPerDiem()}/day (\$${(this.nights() + 1) * this.dailyPerDiem()} total)
 Estimated Max Allowance: \$${this.totalAllowance()}`;
 
-    void navigator.clipboard.writeText(summary);
-    this.isCopied.set(true);
-    setTimeout(() => this.isCopied.set(false), 2500);
+    void this.clipboard.copy(summary);
   }
 }
-

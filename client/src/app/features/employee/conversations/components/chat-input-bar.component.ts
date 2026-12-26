@@ -1,6 +1,12 @@
 import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import {
+  FastButtonComponent,
+  FastKbdComponent,
+  FastTooltipComponent,
+} from '@primecoderin/fast-ui-angular';
+import { Paperclip, Send } from 'lucide';
 
 /**
  * Component responsible solely for the chat input bar, textarea auto-resizing,
@@ -9,26 +15,33 @@ import { FormsModule } from '@angular/forms';
 @Component({
   selector: 'app-chat-input-bar',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [
+    CommonModule,
+    FormsModule,
+    FastButtonComponent,
+    FastKbdComponent,
+    FastTooltipComponent,
+  ],
   template: `
-    <div class="p-4 md:p-6 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex-none">
+    <div class="p-3.5 md:p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex-none">
       <form
-        class="flex items-end gap-3 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-2xl transition-all focus-within:border-primary-300 focus-within:ring-4 focus-within:ring-primary-100/50 shadow-[0_2px_12px_rgba(0,0,0,0.02)]"
+        class="flex items-end gap-2.5 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl transition-all focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-primary-500/20 shadow-xs"
         (ngSubmit)="onSubmit()"
       >
-        <button
-          type="button"
-          class="flex-none flex items-center justify-center w-10 h-10 rounded-xl text-slate-400 hover:bg-slate-200 dark:hover:bg-slate-800 hover:text-slate-600 dark:hover:text-slate-300 transition-colors cursor-pointer"
-          title="Attach file"
-          (click)="onAttachFile.emit()"
-          aria-label="Attach file"
-        >
-          <i class="pi pi-paperclip text-xl"></i>
-        </button>
+        <fast-tooltip content="Attach file" placement="top">
+          <fast-button
+            variant="subtle"
+            size="small"
+            [iconOnly]="true"
+            [icon]="paperclipIcon"
+            aria-label="Attach file"
+            (clicked)="onAttachFile.emit()"
+          />
+        </fast-tooltip>
 
         <textarea
           #textareaEl
-          class="flex-1 bg-transparent border-none! outline-none! focus:outline-none! focus:border-transparent! focus:ring-0! resize-none px-2 py-2.5 text-[0.95rem] text-slate-900 dark:text-white placeholder:text-slate-400 font-sans leading-relaxed max-h-32 custom-scrollbar disabled:opacity-50"
+          class="flex-1 bg-transparent border-none! outline-none! focus:outline-none! focus:border-transparent! focus:ring-0! resize-none px-1.5 py-1.5 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 font-sans leading-relaxed max-h-32 custom-scrollbar disabled:opacity-50"
           [(ngModel)]="question"
           name="question"
           rows="1"
@@ -40,31 +53,32 @@ import { FormsModule } from '@angular/forms';
           aria-label="Your message"
         ></textarea>
 
-        <button
+        <fast-button
           type="submit"
-          class="flex items-center justify-center flex-none w-10 h-10 bg-primary-600 text-white border-none rounded-xl cursor-pointer transition-all hover:bg-primary-700 hover:shadow-md disabled:bg-slate-200 dark:disabled:bg-slate-800 disabled:text-slate-400 disabled:cursor-not-allowed disabled:shadow-none"
+          variant="primary"
+          size="small"
+          [iconOnly]="true"
+          [icon]="sendIcon"
+          [isLoading]="isSending"
           [disabled]="!question.trim() || isSending"
           aria-label="Send message"
-        >
-          <i
-            class="pi text-xl"
-            [class.pi-spin]="isSending"
-            [class.pi-spinner]="isSending"
-            [class.pi-send]="!isSending"
-            [class.-ml-1]="!isSending"
-            [class.mt-1]="!isSending"
-          ></i>
-        </button>
+        />
       </form>
 
-      <p class="text-center text-[0.7rem] text-slate-400 mt-2 mb-0">
-        Press <kbd class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-[0.65rem] font-sans">Enter</kbd> to send ·
-        <kbd class="px-1 py-0.5 bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded text-[0.65rem] font-sans">Shift+Enter</kbd> for new line
-      </p>
+      <div class="flex items-center justify-center gap-1.5 text-[11px] text-slate-400 mt-1.5">
+        <span>Press</span>
+        <fast-kbd [keys]="['Enter']" />
+        <span>to send ·</span>
+        <fast-kbd [keys]="['Shift', 'Enter']" />
+        <span>for new line</span>
+      </div>
     </div>
   `
 })
 export class ChatInputBarComponent {
+  protected readonly paperclipIcon = Paperclip;
+  protected readonly sendIcon = Send;
+
   @Input() isSending = false;
 
   @Output() onSendMessage = new EventEmitter<string>();

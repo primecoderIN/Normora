@@ -1,12 +1,18 @@
 import {
+  AfterViewChecked,
   Component,
+  HostListener,
+  OnInit,
+  PLATFORM_ID,
+  TemplateRef,
+  ViewChild,
+  computed,
   inject,
   signal,
-  computed,
-  OnInit,
-  ViewChild,
-  AfterViewChecked,
+  viewChild,
 } from '@angular/core';
+import { isPlatformBrowser, NgTemplateOutlet } from '@angular/common';
+import { FastResizablePanelsComponent, ResizablePanel } from '@primecoderin/fast-ui-angular';
 import {
   ConversationDetailDto,
   ConversationDto,
@@ -23,21 +29,38 @@ import { ConversationStreamService } from '@core/services/conversation-stream.se
 @Component({
   selector: 'app-conversations',
   standalone: true,
-  imports: [ConversationSidebarComponent, ConversationChatComponent],
+  imports: [
+    NgTemplateOutlet,
+    FastResizablePanelsComponent,
+    ConversationSidebarComponent,
+    ConversationChatComponent,
+  ],
   template: `
     <div class="flex h-full min-h-0 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-700 shadow-sm overflow-hidden relative">
-      <!-- Mobile sidebar overlay -->
-      @if (showMobileSidebar()) {
-        <div class="absolute inset-0 z-20 bg-black/30 md:hidden" (click)="showMobileSidebar.set(false)"></div>
+      @if (isDesktop()) {
+        <fast-resizable-panels
+          [panels]="panels()"
+          orientation="horizontal"
+          aria-label="Conversations workspace panes"
+          className="h-full border-0! rounded-none! bg-transparent! [&>div:not([role=separator])]:p-0! [&>div:not([role=separator])]:overflow-hidden! [&>div:not([role=separator])]:flex [&>div:not([role=separator])]:flex-col"
+        />
+      } @else {
+        <!-- Mobile sidebar overlay -->
+        @if (showMobileSidebar()) {
+          <div class="absolute inset-0 z-20 bg-black/30" (click)="showMobileSidebar.set(false)"></div>
+          <div class="absolute inset-y-0 left-0 z-30 h-full flex">
+            <ng-container [ngTemplateOutlet]="sidebarTpl" />
+          </div>
+        }
+        <div class="flex flex-col flex-1 min-w-0 h-full">
+          <ng-container [ngTemplateOutlet]="chatTpl" />
+        </div>
       }
+    </div>
 
-      <!-- Sidebar -->
+    <ng-template #sidebarTpl>
       <app-conversation-sidebar
-        class="md:flex"
-        [class.hidden]="!showMobileSidebar()"
-        [class.absolute]="showMobileSidebar()"
-        [class.z-30]="showMobileSidebar()"
-        [class.h-full]="showMobileSidebar()"
+        class="flex flex-col flex-1 min-h-0 w-full"
         [conversations]="sortedConversations()"
         [activeId]="activeId()"
         [isLoading]="isLoadingList()"
@@ -48,10 +71,11 @@ import { ConversationStreamService } from '@core/services/conversation-stream.se
         (onDelete)="deleteConversation($event)"
         (onLoadMore)="loadMoreConversations()"
       />
+    </ng-template>
 
-      <!-- Chat Area -->
+    <ng-template #chatTpl>
       <app-conversation-chat
-        class="flex flex-col flex-1 min-w-0"
+        class="flex flex-col flex-1 min-w-0 min-h-0 h-full"
         [conversation]="activeConversation()!"
         [isLoading]="isLoadingMessages()"
         [isSending]="isSending()"
@@ -62,23 +86,45 @@ import { ConversationStreamService } from '@core/services/conversation-stream.se
         (onRetry)="retryLastMessage()"
         (onToggleSidebar)="showMobileSidebar.set(!showMobileSidebar())"
       />
-    </div>
+    </ng-template>
   `,
 })
 export class Conversations implements OnInit, AfterViewChecked {
+  private platformId = inject(PLATFORM_ID);
   private conversationService = inject(ConversationService);
   private userService = inject(UserService);
   public copilotService = inject(CopilotService);
   private realtimeStateService = inject(RealtimeStateService);
   private streamService = inject(ConversationStreamService);
-  @ViewChild(ConversationChatComponent) private chatComponent!: ConversationChatComponent;
+  @ViewChild(ConversationChatComponent) private chatComponent?: ConversationChatComponent;
+
+  sidebarTpl = viewChild<TemplateRef<unknown>>('sidebarTpl');
+  chatTpl = viewChild<TemplateRef<unknown>>('chatTpl');
+
+  isDesktop = signal(true);
+
+  readonly panels = computed<readonly ResizablePanel[]>(() => [
+    {
+      id: 'sidebar',
+      defaultSize: 25,
+      minSize: 18,
+      maxSize: 42,
+      template: this.sidebarTpl(),
+    },
+    {
+      id: 'chat',
+      defaultSize: 75,
+      minSize: 55,
+      template: this.chatTpl(),
+    },
+  ]);
 
   // ─── State ────────────────────────────────────────────────────────────────
 
   conversations = signal<ConversationDto[]>([]);
   activeConversation = signal<ConversationDetailDto | null>(null);
   showMobileSidebar = signal(false);
-  
+
   // Pagination
   limit = 20;
   offset = 0;
@@ -90,7 +136,7 @@ export class Conversations implements OnInit, AfterViewChecked {
   isSending = signal(false);
   currentLiveStatus = signal<AgentLiveStatus | null>(null);
   isDeletingId = signal<string | null>(null);
-  
+
   listError = signal('');
   chatError = signal('');
 
@@ -110,9 +156,17 @@ export class Conversations implements OnInit, AfterViewChecked {
   // ─── Lifecycle ────────────────────────────────────────────────────────────
 
   ngOnInit() {
+    this.syncViewport();
     this.copilotService.openExpanded();
     this.startBlankConversation();
     this.loadConversations();
+  }
+
+  @HostListener('window:resize')
+  syncViewport() {
+    if (isPlatformBrowser(this.platformId)) {
+      this.isDesktop.set(window.innerWidth >= 768);
+    }
   }
 
   ngAfterViewChecked() {
@@ -141,7 +195,7 @@ export class Conversations implements OnInit, AfterViewChecked {
           this.hasMore = false;
         }
         this.offset += list.length;
-        
+
         if (append) {
           this.conversations.update(curr => [...curr, ...list]);
           this.isLoadingMore = false;
@@ -171,7 +225,7 @@ export class Conversations implements OnInit, AfterViewChecked {
     if (this.activeId() === id) return;
     this.chatError.set('');
     this.isLoadingMessages.set(true);
-    
+
     this.conversationService.getConversation(id).subscribe({
       next: detail => {
         this.activeConversation.set(detail);
@@ -263,7 +317,7 @@ export class Conversations implements OnInit, AfterViewChecked {
       rewritten: false,
       citations: [],
     };
-    
+
     this.activeConversation.update(c => c ? { ...c, messages: [...c.messages, optimisticUser] } : c);
     this.shouldScrollToBottom = true;
 

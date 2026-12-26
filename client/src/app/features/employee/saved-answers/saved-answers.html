@@ -1,11 +1,11 @@
-<div class="flex flex-col gap-8 page-enter">
+<div class="flex flex-col gap-5 page-enter">
 
   <!-- Header -->
-  <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-4">
+  <header class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
     <div>
-      <p class="text-[0.72rem] font-extrabold uppercase tracking-wider text-primary-600 m-0 mb-1">Library</p>
-      <h1 class="text-[1.75rem] font-bold text-slate-900 dark:text-white leading-[1.15] m-0">Saved Answers</h1>
-      <p class="text-[0.9rem] text-slate-500 dark:text-slate-400 m-0 mt-1.5">
+      <p class="text-[0.6875rem] font-extrabold uppercase tracking-wider text-primary-600 dark:text-primary-400 m-0 mb-1">Library</p>
+      <h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white leading-tight m-0">Saved Answers</h1>
+      <p class="text-xs sm:text-sm text-slate-500 dark:text-slate-400 m-0 mt-1">
         {{ isLoading() ? 'Loading…' : (savedAnswers().length + ' saved answer' + (savedAnswers().length === 1 ? '' : 's')) }}
       </p>
     </div>

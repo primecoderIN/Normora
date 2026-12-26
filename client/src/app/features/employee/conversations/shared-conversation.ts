@@ -98,7 +98,8 @@ export class SharedConversationComponent implements OnInit {
   }
 
   copyToClipboard(text: string, id: string): void {
-    navigator.clipboard.writeText(text).then(() => {
+    if (!navigator?.clipboard) return;
+    void navigator.clipboard.writeText(text).then(() => {
       this.copiedId.set(id);
       setTimeout(() => this.copiedId.set(null), 2000);
     });
