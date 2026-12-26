@@ -1,8 +1,8 @@
 <div class="flex flex-col h-full bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100">
-  
+
   <!-- Top Bar / Header -->
-  <header class="flex items-center justify-between px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 shadow-xs flex-none">
-    <div class="flex items-center gap-4 min-w-0">
+  <header class="flex items-center justify-between px-4 sm:px-6 py-4 bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-700 shadow-xs flex-none">
+    <div class="flex items-center gap-3.5 min-w-0">
       <fast-tooltip content="Back to conversations" placement="bottom">
         <fast-button
           variant="outline"
@@ -33,7 +33,7 @@
       <fast-button
         variant="primary"
         size="small"
-        icon="add"
+        [icon]="plusIcon"
         className="hidden sm:inline-flex"
         (clicked)="goToConversations()"
       >
@@ -82,14 +82,12 @@
 
       <!-- Messages List -->
       @else if (conversation()) {
-        <!-- Notice Banner -->
         <fast-alert
           tone="info"
           description="You are viewing a shared, read-only snapshot of this conversation. Replies cannot be added to this link."
         />
 
         @for (msg of conversation()!.messages; track msg.id) {
-          <!-- User Message -->
           @if (msg.role === 'User') {
             <div class="flex justify-end gap-3 max-w-[85%] self-end">
               <div class="flex flex-col items-end">
@@ -101,40 +99,36 @@
                 </span>
               </div>
             </div>
-          }
-
-          <!-- Assistant Message -->
-          @else {
+          } @else {
             <div class="flex gap-3 max-w-[92%] self-start">
-              <div class="flex items-center justify-center w-8 h-8 rounded-xl bg-linear-to-br from-primary-500 to-indigo-600 text-white text-xs shadow-xs flex-none mt-1">
-                <i class="pi pi-sparkles"></i>
+              <div class="flex items-center justify-center w-8 h-8 rounded-xl bg-linear-to-br from-primary-500 to-indigo-600 text-white shadow-xs flex-none mt-1">
+                <fast-icon [icon]="sparklesIcon" className="w-4 h-4" />
               </div>
-              
+
               <div class="flex flex-col min-w-0">
                 <div class="p-4 sm:p-5 rounded-2xl rounded-tl-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-sm leading-relaxed font-sans text-slate-800 dark:text-slate-100">
-                  <!-- Markdown Content -->
-                  <div class="prose dark:prose-invert max-w-none text-sm leading-relaxed" [innerHTML]="sanitizer.render(msg.content)"></div>
+                  <div class="prose-normora text-sm leading-relaxed" [innerHTML]="sanitizer.render(msg.content)"></div>
 
-                  <!-- Citations -->
                   @if (msg.citations.length > 0) {
                     <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
                       <div class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                        <i class="pi pi-bookmark text-xs"></i> Sources Cited
+                        <fast-icon [icon]="bookmarkIcon" className="w-3.5 h-3.5" />
+                        <span>Sources Cited</span>
                       </div>
                       <div class="flex flex-wrap gap-2">
-                        @for (c of msg.citations; track c.documentChunkId) {
+                        @for (c of msg.citations; track c.documentChunkId || $index) {
                           <button
                             type="button"
                             class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer group"
-                            [ngClass]="c.isOutdated 
-                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100' 
+                            [ngClass]="c.isOutdated
+                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40'
                               : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'"
                             (click)="openPreview(c.documentChunkId)"
                           >
-                            <i class="pi pi-file-pdf text-[0.7rem] text-slate-500 group-hover:text-primary-600 transition-colors"></i>
+                            <fast-icon [icon]="fileTextIcon" className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors shrink-0" />
                             <span class="truncate max-w-50">{{ c.fileName }}</span>
                             @if (c.isOutdated) {
-                              <span class="inline-flex items-center text-[0.65rem] px-1 py-0.2 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-bold ml-1">
+                              <span class="inline-flex items-center text-[0.65rem] px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-bold ml-1">
                                 Outdated
                               </span>
                             }
@@ -153,7 +147,11 @@
                     class="hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer flex items-center gap-1"
                     (click)="copyToClipboard(msg.content, msg.id)"
                   >
-                    <i class="pi" [ngClass]="copiedId() === msg.id ? 'pi-check text-green-500' : 'pi-copy'"></i>
+                    <fast-icon
+                      [icon]="copiedId() === msg.id ? checkIcon : copyIcon"
+                      className="w-3.5 h-3.5"
+                      [class.text-emerald-500]="copiedId() === msg.id"
+                    />
                     <span>{{ copiedId() === msg.id ? 'Copied' : 'Copy' }}</span>
                   </button>
                 </div>
@@ -165,16 +163,17 @@
     </div>
   </main>
 
-  <!-- Bottom Floating Call-To-Action (Mobile) -->
-  <footer class="sm:hidden p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex-none text-center">
-    <button
-      type="button"
-      class="w-full inline-flex items-center justify-center gap-2 py-2.5 bg-primary-600 hover:bg-primary-700 text-white text-xs font-semibold rounded-lg shadow-sm transition-colors cursor-pointer"
-      (click)="goToConversations()"
+  <!-- Bottom Call-To-Action (Mobile) -->
+  <footer class="sm:hidden p-3 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex-none">
+    <fast-button
+      variant="primary"
+      size="small"
+      [icon]="plusIcon"
+      [fullWidth]="true"
+      (clicked)="goToConversations()"
     >
-      <i class="pi pi-plus text-xs"></i>
-      <span>Start your own conversation</span>
-    </button>
+      Start your own conversation
+    </fast-button>
   </footer>
 
   <!-- Reusable Document Preview Drawer -->

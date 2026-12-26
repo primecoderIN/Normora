@@ -1,21 +1,40 @@
-import { Component, inject, signal, OnInit, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
-import { RouterModule } from '@angular/router';
+import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FastAlertComponent,
   FastButtonComponent,
   FastEmptyStateComponent,
+  FastIconComponent,
   FastMenuComponent,
   FastMenuItemComponent,
   FastResultComponent,
   FastSkeletonCardComponent,
   FastTooltipComponent,
+  FastUiToastService,
 } from '@primecoderin/fast-ui-angular';
-import { Bookmark, FileText } from 'lucide';
+import {
+  ArrowRight,
+  Bookmark,
+  ChevronDown,
+  ChevronUp,
+  FileText,
+  Sparkles,
+} from 'lucide';
 import { SavedAnswerService, SavedAnswerDto, ExportFormat } from '@core/services/saved-answer.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-drawer/chunk-preview-drawer.component';
 import { ApiMessages } from '@core/constants/api-messages';
+import { formatRelevanceScore } from '@core/utils/format.utils';
 
 interface ExportOption {
   format: ExportFormat;
@@ -24,13 +43,12 @@ interface ExportOption {
 }
 
 /**
- * Component responsible for displaying, managing, and exporting the employee's saved answers.
- * Adheres to SRP by delegating markdown sanitization to MarkdownSanitizerService and
- * citation previews to ChunkPreviewDrawerComponent.
+ * Displays, expands, removes, and exports bookmarked answers.
  */
 @Component({
   selector: 'app-saved-answers',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     DatePipe,
@@ -38,6 +56,7 @@ interface ExportOption {
     FastAlertComponent,
     FastButtonComponent,
     FastEmptyStateComponent,
+    FastIconComponent,
     FastMenuComponent,
     FastMenuItemComponent,
     FastResultComponent,
@@ -48,115 +67,162 @@ interface ExportOption {
   templateUrl: './saved-answers.html',
 })
 export class SavedAnswers implements OnInit {
-  private savedAnswerService = inject(SavedAnswerService);
-  public sanitizer = inject(MarkdownSanitizerService);
+  private readonly savedAnswerService = inject(SavedAnswerService);
+  private readonly toastService = inject(FastUiToastService);
+  private readonly router = inject(Router);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly sanitizer = inject(MarkdownSanitizerService);
 
   protected readonly bookmarkIcon = Bookmark;
   protected readonly fileTextIcon = FileText;
+  protected readonly sparklesIcon = Sparkles;
+  protected readonly arrowRightIcon = ArrowRight;
+  protected readonly chevronDownIcon = ChevronDown;
+  protected readonly chevronUpIcon = ChevronUp;
+  protected readonly formatRelevanceScore = formatRelevanceScore;
 
-  @ViewChild('chunkDrawer') private chunkDrawer!: ChunkPreviewDrawerComponent;
+  @ViewChild('chunkDrawer') private chunkDrawer?: ChunkPreviewDrawerComponent;
 
   savedAnswers = signal<SavedAnswerDto[]>([]);
+  expandedIds = signal<Set<string>>(new Set());
   isLoading = signal(false);
   isLoadingMore = signal(false);
   error = signal('');
   exportingId = signal<string | null>(null);
   exportError = signal<string | null>(null);
-  exportErrorMessage = ApiMessages.ExportFailed.detail;
+  readonly exportErrorMessage = ApiMessages.ExportFailed.detail;
   private exportErrorTimer: ReturnType<typeof setTimeout> | null = null;
 
-  private limit = 20;
+  private readonly limit = 20;
   private offset = 0;
   hasMore = signal(false);
 
-  readonly exportOptions: ExportOption[] = [
+  readonly exportOptions: readonly ExportOption[] = [
     { format: 'Markdown', label: 'Markdown', shortcut: '.md' },
-    { format: 'Pdf',      label: 'PDF',      shortcut: '.pdf' },
-    { format: 'Docx',     label: 'Word',     shortcut: '.docx' },
+    { format: 'Pdf', label: 'PDF', shortcut: '.pdf' },
+    { format: 'Docx', label: 'Word', shortcut: '.docx' },
   ];
 
-  ngOnInit() {
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.exportErrorTimer) clearTimeout(this.exportErrorTimer);
+    });
+  }
+
+  ngOnInit(): void {
     this.load();
   }
 
-  load() {
+  load(): void {
     this.isLoading.set(true);
     this.error.set('');
     this.offset = 0;
 
-    this.savedAnswerService.getSavedAnswers(this.limit, this.offset).subscribe({
-      next: items => {
-        this.savedAnswers.set(items);
-        this.offset = items.length;
-        this.hasMore.set(items.length === this.limit);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.error.set(ApiMessages.SavedAnswersLoadFailed.detail);
-        this.isLoading.set(false);
-      }
-    });
+    this.savedAnswerService
+      .getSavedAnswers(this.limit, this.offset)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: items => {
+          this.savedAnswers.set(items);
+          this.offset = items.length;
+          this.hasMore.set(items.length === this.limit);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.error.set(ApiMessages.SavedAnswersLoadFailed.detail);
+          this.isLoading.set(false);
+        },
+      });
   }
 
-  loadMore() {
+  loadMore(): void {
     if (this.isLoadingMore()) return;
     this.isLoadingMore.set(true);
 
-    this.savedAnswerService.getSavedAnswers(this.limit, this.offset).subscribe({
-      next: items => {
-        this.savedAnswers.update(curr => [...curr, ...items]);
-        this.offset += items.length;
-        this.hasMore.set(items.length === this.limit);
-        this.isLoadingMore.set(false);
-      },
-      error: () => this.isLoadingMore.set(false)
+    this.savedAnswerService
+      .getSavedAnswers(this.limit, this.offset)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: items => {
+          this.savedAnswers.update(curr => [...curr, ...items]);
+          this.offset += items.length;
+          this.hasMore.set(items.length === this.limit);
+          this.isLoadingMore.set(false);
+        },
+        error: () => {
+          this.isLoadingMore.set(false);
+          this.toastService.error(ApiMessages.SavedAnswersLoadFailed.detail);
+        },
+      });
+  }
+
+  goToConversations(): void {
+    void this.router.navigate(['../conversations'], { relativeTo: this.route });
+  }
+
+  isExpanded(id: string): boolean {
+    return this.expandedIds().has(id);
+  }
+
+  toggleExpand(id: string): void {
+    this.expandedIds.update(set => {
+      const next = new Set(set);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
     });
   }
 
-  unsave(answer: SavedAnswerDto) {
-    // Optimistic UI Removal & Rollback:
-    // Immediately filters the saved answer card out of the reactive Signal list.
-    // If the backend mutation fails, the error callback reverts the filter and restores the card.
+  unsave(answer: SavedAnswerDto): void {
+    const previousList = this.savedAnswers();
+    const index = previousList.findIndex(a => a.id === answer.id);
+
     this.savedAnswers.update(list => list.filter(a => a.id !== answer.id));
-    this.savedAnswerService.unsaveAnswer(answer.messageId).subscribe({
-      error: () => this.savedAnswers.update(list => [answer, ...list])
-    });
+    this.offset = Math.max(0, this.offset - 1);
+
+    this.savedAnswerService
+      .unsaveAnswer(answer.messageId)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        error: () => {
+          this.savedAnswers.update(list => {
+            const copy = [...list];
+            const insertIndex = index >= 0 && index <= copy.length ? index : 0;
+            copy.splice(insertIndex, 0, answer);
+            return copy;
+          });
+          this.offset += 1;
+          this.toastService.error(ApiMessages.SavedAnswerRemoveFailed.detail);
+        },
+      });
   }
 
-  exportAnswer(answer: SavedAnswerDto, format: ExportFormat) {
-    // Multi-Format File Export (Markdown / QuestPDF / OpenXML Word):
-    // Prevents concurrent export spam by tracking exportingId.
-    // Triggers blob download stream with appropriate MIME type and Content-Disposition file header.
+  exportAnswer(answer: SavedAnswerDto, format: ExportFormat): void {
     if (this.exportingId()) return;
 
     this.exportingId.set(answer.id);
     this.exportError.set(null);
 
-    this.savedAnswerService.exportAnswer(answer.id, format).subscribe({
-      next: () => this.exportingId.set(null),
-      error: () => {
-        this.exportingId.set(null);
-        this.exportError.set(answer.id);
-        if (this.exportErrorTimer) clearTimeout(this.exportErrorTimer);
-        this.exportErrorTimer = setTimeout(() => this.exportError.set(null), 4000);
-      },
-    });
-  }
-
-  formatScore(score: number): string {
-    return `${Math.round(score * 100)}%`;
+    this.savedAnswerService
+      .exportAnswer(answer.id, format)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.exportingId.set(null),
+        error: () => {
+          this.exportingId.set(null);
+          this.exportError.set(answer.id);
+          if (this.exportErrorTimer) clearTimeout(this.exportErrorTimer);
+          this.exportErrorTimer = setTimeout(() => this.exportError.set(null), 4000);
+        },
+      });
   }
 
   hasOutdatedCitations(answer: SavedAnswerDto): boolean {
-    // Knowledge Staleness Invariant:
-    // When employer uploads newer versions of company documents, previously saved answers may reference
-    // outdated chunks. We display an amber warning badge if any citation has isOutdated == true.
     return answer.citations.some(c => c.isOutdated);
   }
 
-  openPreview(chunkId: string) {
-    // Citation Drawer Activation:
-    // Opens sliding passage inspection flyout with the underlying chunk text.
-    this.chunkDrawer.open(chunkId);
+  openPreview(chunkId: string): void {
+    this.chunkDrawer?.open(chunkId);
   }
 }

@@ -1,4 +1,4 @@
-import { Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, EventEmitter, Input, Output, ViewChild } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
@@ -9,12 +9,13 @@ import {
 import { Paperclip, Send } from 'lucide';
 
 /**
- * Component responsible solely for the chat input bar, textarea auto-resizing,
- * keyboard shortcuts, and message submission dispatching.
+ * Chat input bar handling textarea auto-resizing, keyboard shortcuts,
+ * admin-gated file attachment trigger, and message submission dispatching.
  */
 @Component({
   selector: 'app-chat-input-bar',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FormsModule,
@@ -25,19 +26,22 @@ import { Paperclip, Send } from 'lucide';
   template: `
     <div class="p-3.5 md:p-4 bg-white dark:bg-slate-900 border-t border-slate-200 dark:border-slate-700 flex-none">
       <form
-        class="flex items-end gap-2.5 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl transition-all focus-within:border-primary-300 focus-within:ring-2 focus-within:ring-primary-500/20 shadow-xs"
+        class="flex items-end gap-2.5 p-2 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-700 rounded-xl transition-all focus-within:border-primary-300 dark:focus-within:border-primary-500 focus-within:ring-2 focus-within:ring-primary-500/20 shadow-xs"
         (ngSubmit)="onSubmit()"
       >
-        <fast-tooltip content="Attach file" placement="top">
-          <fast-button
-            variant="subtle"
-            size="small"
-            [iconOnly]="true"
-            [icon]="paperclipIcon"
-            aria-label="Attach file"
-            (clicked)="onAttachFile.emit()"
-          />
-        </fast-tooltip>
+        @if (canAttach) {
+          <fast-tooltip content="Upload knowledge document" placement="top">
+            <fast-button
+              variant="subtle"
+              size="small"
+              [iconOnly]="true"
+              [icon]="paperclipIcon"
+              [disabled]="isSending"
+              aria-label="Upload knowledge document"
+              (clicked)="onAttachFile.emit()"
+            />
+          </fast-tooltip>
+        }
 
         <textarea
           #textareaEl
@@ -45,7 +49,7 @@ import { Paperclip, Send } from 'lucide';
           [(ngModel)]="question"
           name="question"
           rows="1"
-          maxlength="1000"
+          maxlength="4000"
           placeholder="Ask a question..."
           [disabled]="isSending"
           (keydown)="onKeydown($event)"
@@ -80,11 +84,12 @@ export class ChatInputBarComponent {
   protected readonly sendIcon = Send;
 
   @Input() isSending = false;
+  @Input() canAttach = false;
 
   @Output() onSendMessage = new EventEmitter<string>();
   @Output() onAttachFile = new EventEmitter<void>();
 
-  @ViewChild('textareaEl') private textareaEl!: ElementRef<HTMLTextAreaElement>;
+  @ViewChild('textareaEl') private textareaEl?: ElementRef<HTMLTextAreaElement>;
 
   question = '';
 
@@ -95,9 +100,7 @@ export class ChatInputBarComponent {
   }
 
   focus(): void {
-    if (this.textareaEl?.nativeElement) {
-      this.textareaEl.nativeElement.focus();
-    }
+    this.textareaEl?.nativeElement?.focus();
   }
 
   onSubmit(): void {

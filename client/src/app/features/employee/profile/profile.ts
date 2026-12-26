@@ -1,5 +1,6 @@
-import { Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   DescriptionListItem,
   FastAvatarComponent,
@@ -7,16 +8,19 @@ import {
   FastCardComponent,
   FastDescriptionListComponent,
   FastIconComponent,
+  FastResultComponent,
   FastSkeletonCardComponent,
   FastStatusBadgeComponent,
 } from '@primecoderin/fast-ui-angular';
 import { Building2, ExternalLink, User } from 'lucide';
 import { UserService } from '@core/services/user.service';
 import { AuthService } from '@core/services/auth.service';
+import { ApiMessages } from '@core/constants/api-messages';
 
 @Component({
   selector: 'app-employee-profile',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     CommonModule,
     FastAvatarComponent,
@@ -24,6 +28,7 @@ import { AuthService } from '@core/services/auth.service';
     FastCardComponent,
     FastDescriptionListComponent,
     FastIconComponent,
+    FastResultComponent,
     FastSkeletonCardComponent,
     FastStatusBadgeComponent,
   ],
@@ -116,6 +121,17 @@ import { AuthService } from '@core/services/auth.service';
           </section>
 
         </div>
+      } @else if (loadError()) {
+        <fast-result
+          status="error"
+          title="Could not load profile"
+          [description]="loadError()!"
+          className="bg-white dark:bg-slate-900"
+        >
+          <fast-button variant="primary" size="medium" [isLoading]="isRetrying()" (clicked)="retryLoad()">
+            Try again
+          </fast-button>
+        </fast-result>
       } @else {
         <!-- Loading -->
         <div class="flex flex-col gap-4">
@@ -126,16 +142,20 @@ import { AuthService } from '@core/services/auth.service';
     </div>
   `
 })
-export class ProfileComponent {
-  userService = inject(UserService);
-  authService = inject(AuthService);
-  private datePipe = inject(DatePipe);
+export class ProfileComponent implements OnInit {
+  public readonly userService = inject(UserService);
+  private readonly authService = inject(AuthService);
+  private readonly datePipe = inject(DatePipe);
+  private readonly destroyRef = inject(DestroyRef);
 
   protected readonly buildingIcon = Building2;
   protected readonly userIcon = User;
   protected readonly externalLinkIcon = ExternalLink;
 
-  personalDetailsItems = computed<DescriptionListItem[]>(() => {
+  loadError = signal<string | null>(null);
+  isRetrying = signal(false);
+
+  readonly personalDetailsItems = computed<DescriptionListItem[]>(() => {
     const user = this.userService.currentUser();
     if (!user) return [];
     const createdAt = user.createdAt ? (this.datePipe.transform(user.createdAt, 'mediumDate') ?? '—') : '—';
@@ -146,8 +166,28 @@ export class ProfileComponent {
     ];
   });
 
-  manageAccount() {
-    // Open the Keycloak account management page
+  ngOnInit(): void {
+    if (!this.userService.currentUser()) {
+      this.retryLoad();
+    }
+  }
+
+  retryLoad(): void {
+    this.loadError.set(null);
+    this.isRetrying.set(true);
+    this.userService
+      .refreshMe()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.isRetrying.set(false),
+        error: () => {
+          this.isRetrying.set(false);
+          this.loadError.set(ApiMessages.ProfileLoadFailed);
+        },
+      });
+  }
+
+  manageAccount(): void {
     this.authService.manageAccount();
   }
 }

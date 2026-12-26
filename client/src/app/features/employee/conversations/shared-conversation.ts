@@ -1,15 +1,26 @@
-import { Component, OnInit, inject, signal, ViewChild } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  OnInit,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import {
   FastAlertComponent,
   FastButtonComponent,
+  FastIconComponent,
   FastResultComponent,
   FastSkeletonItemComponent,
   FastTagComponent,
   FastTooltipComponent,
 } from '@primecoderin/fast-ui-angular';
-import { ArrowLeft } from 'lucide';
+import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
+import { ArrowLeft, Bookmark, Check, Copy, FileText, Plus, Sparkles } from 'lucide';
 import { ConversationService, SharedConversationDetailDto } from '@core/services/conversation.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
 import { ChunkPreviewDrawerComponent } from '@shared/components/chunk-preview-drawer/chunk-preview-drawer.component';
@@ -18,19 +29,22 @@ import { UserService } from '@core/services/user.service';
 import { AppRoutes } from '@core/constants/app-routes';
 
 /**
- * Component responsible for fetching, displaying, and navigating a shared read-only conversation snapshot.
- * Adheres to SRP by delegating markdown rendering to MarkdownSanitizerService and
- * citation previews to ChunkPreviewDrawerComponent.
+ * Fetches and displays a shared read-only conversation snapshot.
+ * Reacts to route param changes, renders sanitized markdown via prose-normora,
+ * and delegates citation inspection to ChunkPreviewDrawerComponent.
  */
 @Component({
   selector: 'app-shared-conversation',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  host: { class: 'block h-full' },
   imports: [
     CommonModule,
     RouterModule,
     DatePipe,
     FastAlertComponent,
     FastButtonComponent,
+    FastIconComponent,
     FastResultComponent,
     FastSkeletonItemComponent,
     FastTagComponent,
@@ -40,72 +54,97 @@ import { AppRoutes } from '@core/constants/app-routes';
   templateUrl: './shared-conversation.html',
 })
 export class SharedConversationComponent implements OnInit {
-  private route = inject(ActivatedRoute);
-  private router = inject(Router);
-  private conversationService = inject(ConversationService);
-  private userService = inject(UserService);
-  public sanitizer = inject(MarkdownSanitizerService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly conversationService = inject(ConversationService);
+  private readonly userService = inject(UserService);
+  private readonly destroyRef = inject(DestroyRef);
+  public readonly sanitizer = inject(MarkdownSanitizerService);
 
   protected readonly arrowLeftIcon = ArrowLeft;
+  protected readonly sparklesIcon = Sparkles;
+  protected readonly bookmarkIcon = Bookmark;
+  protected readonly fileTextIcon = FileText;
+  protected readonly copyIcon = Copy;
+  protected readonly checkIcon = Check;
+  protected readonly plusIcon = Plus;
 
-  @ViewChild('chunkDrawer') private chunkDrawer!: ChunkPreviewDrawerComponent;
+  private readonly clipboard = createClipboard({ timeoutMs: 2000 });
+  private copiedTimer: ReturnType<typeof setTimeout> | null = null;
+
+  @ViewChild('chunkDrawer') private chunkDrawer?: ChunkPreviewDrawerComponent;
 
   conversation = signal<SharedConversationDetailDto | null>(null);
   isLoading = signal(true);
   errorMessage = signal('');
   copiedId = signal<string | null>(null);
 
-  ngOnInit(): void {
-    const token = this.route.snapshot.paramMap.get('token');
-    if (!token) {
-      this.errorMessage.set(ApiMessages.InvalidShareToken);
-      this.isLoading.set(false);
-      return;
-    }
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.copiedTimer) clearTimeout(this.copiedTimer);
+    });
+  }
 
-    this.loadSharedConversation(token);
+  ngOnInit(): void {
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(params => {
+        const token = params.get('token');
+        if (!token) {
+          this.errorMessage.set(ApiMessages.InvalidShareToken);
+          this.isLoading.set(false);
+          return;
+        }
+        this.loadSharedConversation(token);
+      });
   }
 
   loadSharedConversation(token: string): void {
     this.isLoading.set(true);
     this.errorMessage.set('');
 
-    this.conversationService.getSharedConversation(token).subscribe({
-      next: (data) => {
-        this.conversation.set(data);
-        this.isLoading.set(false);
-      },
-      error: () => {
-        this.errorMessage.set(ApiMessages.SharedConversationNotFound);
-        this.isLoading.set(false);
-      }
-    });
+    this.conversationService
+      .getSharedConversation(token)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: (data) => {
+          this.conversation.set(data);
+          this.isLoading.set(false);
+        },
+        error: () => {
+          this.errorMessage.set(ApiMessages.SharedConversationNotFound);
+          this.isLoading.set(false);
+        },
+      });
   }
 
   goToConversations(): void {
     const slug = this.userService.activeTenant()?.tenantSlug || this.route.snapshot.paramMap.get('slug');
+    const isEmployer = this.router.url.includes('/employer/');
+
     if (slug) {
-      const isEmployer = window.location.pathname.includes('/employer/');
-      const target = isEmployer 
-        ? AppRoutes.WorkspaceEmployerDashboard(slug).replace('/dashboard', '/conversations') 
+      const target = isEmployer
+        ? `${AppRoutes.WorkspaceRoot(slug)}/employer/conversations`
         : AppRoutes.WorkspaceEmployeeConversations(slug);
-      this.router.navigateByUrl(target);
+      void this.router.navigateByUrl(target);
       return;
     }
-    const match = window.location.pathname.match(/\/app\/workspaces\/[^/]+/);
+
+    const match = this.router.url.match(/\/app\/workspaces\/[^/]+/);
     const workspacePath = match ? match[0] : '';
-    this.router.navigateByUrl(`${workspacePath}/employee/conversations`);
+    void this.router.navigateByUrl(`${workspacePath}/${isEmployer ? 'employer' : 'employee'}/conversations`);
   }
 
   copyToClipboard(text: string, id: string): void {
-    if (!navigator?.clipboard) return;
-    void navigator.clipboard.writeText(text).then(() => {
+    void this.clipboard.copy(text).then((ok) => {
+      if (!ok) return;
       this.copiedId.set(id);
-      setTimeout(() => this.copiedId.set(null), 2000);
+      if (this.copiedTimer) clearTimeout(this.copiedTimer);
+      this.copiedTimer = setTimeout(() => this.copiedId.set(null), 2000);
     });
   }
 
   openPreview(chunkId: string): void {
-    this.chunkDrawer.open(chunkId);
+    this.chunkDrawer?.open(chunkId);
   }
 }
