@@ -1,8 +1,8 @@
-import { Injectable, inject, signal } from '@angular/core';
+import { Injectable, computed, inject, signal } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { environment } from '@env/environment';
 import { catchError, of, tap } from 'rxjs';
-import { TenantBranding } from '@primecoderin/fast-ui-angular';
+import { TenantBranding, Theme, createTheme } from '@primecoderin/fast-ui-angular';
 import { ApiResponse } from '../models/api-response.model';
 
 export interface TenantBrandingDto {
@@ -39,6 +39,29 @@ export class TenantBrandingService {
     primary: '#4f46e5',
     onPrimary: '#ffffff',
   });
+
+  /**
+   * Unified Fast UI theme combining dynamic tenant branding with calibrated SaaS density/type tokens.
+   */
+  readonly fastTheme = computed<Theme>(() =>
+    createTheme({
+      branding: this.fastBranding(),
+      tokens: {
+        'size-sidenav': '232px',
+        'size-sidenav-collapsed': '60px',
+        'text-title': '22px',
+        'text-dialog-title': '18px',
+        'text-figure': '20px',
+        'text-h1': '26px',
+        'text-h2': '20px',
+        'text-h3': '17px',
+        'text-section': '15px',
+        'text-body': '13.5px',
+        'text-body-sm': '12.5px',
+        'text-caption': '11.5px',
+      },
+    })
+  );
 
   /**
    * Fetches branding metadata for a tenant slug and applies CSS variables globally.
@@ -113,11 +136,6 @@ export class TenantBrandingService {
     if (branding.secondaryColor) {
       root.style.setProperty('--brand-secondary', branding.secondaryColor);
       root.style.setProperty('--secondary', branding.secondaryColor);
-    }
-
-    if (branding.faviconUrl) {
-      const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
-      if (favicon) favicon.href = branding.faviconUrl;
     }
   }
 

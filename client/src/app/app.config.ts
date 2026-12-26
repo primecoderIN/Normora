@@ -5,6 +5,7 @@ import {
   PreloadAllModules,
   provideRouter,
   withComponentInputBinding,
+  withInMemoryScrolling,
   withPreloading,
 } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
@@ -24,7 +25,7 @@ export const appConfig: ApplicationConfig = {
     provideFastUi({
       themeMode: 'light',
       direction: 'ltr',
-      density: 'comfortable',
+      density: 'compact',
       branding: {
         primary: '#4f46e5',
         onPrimary: '#ffffff',
@@ -37,7 +38,12 @@ export const appConfig: ApplicationConfig = {
     // Sets up our routing system. withPreloading eagerly downloads lazy chunks in
     // the background after the initial page loads, so navigating between routes is instant.
     // withComponentInputBinding allows route params/data to be bound directly via @Input().
-    provideRouter(routes, withPreloading(PreloadAllModules), withComponentInputBinding()),
+    provideRouter(
+      routes,
+      withPreloading(PreloadAllModules),
+      withComponentInputBinding(),
+      withInMemoryScrolling({ anchorScrolling: 'enabled', scrollPositionRestoration: 'enabled' })
+    ),
 
     // Configures the HTTP Client used to make API calls to the backend.
     // We attach our interceptors here to automatically attach the CSRF header and Tenant ID.

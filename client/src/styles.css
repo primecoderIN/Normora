@@ -59,6 +59,12 @@
     scrollbar-gutter: stable;
   }
 
+  @media (min-width: 768px) {
+    html {
+      font-size: 14.5px;
+    }
+  }
+
   html.app-dark,
   html.app-dark body {
     background: #0f172a;
