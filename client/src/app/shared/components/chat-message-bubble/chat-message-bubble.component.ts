@@ -1,18 +1,26 @@
-import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  Output,
+  inject,
+  signal,
+} from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import {
   FastAlertComponent,
   FastIconComponent,
   FastTooltipComponent,
 } from '@primecoderin/fast-ui-angular';
+import { FastTraceComponent, TraceStep } from '@primecoderin/fast-ui-angular/ai';
 import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
 import {
-  AlertTriangle,
   Bookmark,
   Check,
   Copy,
   FileText,
-  Loader2,
   RefreshCw,
   Sparkles,
   ThumbsDown,
@@ -63,8 +71,8 @@ const TOOL_LABELS: Record<string, string> = {
 };
 
 /**
- * Presents an individual chat message bubble (User or Assistant), tool execution chips,
- * citations, outdated warnings, and accessible bottom action controls.
+ * Presents an individual chat message bubble (User or Assistant), collapsible Fast UI agent
+ * execution traces (<fast-trace>), citations, outdated warnings, and bottom action controls.
  */
 @Component({
   selector: 'app-chat-message-bubble',
@@ -76,6 +84,7 @@ const TOOL_LABELS: Record<string, string> = {
     FastAlertComponent,
     FastIconComponent,
     FastTooltipComponent,
+    FastTraceComponent,
     ChatActionCardComponent,
   ],
   template: `
@@ -93,44 +102,15 @@ const TOOL_LABELS: Record<string, string> = {
       }
 
       <div class="flex flex-col gap-1.5 min-w-0">
-        <!-- Autonomous Agent Tool Chips -->
-        @if (message.role === 'Assistant' && message.tools && message.tools.length > 0) {
-          <div class="flex flex-wrap gap-1.5 px-1">
-            @for (tool of message.tools; track tool.toolCallId) {
-              <div
-                class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border shadow-2xs transition-all"
-                [class.bg-primary-50]="tool.status === 'running'"
-                [class.dark:bg-primary-950/40]="tool.status === 'running'"
-                [class.text-primary-700]="tool.status === 'running'"
-                [class.dark:text-primary-300]="tool.status === 'running'"
-                [class.border-primary-200]="tool.status === 'running'"
-                [class.dark:border-primary-800]="tool.status === 'running'"
-                [class.bg-emerald-50]="tool.status === 'completed'"
-                [class.dark:bg-emerald-950/30]="tool.status === 'completed'"
-                [class.text-emerald-700]="tool.status === 'completed'"
-                [class.dark:text-emerald-300]="tool.status === 'completed'"
-                [class.border-emerald-200]="tool.status === 'completed'"
-                [class.dark:border-emerald-800]="tool.status === 'completed'"
-                [class.bg-amber-50]="tool.status === 'failed'"
-                [class.dark:bg-amber-950/30]="tool.status === 'failed'"
-                [class.text-amber-700]="tool.status === 'failed'"
-                [class.dark:text-amber-300]="tool.status === 'failed'"
-                [class.border-amber-200]="tool.status === 'failed'"
-                [class.dark:border-amber-800]="tool.status === 'failed'"
-              >
-                @if (tool.status === 'running') {
-                  <fast-icon [icon]="loaderIcon" className="w-3 h-3 animate-spin text-primary-500" />
-                  <span>{{ tool.label || getToolLabel(tool.toolName) }}...</span>
-                } @else if (tool.status === 'completed') {
-                  <fast-icon [icon]="checkIcon" className="w-3 h-3 text-emerald-500" />
-                  <span>{{ tool.summary || getToolLabel(tool.toolName) }}</span>
-                } @else {
-                  <fast-icon [icon]="alertTriangleIcon" className="w-3 h-3 text-amber-500" />
-                  <span>{{ tool.summary || 'Tool execution failed' }}</span>
-                }
-              </div>
-            }
-          </div>
+        <!-- Collapsible Autonomous Agent Execution Trace -->
+        @if (message.role === 'Assistant' && traceSteps.length > 0) {
+          <fast-trace
+            [title]="traceTitle"
+            [steps]="traceSteps"
+            [expanded]="traceExpanded()"
+            (expandedChange)="onTraceExpandedChange($event)"
+            className="shadow-2xs"
+          />
         }
 
         <!-- Interactive A2UI & Approval Action Card -->
@@ -144,6 +124,7 @@ const TOOL_LABELS: Record<string, string> = {
         <!-- Bubble Content -->
         <div
           class="px-4 py-3 rounded-2xl wrap-break-word"
+          [attr.aria-busy]="isStreaming ? 'true' : null"
           [class.bg-primary-600]="message.role === 'User'"
           [class.text-white]="message.role === 'User'"
           [class.rounded-br-sm]="message.role === 'User'"
@@ -164,6 +145,12 @@ const TOOL_LABELS: Record<string, string> = {
               class="prose-normora text-[0.9rem] leading-relaxed"
               [innerHTML]="sanitizer.render(message.content, !isStreaming)"
             ></div>
+            @if (isStreaming) {
+              <span
+                aria-hidden="true"
+                class="inline-block h-3.5 w-1.5 rounded-xs bg-primary-500 animate-pulse align-middle motion-reduce:animate-none"
+              ></span>
+            }
           }
         </div>
 
@@ -323,13 +310,11 @@ const TOOL_LABELS: Record<string, string> = {
     </div>
   `
 })
-export class ChatMessageBubbleComponent {
+export class ChatMessageBubbleComponent implements OnChanges {
   public readonly sanitizer = inject(MarkdownSanitizerService);
 
   protected readonly sparklesIcon = Sparkles;
-  protected readonly loaderIcon = Loader2;
   protected readonly checkIcon = Check;
-  protected readonly alertTriangleIcon = AlertTriangle;
   protected readonly bookmarkIcon = Bookmark;
   protected readonly thumbsUpIcon = ThumbsUp;
   protected readonly thumbsDownIcon = ThumbsDown;
@@ -350,6 +335,48 @@ export class ChatMessageBubbleComponent {
   @Output() onIntakeSubmitted = new EventEmitter<{ actionTarget: string; values: Record<string, unknown> }>();
 
   readonly clipboard = createClipboard({ timeoutMs: 2000 });
+  readonly traceExpanded = signal(false);
+
+  traceSteps: readonly TraceStep[] = [];
+  traceTitle = 'Agent Execution Trace';
+  private userToggledTrace = false;
+
+  ngOnChanges(): void {
+    const tools = this.message?.tools ?? [];
+    this.traceSteps = tools.map((tool, index) => {
+      const label = tool.label || this.getToolLabel(tool.toolName);
+      const status: TraceStep['status'] =
+        tool.status === 'running' ? 'running' : tool.status === 'completed' ? 'success' : 'error';
+      return {
+        id: tool.toolCallId || `tool-${index}`,
+        title: label,
+        status,
+        detail:
+          tool.status === 'running'
+            ? undefined
+            : tool.summary && tool.summary !== label
+              ? tool.summary
+              : tool.status === 'failed'
+                ? 'Tool execution failed'
+                : undefined,
+      };
+    });
+
+    const hasRunning = tools.some(t => t.status === 'running');
+    this.traceTitle = hasRunning ? 'Running agent tools...' : 'Agent Execution Trace';
+
+    if (hasRunning) {
+      this.traceExpanded.set(true);
+      this.userToggledTrace = false;
+    } else if (!this.userToggledTrace && this.message?.content && !this.isStreaming) {
+      this.traceExpanded.set(false);
+    }
+  }
+
+  onTraceExpandedChange(expanded: boolean): void {
+    this.userToggledTrace = true;
+    this.traceExpanded.set(expanded);
+  }
 
   copyToClipboard(): void {
     if (!this.message.content) return;

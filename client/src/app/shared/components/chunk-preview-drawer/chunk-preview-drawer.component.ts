@@ -18,6 +18,7 @@ import {
   FastDrawerComponent,
   FastSkeletonTextComponent,
 } from '@primecoderin/fast-ui-angular';
+import { FastWatermarkComponent } from '@primecoderin/fast-ui-angular/data';
 import { Compass, FileText } from 'lucide';
 import { DocumentService, DocumentChunkPreviewDto } from '@core/services/document.service';
 import { MarkdownSanitizerService } from '@core/services/markdown-sanitizer.service';
@@ -26,8 +27,8 @@ import { ApiMessages } from '@core/constants/api-messages';
 import { isAdminRole } from '@core/utils/format.utils';
 
 /**
- * Component responsible solely for displaying document chunk citation previews in a slide-over drawer.
- * Cancels stale in-flight requests on rapid citation switches or close.
+ * Displays cited source document excerpts in a slide-over drawer with a subtle
+ * enterprise DLP watermark (<fast-watermark>) and cancels stale requests on switch.
  */
 @Component({
   selector: 'app-chunk-preview-drawer',
@@ -40,6 +41,7 @@ import { isAdminRole } from '@core/utils/format.utils';
     FastSkeletonTextComponent,
     FastAlertComponent,
     FastButtonComponent,
+    FastWatermarkComponent,
   ],
   template: `
     <fast-drawer
@@ -71,10 +73,19 @@ import { isAdminRole } from '@core/utils/format.utils';
               [divided]="false"
             />
           </div>
-          <div
-            class="prose-normora text-sm leading-relaxed text-slate-700 dark:text-slate-300 bg-slate-50/70 dark:bg-slate-950/60 border border-slate-200/80 dark:border-slate-800 rounded-xl p-4"
-            [innerHTML]="sanitizer.render(previewData()!.text)"
-          ></div>
+          <fast-watermark
+            [text]="watermarkText()"
+            [subtext]="watermarkSubtext()"
+            [opacity]="0.045"
+            [gap]="120"
+            [fontSize]="12"
+            className="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-950/60"
+          >
+            <div
+              class="prose-normora text-sm leading-relaxed text-slate-700 dark:text-slate-300 p-4"
+              [innerHTML]="sanitizer.render(previewData()!.text)"
+            ></div>
+          </fast-watermark>
         </div>
       }
 
@@ -115,6 +126,14 @@ export class ChunkPreviewDrawerComponent {
 
   readonly canLocateInDocuments = computed(() =>
     isAdminRole(this.userService.activeTenant()?.role)
+  );
+
+  readonly watermarkText = computed(
+    () => this.userService.activeTenantName() || 'Normora Confidential'
+  );
+
+  readonly watermarkSubtext = computed(
+    () => this.userService.currentUser()?.email || 'Internal Knowledge Base'
   );
 
   readonly citationMetadata = computed<readonly DescriptionListItem[]>(() => {

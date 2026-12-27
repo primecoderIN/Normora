@@ -42,109 +42,108 @@
     </div>
   </header>
 
-  <!-- Main Content Area -->
+  <!-- Main Content Area with subtle DLP Watermark -->
   <main class="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6 custom-scrollbar">
-    <div class="max-w-4xl mx-auto flex flex-col gap-5">
+    <fast-watermark
+      [text]="watermarkText()"
+      subtext="Read-Only Snapshot"
+      [opacity]="0.045"
+      [gap]="160"
+      className="min-h-full rounded-2xl"
+    >
+      <div class="max-w-4xl mx-auto flex flex-col gap-5 py-1">
 
-      <!-- Loading Skeleton -->
-      @if (isLoading()) {
-        <div class="flex flex-col gap-4 pt-4">
-          <div class="flex justify-end">
-            <fast-skeleton-item width="66%" height="4rem" />
-          </div>
-          <div class="flex justify-start">
-            <fast-skeleton-item width="75%" height="7rem" />
-          </div>
-          <div class="flex justify-end">
-            <fast-skeleton-item width="50%" height="3.5rem" />
-          </div>
-        </div>
-      }
-
-      <!-- Error / Link Invalid State -->
-      @else if (errorMessage()) {
-        <fast-result
-          status="not-found"
-          title="Conversation Not Found"
-          [description]="errorMessage()"
-          className="mt-8 bg-white dark:bg-slate-900"
-        >
-          <fast-button
-            variant="primary"
-            size="medium"
-            [icon]="arrowLeftIcon"
-            (clicked)="goToConversations()"
-          >
-            Return to Conversations
-          </fast-button>
-        </fast-result>
-      }
-
-      <!-- Messages List -->
-      @else if (conversation()) {
-        <fast-alert
-          tone="info"
-          description="You are viewing a shared, read-only snapshot of this conversation. Replies cannot be added to this link."
-        />
-
-        @for (msg of conversation()!.messages; track msg.id) {
-          @if (msg.role === 'User') {
-            <div class="flex justify-end gap-3 max-w-[85%] self-end">
-              <div class="flex flex-col items-end">
-                <div class="p-4 rounded-2xl rounded-tr-xs bg-primary-600 text-white shadow-xs text-sm leading-relaxed whitespace-pre-wrap font-sans">
-                  {{ msg.content }}
-                </div>
-                <span class="text-[0.7rem] text-slate-400 mt-1 px-1">
-                  {{ msg.createdAt | date:'shortTime' }}
-                </span>
-              </div>
+        <!-- Loading Skeleton -->
+        @if (isLoading()) {
+          <div class="flex flex-col gap-4 pt-4">
+            <div class="flex justify-end">
+              <fast-skeleton-item width="66%" height="4rem" />
             </div>
-          } @else {
-            <div class="flex gap-3 max-w-[92%] self-start">
-              <div class="flex items-center justify-center w-8 h-8 rounded-xl bg-linear-to-br from-primary-500 to-indigo-600 text-white shadow-xs flex-none mt-1">
-                <fast-icon [icon]="sparklesIcon" className="w-4 h-4" />
-              </div>
+            <div class="flex justify-start">
+              <fast-skeleton-item width="75%" height="7rem" />
+            </div>
+            <div class="flex justify-end">
+              <fast-skeleton-item width="50%" height="3.5rem" />
+            </div>
+          </div>
+        }
 
-              <div class="flex flex-col min-w-0">
-                <div class="p-4 sm:p-5 rounded-2xl rounded-tl-xs bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs text-sm leading-relaxed font-sans text-slate-800 dark:text-slate-100">
-                  <div class="prose-normora text-sm leading-relaxed" [innerHTML]="sanitizer.render(msg.content)"></div>
+        <!-- Error / Link Invalid State -->
+        @else if (errorMessage()) {
+          <fast-result
+            status="not-found"
+            title="Conversation Not Found"
+            [description]="errorMessage()"
+            className="mt-8 bg-white dark:bg-slate-900"
+          >
+            <fast-button
+              variant="primary"
+              size="medium"
+              [icon]="arrowLeftIcon"
+              (clicked)="goToConversations()"
+            >
+              Return to Conversations
+            </fast-button>
+          </fast-result>
+        }
 
-                  @if (msg.citations.length > 0) {
-                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
-                      <div class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
-                        <fast-icon [icon]="bookmarkIcon" className="w-3.5 h-3.5" />
-                        <span>Sources Cited</span>
-                      </div>
-                      <div class="flex flex-wrap gap-2">
-                        @for (c of msg.citations; track c.documentChunkId || $index) {
-                          <button
-                            type="button"
-                            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer group"
-                            [ngClass]="c.isOutdated
-                              ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40'
-                              : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'"
-                            (click)="openPreview(c.documentChunkId)"
-                          >
-                            <fast-icon [icon]="fileTextIcon" className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors shrink-0" />
-                            <span class="truncate max-w-50">{{ c.fileName }}</span>
-                            @if (c.isOutdated) {
-                              <span class="inline-flex items-center text-[0.65rem] px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-bold ml-1">
-                                Outdated
-                              </span>
-                            }
-                          </button>
-                        }
-                      </div>
+        <!-- Messages List -->
+        @else if (conversation()) {
+          <fast-alert
+            tone="info"
+            description="You are viewing a shared, read-only snapshot of this conversation. Replies cannot be added to this link."
+          />
+
+          @for (msg of conversation()!.messages; track msg.id) {
+            @if (msg.role === 'User') {
+              <fast-message-bubble
+                role="user"
+                [author]="conversation()?.sharedByName || 'Member'"
+                [timestamp]="formatTime(msg.createdAt)"
+              >
+                <p class="m-0 whitespace-pre-wrap">{{ msg.content }}</p>
+              </fast-message-bubble>
+            } @else {
+              <fast-message-bubble
+                role="assistant"
+                author="Normora AI"
+                [timestamp]="formatTime(msg.createdAt)"
+              >
+                <div class="prose-normora text-sm leading-relaxed" [innerHTML]="sanitizer.render(msg.content)"></div>
+
+                @if (msg.citations.length > 0) {
+                  <div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800/80">
+                    <div class="text-[0.7rem] font-bold uppercase tracking-wider text-slate-400 mb-2 flex items-center gap-1.5">
+                      <fast-icon [icon]="bookmarkIcon" className="w-3.5 h-3.5" />
+                      <span>Sources Cited</span>
                     </div>
-                  }
-                </div>
+                    <div class="flex flex-wrap gap-2">
+                      @for (c of msg.citations; track c.documentChunkId || $index) {
+                        <button
+                          type="button"
+                          class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium border transition-colors cursor-pointer group"
+                          [ngClass]="c.isOutdated
+                            ? 'bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800 text-amber-700 dark:text-amber-400 hover:bg-amber-100 dark:hover:bg-amber-900/40'
+                            : 'bg-slate-50 dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-700'"
+                          (click)="openPreview(c.documentChunkId)"
+                        >
+                          <fast-icon [icon]="fileTextIcon" className="w-3.5 h-3.5 text-slate-500 dark:text-slate-400 group-hover:text-primary-600 dark:group-hover:text-primary-400 transition-colors shrink-0" />
+                          <span class="truncate max-w-50">{{ c.fileName }}</span>
+                          @if (c.isOutdated) {
+                            <span class="inline-flex items-center text-[0.65rem] px-1.5 py-0.5 rounded bg-amber-200 dark:bg-amber-900 text-amber-800 dark:text-amber-200 font-bold ml-1">
+                              Outdated
+                            </span>
+                          }
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
 
-                <!-- Message Footer -->
-                <div class="flex items-center justify-between text-[0.7rem] text-slate-400 mt-1 px-1">
-                  <span>{{ msg.createdAt | date:'shortTime' }}</span>
+                <div actions class="pt-1">
                   <button
                     type="button"
-                    class="hover:text-slate-600 dark:hover:text-slate-200 transition-colors cursor-pointer flex items-center gap-1"
+                    class="inline-flex items-center gap-1 px-2 py-1 rounded-md text-[0.7rem] text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors cursor-pointer"
                     (click)="copyToClipboard(msg.content, msg.id)"
                   >
                     <fast-icon
@@ -152,15 +151,15 @@
                       className="w-3.5 h-3.5"
                       [class.text-emerald-500]="copiedId() === msg.id"
                     />
-                    <span>{{ copiedId() === msg.id ? 'Copied' : 'Copy' }}</span>
+                    <span>{{ copiedId() === msg.id ? 'Copied' : 'Copy answer' }}</span>
                   </button>
                 </div>
-              </div>
-            </div>
+              </fast-message-bubble>
+            }
           }
         }
-      }
-    </div>
+      </div>
+    </fast-watermark>
   </main>
 
   <!-- Bottom Call-To-Action (Mobile) -->
