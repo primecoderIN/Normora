@@ -13,7 +13,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Subscription, firstValueFrom } from 'rxjs';
-import { FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastToastService } from '@primecoderin/fast-ui-angular';
 import {
   ConversationDetailDto,
   ConversationDto,
@@ -103,7 +103,7 @@ export class Conversations implements OnInit, OnDestroy {
   private readonly conversationService = inject(ConversationService);
   private readonly realtimeStateService = inject(RealtimeStateService);
   private readonly streamService = inject(ConversationStreamService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 

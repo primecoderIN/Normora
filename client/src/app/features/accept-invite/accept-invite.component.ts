@@ -90,7 +90,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                     size="medium"
                     [fullWidth]="true"
                     [icon]="checkIcon"
-                    [isLoading]="isAccepting()"
+                    [loading]="isAccepting()"
                     [disabled]="isAccepting()"
                     (clicked)="acceptInvite()"
                   >

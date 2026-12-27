@@ -11,7 +11,7 @@ import {
   FastSkeletonItemComponent,
   FastStatusBadgeComponent,
   FastTagComponent,
-  FastUiToastService,
+  FastToastService,
 } from '@primecoderin/fast-ui-angular';
 import {
   ChartDatum,
@@ -60,7 +60,7 @@ export class Dashboard implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly userService = inject(UserService);
   private readonly dashboardService = inject(DashboardService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   protected readonly copilotService = inject(CopilotService);

@@ -4,7 +4,7 @@ import { Router } from '@angular/router';
 import {
   CommandGroup,
   FastCommandPaletteComponent,
-  FastUiToastService,
+  FastToastService,
 } from '@primecoderin/fast-ui-angular';
 import { injectHotkeys } from '@primecoderin/fast-ui-angular/signals';
 import {
@@ -63,7 +63,7 @@ export class CommandPaletteComponent {
   private readonly copilotService = inject(CopilotService);
   private readonly authService = inject(AuthService);
   private readonly workspaceRoute = inject(WorkspaceRouteService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);
 

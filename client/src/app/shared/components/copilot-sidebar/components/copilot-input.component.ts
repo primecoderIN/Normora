@@ -33,7 +33,7 @@ import { ArrowUp } from 'lucide';
               size="small"
               [iconOnly]="true"
               [icon]="arrowUpIcon"
-              [isLoading]="isSending()"
+              [loading]="isSending()"
               [disabled]="!userInput().trim() || isSending()"
               aria-label="Send query"
             />

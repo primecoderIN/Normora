@@ -26,7 +26,7 @@ import {
   FastIconComponent,
   FastIconNode,
   FastSegmentedControlComponent,
-  FastUiToastService,
+  FastToastService,
   SegmentedItem,
 } from '@primecoderin/fast-ui-angular';
 import {
@@ -90,7 +90,7 @@ const MAX_BRANDING_FILE_BYTES = 5 * 1024 * 1024;
 export class BrandingComponent implements OnInit {
   private readonly brandingService = inject(TenantBrandingService);
   private readonly dashboardService = inject(DashboardService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly destroyRef = inject(DestroyRef);
   public readonly userService = inject(UserService);
 

@@ -1,6 +1,6 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastToastService } from '@primecoderin/fast-ui-angular';
 import {
   PlanTierType,
   SubscriptionService,
@@ -26,7 +26,7 @@ import { createPlanTierDefinitions } from '../helpers/subscription-plans.helper'
 @Injectable()
 export class SubscriptionFacadeService {
   private readonly subscriptionService = inject(SubscriptionService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly userService = inject(UserService);
   private readonly destroyRef = inject(DestroyRef);
 

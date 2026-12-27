@@ -17,7 +17,7 @@ import {
   FastIconComponent,
   FastSegmentedControlComponent,
   FastSkeletonCardComponent,
-  FastUiToastService,
+  FastToastService,
   SegmentedItem,
 } from '@primecoderin/fast-ui-angular';
 import { Bell, CreditCard } from 'lucide';
@@ -59,7 +59,7 @@ export class SubscriptionComponent implements OnInit {
   protected readonly creditCardIcon = CreditCard;
 
   protected readonly facade = inject(SubscriptionFacadeService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly platformId = inject(PLATFORM_ID);

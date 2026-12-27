@@ -20,7 +20,7 @@ import {
   FastResultComponent,
   FastSkeletonCardComponent,
   FastTooltipComponent,
-  FastUiToastService,
+  FastToastService,
 } from '@primecoderin/fast-ui-angular';
 import {
   ArrowRight,
@@ -68,7 +68,7 @@ interface ExportOption {
 })
 export class SavedAnswers implements OnInit {
   private readonly savedAnswerService = inject(SavedAnswerService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);

@@ -2,7 +2,7 @@ import { Component, DestroyRef, OnInit, OnDestroy, PLATFORM_ID, inject, signal }
 import { isPlatformBrowser } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterOutlet, Router } from '@angular/router';
-import { FastDesignSystemProviderComponent, FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastDesignSystemProviderComponent, FastToastService } from '@primecoderin/fast-ui-angular';
 import { AuthService } from './core/services/auth.service';
 import { UserService } from './core/services/user.service';
 import { TenantBrandingService } from './core/services/tenant-branding.service';
@@ -32,7 +32,7 @@ export class App implements OnInit, OnDestroy {
   protected readonly brandingService = inject(TenantBrandingService);
   protected readonly themeService = inject(ThemeService);
   private readonly faviconService = inject(FaviconService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly notificationService = inject(NotificationRealtimeService);
 
   protected readonly authInitializing = signal(this.shouldBlockInitialRender());

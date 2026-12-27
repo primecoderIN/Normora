@@ -71,7 +71,7 @@
                   size="small"
                   [iconOnly]="true"
                   icon="download"
-                  [isLoading]="exportingId() === answer.id"
+                  [loading]="exportingId() === answer.id"
                   title="Export answer"
                   aria-label="Export answer"
                 />
@@ -207,7 +207,7 @@
         <fast-button
           variant="outline"
           size="medium"
-          [isLoading]="isLoadingMore()"
+          [loading]="isLoadingMore()"
           (clicked)="loadMore()"
         >
           {{ isLoadingMore() ? 'Loading…' : 'Load more' }}

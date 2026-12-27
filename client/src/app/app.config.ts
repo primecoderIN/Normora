@@ -1,6 +1,6 @@
 import { ApplicationConfig, ErrorHandler, provideBrowserGlobalErrorListeners } from '@angular/core';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { provideFastUi } from '@primecoderin/fast-ui-angular';
+import { FAST_ICONS, provideFastUi } from '@primecoderin/fast-ui-angular';
 import {
   PreloadAllModules,
   provideRouter,
@@ -27,6 +27,7 @@ export const appConfig: ApplicationConfig = {
       themeMode: 'light',
       direction: 'ltr',
       density: 'compact',
+      icons: FAST_ICONS,
       branding: {
         primary: '#4f46e5',
         onPrimary: '#ffffff',

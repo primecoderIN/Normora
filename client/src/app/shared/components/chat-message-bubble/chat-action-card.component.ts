@@ -87,7 +87,7 @@ import { IntakeFormCardComponent } from '../a2ui/intake-form-card.component';
                 <fast-button
                   variant="primary"
                   size="small"
-                  [isLoading]="isExecuting()"
+                  [loading]="isExecuting()"
                   [disabled]="isExecuting()"
                   (clicked)="confirmAction()"
                 >

@@ -105,7 +105,7 @@ import { TenantEmployeeDto } from '@core/services/tenant.service';
           size="small"
           (clicked)="onSave()"
           [disabled]="isSaving() || isLoadingDetail() || !detail()"
-          [isLoading]="isSaving()"
+          [loading]="isSaving()"
         >
           Save assignments
         </fast-button>

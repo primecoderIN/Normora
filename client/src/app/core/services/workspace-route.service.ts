@@ -1,7 +1,7 @@
 import { Injectable, PLATFORM_ID, inject } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { Params, Router } from '@angular/router';
-import { FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastToastService } from '@primecoderin/fast-ui-angular';
 import { ApiMessages } from '@core/constants/api-messages';
 import { isAdminRole } from '@core/utils/format.utils';
 import { UserService } from './user.service';
@@ -16,7 +16,7 @@ import { UserService } from './user.service';
 export class WorkspaceRouteService {
   private readonly router = inject(Router);
   private readonly userService = inject(UserService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly isBrowser = isPlatformBrowser(this.platformId);
 

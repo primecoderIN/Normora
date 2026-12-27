@@ -135,7 +135,7 @@ export interface FormFieldDefinition {
                 type="submit"
                 variant="primary"
                 size="small"
-                [isLoading]="isSubmitting()"
+                [loading]="isSubmitting()"
                 [disabled]="fields().length === 0 || form().invalid || isSubmitting()"
               >
                 {{ card().confirmButtonText || 'Submit' }}

@@ -63,7 +63,7 @@ import { Paperclip, Send } from 'lucide';
           size="small"
           [iconOnly]="true"
           [icon]="sendIcon"
-          [isLoading]="isSending"
+          [loading]="isSending"
           [disabled]="!question.trim() || isSending"
           aria-label="Send message"
         />

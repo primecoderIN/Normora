@@ -150,7 +150,7 @@ import { BillingCycle, PlanTierDefinition } from '../../models/subscription.mode
                   variant="primary"
                   size="small"
                   [fullWidth]="true"
-                  [isLoading]="selectedTierLoading() === plan.tier"
+                  [loading]="selectedTierLoading() === plan.tier"
                   [disabled]="isUpdating()"
                   (clicked)="onSelectPlan.emit(plan.tier)"
                 >

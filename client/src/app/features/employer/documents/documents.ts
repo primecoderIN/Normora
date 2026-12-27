@@ -7,7 +7,7 @@ import {
   FastSearchInputComponent,
   FastSegmentedControlComponent,
   FastSkeletonItemComponent,
-  FastUiToastService,
+  FastToastService,
   SegmentedItem,
 } from '@primecoderin/fast-ui-angular';
 import { AlertCircle, CircleCheck, Clock, FileText, FolderOpen, Upload } from 'lucide';
@@ -46,7 +46,7 @@ export class Documents implements OnInit, OnDestroy {
   private readonly destroyRef = inject(DestroyRef);
   private readonly documentService = inject(DocumentService);
   private readonly documentRealtimeService = inject(DocumentRealtimeService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly departmentService = inject(DepartmentService);
   private readonly realtimeStateService = inject(RealtimeStateService);

@@ -128,7 +128,7 @@ import { ApiMessages } from '@core/constants/api-messages';
           [description]="loadError()!"
           className="bg-white dark:bg-slate-900"
         >
-          <fast-button variant="primary" size="medium" [isLoading]="isRetrying()" (clicked)="retryLoad()">
+          <fast-button variant="primary" size="medium" [loading]="isRetrying()" (clicked)="retryLoad()">
             Try again
           </fast-button>
         </fast-result>

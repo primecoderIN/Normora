@@ -91,7 +91,7 @@ import { Upload } from 'lucide';
           size="medium"
           (clicked)="upload()"
           [disabled]="!selectedFile() || isUploading()"
-          [isLoading]="isUploading()"
+          [loading]="isUploading()"
           [icon]="uploadIcon"
         >
           Upload

@@ -26,7 +26,7 @@ import {
   FastSkeletonItemComponent,
   FastStatusBadgeComponent,
   FastTooltipComponent,
-  FastUiToastService,
+  FastToastService,
 } from '@primecoderin/fast-ui-angular';
 import { createClipboard } from '@primecoderin/fast-ui-angular/signals';
 import {
@@ -89,7 +89,7 @@ export class ConversationChatComponent implements OnInit {
   private readonly conversationService = inject(ConversationService);
   private readonly documentService = inject(DocumentService);
   private readonly userService = inject(UserService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 

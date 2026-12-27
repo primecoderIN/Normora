@@ -33,7 +33,7 @@
           variant="outline"
           size="small"
           [icon]="shareIcon"
-          [isLoading]="isSharing()"
+          [loading]="isSharing()"
           [disabled]="isSharing() || !conversation?.id || !conversation?.messages?.length"
           (clicked)="shareConversation()"
         >

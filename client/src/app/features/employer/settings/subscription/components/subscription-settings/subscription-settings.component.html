@@ -64,7 +64,7 @@
           variant="primary"
           size="small"
           [icon]="checkIcon"
-          [isLoading]="isSavingSettings()"
+          [loading]="isSavingSettings()"
           [disabled]="isSavingSettings() || billingForm.invalid"
         >
           {{ isSavingSettings() ? 'Saving Changes…' : 'Save Invoicing Settings' }}
@@ -136,7 +136,7 @@
         <fast-button
           variant="primary"
           size="small"
-          [isLoading]="isUpdating()"
+          [loading]="isUpdating()"
           [disabled]="isUpdating()"
           (clicked)="onReactivateSubscription.emit()"
         >

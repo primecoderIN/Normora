@@ -37,7 +37,7 @@ import { FastAlertComponent, FastButtonComponent, FastDialogComponent } from '@p
           [variant]="confirmVariant()"
           size="medium"
           [className]="confirmButtonClass()"
-          [isLoading]="isLoading()"
+          [loading]="isLoading()"
           [disabled]="isLoading()"
           (clicked)="confirm.emit()"
         >

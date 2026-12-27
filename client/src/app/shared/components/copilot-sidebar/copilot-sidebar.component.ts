@@ -19,7 +19,7 @@ import {
   FastKbdComponent,
   FastTagComponent,
   FastTooltipComponent,
-  FastUiToastService,
+  FastToastService,
 } from '@primecoderin/fast-ui-angular';
 import {
   ArrowRight,
@@ -299,7 +299,7 @@ export class CopilotSidebarComponent {
   private readonly commandPaletteService = inject(CommandPaletteService);
   private readonly savedAnswerService = inject(SavedAnswerService);
   private readonly conversationService = inject(ConversationService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
 

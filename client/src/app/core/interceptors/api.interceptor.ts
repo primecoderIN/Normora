@@ -1,7 +1,7 @@
 import { HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
-import { FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastToastService } from '@primecoderin/fast-ui-angular';
 import { catchError } from 'rxjs/operators';
 import { throwError } from 'rxjs';
 import { environment } from '@env/environment';
@@ -16,7 +16,7 @@ import { UserService } from '@core/services/user.service';
  * and centralizes HTTP error handling (session expiry cleanup, quota alerts, BFLA/BOLA toasts).
  */
 export const apiInterceptor: HttpInterceptorFn = (req, next) => {
-  const toastService = inject(FastUiToastService, { optional: true });
+  const toastService = inject(FastToastService, { optional: true });
   const router = inject(Router);
   const authService = inject(AuthService);
   const userService = inject(UserService);

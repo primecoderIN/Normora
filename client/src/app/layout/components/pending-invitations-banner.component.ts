@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FastButtonComponent, FastIconComponent, FastUiToastService } from '@primecoderin/fast-ui-angular';
+import { FastButtonComponent, FastIconComponent, FastToastService } from '@primecoderin/fast-ui-angular';
 import { Mail } from 'lucide';
 import { ApiMessages } from '@core/constants/api-messages';
 import { InvitationService } from '@core/services/invitation.service';
@@ -60,7 +60,7 @@ export class PendingInvitationsBannerComponent {
   private readonly destroyRef = inject(DestroyRef);
   private readonly userService = inject(UserService);
   private readonly invitationService = inject(InvitationService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
 
   protected readonly mailIcon = Mail;
   protected readonly isProcessing = signal(false);
