@@ -10,6 +10,7 @@ import {
   FastIconTileComponent,
 } from '@primecoderin/fast-ui-angular';
 import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
+import { FastAutoFocusDirective, FastKeyFilterDirective } from '@primecoderin/fast-ui-angular/directives';
 import { ArrowRight, Building2, FileText, Mail, ShieldCheck, Sparkles, Users } from 'lucide';
 import { ApiMessages } from '@core/constants/api-messages';
 import { AppRoutes } from '@core/constants/app-routes';
@@ -29,6 +30,8 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
     FastAlertComponent,
     FastButtonComponent,
     FastCardComponent,
+    FastAutoFocusDirective,
+    FastKeyFilterDirective,
     FastFormTextFieldComponent,
     FastIconComponent,
     FastIconTileComponent,
@@ -112,7 +115,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                         <fast-button
                           variant="primary"
                           size="small"
-                          [isLoading]="isAccepting() && acceptingToken() === invite.token"
+                          [loading]="isAccepting() && acceptingToken() === invite.token"
                           [disabled]="isAccepting()"
                           (clicked)="acceptInvite(invite.token)"
                         >
@@ -171,6 +174,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                   }
 
                   <fast-form-text-field
+                    fastAutoFocus
                     formControlName="name"
                     label="Organization name"
                     placeholder="Acme Corp"
@@ -186,6 +190,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                         id="slug"
                         type="text"
                         formControlName="slug"
+                        [fastKeyFilter]="slugKeyFilter"
                         placeholder="acme-corp"
                         class="flex-1 h-full px-2.5 bg-transparent text-xs text-slate-900 dark:text-white placeholder:text-slate-400 outline-none! border-none! focus:outline-none! focus:border-transparent! focus:ring-0!"
                       />
@@ -199,7 +204,7 @@ import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.com
                     size="medium"
                     [fullWidth]="true"
                     [icon]="arrowRightIcon"
-                    [isLoading]="isLoading()"
+                    [loading]="isLoading()"
                     [disabled]="onboardingForm.invalid || isLoading()"
                   >
                     Create workspace
@@ -231,6 +236,7 @@ export class OnboardingComponent implements OnInit {
   protected readonly mailIcon = Mail;
   protected readonly buildingIcon = Building2;
   protected readonly arrowRightIcon = ArrowRight;
+  protected readonly slugKeyFilter = /[a-z0-9-]/;
 
   readonly onboardingForm: FormGroup = this.fb.group({
     name: ['', [Validators.required, Validators.minLength(3)]],

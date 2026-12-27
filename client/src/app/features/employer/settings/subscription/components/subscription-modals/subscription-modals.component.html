@@ -93,7 +93,7 @@
     <fast-button
       variant="primary"
       size="medium"
-      [isLoading]="isUpdating()"
+      [loading]="isUpdating()"
       [disabled]="isUpdating()"
       (clicked)="onConfirmDowngrade.emit()"
     >
@@ -193,7 +193,7 @@
     <fast-button
       variant="destructive"
       size="medium"
-      [isLoading]="isUpdating()"
+      [loading]="isUpdating()"
       [disabled]="isUpdating()"
       (clicked)="onConfirmCancel.emit()"
     >
@@ -213,6 +213,7 @@
 >
   <div class="space-y-4">
     <fast-text-field
+      [fastAutoFocus]="showSupportModal()"
       label="Subject"
       [value]="supportSubject()"
       (valueChange)="supportSubject.set($event)"
@@ -242,7 +243,7 @@
       variant="primary"
       size="medium"
       [disabled]="isSubmittingSupport() || !supportMessage().trim()"
-      [isLoading]="isSubmittingSupport()"
+      [loading]="isSubmittingSupport()"
       (clicked)="submitSupport()"
     >
       Open Email Draft

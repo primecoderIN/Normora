@@ -11,6 +11,7 @@ import {
   FastTooltipComponent,
 } from '@primecoderin/fast-ui-angular';
 import { ScrollingModule } from '@angular/cdk/scrolling';
+import { FastHighlightDirective } from '@primecoderin/fast-ui-angular/directives';
 import { SquarePen, Trash2 } from 'lucide';
 import { ConversationDto } from '@core/services/conversation.service';
 
@@ -23,6 +24,7 @@ import { ConversationDto } from '@core/services/conversation.service';
     FastAlertComponent,
     FastButtonComponent,
     FastEmptyStateComponent,
+    FastHighlightDirective,
     FastPopconfirmComponent,
     FastSearchInputComponent,
     FastSkeletonItemComponent,
@@ -119,9 +121,9 @@ import { ConversationDto } from '@core/services/conversation.service';
                     [class.dark:text-primary-300]="activeId() === conv.id"
                     [class.text-slate-800]="activeId() !== conv.id"
                     [class.dark:text-slate-100]="activeId() !== conv.id"
-                  >
-                    {{ conv.title || 'New conversation' }}
-                  </span>
+                    [fastHighlight]="searchQuery()"
+                    [fastHighlightText]="conv.title || 'New conversation'"
+                  ></span>
                   <span
                     class="text-[11px] font-medium"
                     [class.text-primary-500]="activeId() === conv.id"
@@ -152,7 +154,7 @@ import { ConversationDto } from '@core/services/conversation.service';
                         variant="icon"
                         size="small"
                         [icon]="trashIcon"
-                        [isLoading]="deletingId() === conv.id"
+                        [loading]="deletingId() === conv.id"
                         aria-label="Delete conversation"
                         className="hover:text-error-text!"
                       />

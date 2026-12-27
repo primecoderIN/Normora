@@ -8,6 +8,7 @@ import {
   FastSearchInputComponent,
   FastSkeletonTextComponent,
 } from '@primecoderin/fast-ui-angular';
+import { FastHighlightDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Clock, MessageSquare } from 'lucide';
 import { ConversationDto } from '@core/services/conversation.service';
 
@@ -19,6 +20,7 @@ import { ConversationDto } from '@core/services/conversation.service';
     CommonModule,
     FastButtonComponent,
     FastEmptyStateComponent,
+    FastHighlightDirective,
     FastIconComponent,
     FastPopconfirmComponent,
     FastSearchInputComponent,
@@ -89,7 +91,11 @@ import { ConversationDto } from '@core/services/conversation.service';
               [class.dark:text-slate-300]="activeConversationId() !== conv.id"
             >
               <div class="min-w-0 flex-1 pr-1.5">
-                <p class="font-medium truncate m-0">{{ conv.title || 'Conversation' }}</p>
+                <p
+                  class="font-medium truncate m-0"
+                  [fastHighlight]="searchHistoryTerm()"
+                  [fastHighlightText]="conv.title || 'Conversation'"
+                ></p>
                 <span class="text-[10px] text-slate-400 dark:text-slate-500 block mt-0.5">
                   {{ formatRelativeTime(conv.lastMessageAt || conv.createdAt) }}
                 </span>

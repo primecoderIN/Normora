@@ -9,6 +9,7 @@ import {
   FastTextAreaFieldComponent,
   FastTextFieldComponent,
 } from '@primecoderin/fast-ui-angular';
+import { FastAutoFocusDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Database, FileText } from 'lucide';
 import { PlanTierType, SubscriptionUsageDto } from '@core/services/subscription.service';
 import { formatBytes, formatPercent } from '@core/utils/format.utils';
@@ -22,6 +23,7 @@ import { formatBytes, formatPercent } from '@core/utils/format.utils';
     DatePipe,
     DecimalPipe,
     FastAlertComponent,
+    FastAutoFocusDirective,
     FastButtonComponent,
     FastDialogComponent,
     FastIconComponent,

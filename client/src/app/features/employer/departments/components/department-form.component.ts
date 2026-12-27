@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, input, output } fro
 import { AbstractControl, FormBuilder, FormGroup, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { FastButtonComponent, FastDialogComponent } from '@primecoderin/fast-ui-angular';
 import { FastFormTextAreaFieldComponent, FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
+import { FastAutoFocusDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Department } from '@core/services/department.service';
 import { FormErrorComponent } from '@shared/components/form-error/form-error.component';
 
@@ -24,6 +25,7 @@ function trimmedMinLength(min: number) {
     ReactiveFormsModule,
     FastButtonComponent,
     FastDialogComponent,
+    FastAutoFocusDirective,
     FastFormTextFieldComponent,
     FastFormTextAreaFieldComponent,
     FormErrorComponent,
@@ -39,6 +41,7 @@ function trimmedMinLength(min: number) {
     >
       <form [formGroup]="form" (ngSubmit)="onSubmit()" class="flex flex-col gap-4">
         <fast-form-text-field
+          fastAutoFocus
           label="Name"
           [required]="true"
           [control]="form.get('name')"
@@ -63,7 +66,7 @@ function trimmedMinLength(min: number) {
           size="medium"
           type="submit"
           [disabled]="form.invalid || isSaving()"
-          [isLoading]="isSaving()"
+          [loading]="isSaving()"
           (clicked)="onSubmit()"
         >
           {{ department() ? 'Save changes' : 'Create department' }}

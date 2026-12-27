@@ -5,6 +5,7 @@ import {
   FastDrawerComponent,
   FastTooltipComponent,
 } from '@primecoderin/fast-ui-angular';
+import { FastBackToTopComponent } from '@primecoderin/fast-ui-angular/data';
 import { Menu, Moon, Sparkles, Sun } from 'lucide';
 import { ThemeService } from '@core/services/theme.service';
 import { BrandMarkComponent } from '@shared/components/brand-mark/brand-mark.component';
@@ -27,6 +28,7 @@ interface PublicNavEntry {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [
     RouterLink,
+    FastBackToTopComponent,
     FastButtonComponent,
     FastDrawerComponent,
     FastTooltipComponent,
@@ -239,6 +241,12 @@ interface PublicNavEntry {
           }
         </div>
       </footer>
+
+      <fast-back-to-top
+        position="bottom-end"
+        [visibilityHeight]="400"
+        label="Back to top"
+      />
     </div>
   `,
 })
