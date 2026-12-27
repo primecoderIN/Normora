@@ -33,7 +33,11 @@ if (Test-Path "realm-export-live.json") {
     $env:KEYCLOAK_REALM_EXPORT = "./infrastructure/keycloak/realm-export.json"
 }
 
-Write-Host "Starting all services with docker-compose..." -ForegroundColor Green
-docker-compose up -d --build
+Write-Host "Starting all services with docker compose..." -ForegroundColor Green
+docker compose up -d --build
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Failed to start services (docker compose exited with code $LASTEXITCODE)." -ForegroundColor Red
+    exit $LASTEXITCODE
+}
 
 Write-Host "Services started successfully!" -ForegroundColor Green
