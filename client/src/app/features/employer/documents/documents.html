@@ -149,6 +149,7 @@
         [documents]="filteredDocuments()"
         [departments]="departments()"
         [tenantName]="activeTenantName()"
+        [searchQuery]="searchTerm()"
         [documentToDeleteId]="documentToDelete()"
         [isDeleting]="isDeleting()"
         (onConfirmDelete)="confirmDelete($event)"

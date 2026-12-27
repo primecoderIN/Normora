@@ -47,13 +47,19 @@ export function getInitials(name: string | null | undefined, fallback = 'U'): st
 }
 
 /**
+ * Neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`, tab, CR) for CSV export libraries
+ * that apply RFC 4180 quoting themselves (e.g. FastDataTable `exportable`).
+ */
+export function sanitizeCsvValue(value: string | number | null | undefined): string {
+  const str = String(value ?? '');
+  return /^[=+\-@\t\r]/.test(str) ? `'${str}` : str;
+}
+
+/**
  * Escapes a single CSV cell and neutralizes spreadsheet formula injection (`=`, `+`, `-`, `@`).
  */
 export function escapeCsvCell(value: string | number | null | undefined): string {
-  let str = String(value ?? '');
-  if (/^[=+\-@\t\r]/.test(str)) {
-    str = `'${str}`;
-  }
+  const str = sanitizeCsvValue(value);
   return `"${str.replace(/"/g, '""')}"`;
 }
 

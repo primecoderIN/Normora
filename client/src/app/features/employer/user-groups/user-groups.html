@@ -91,6 +91,7 @@
     } @else {
       <app-user-group-list
         [groups]="filtered()"
+        [searchQuery]="searchTerm()"
         (manage)="openAssignments($event)"
         (edit)="openEdit($event)"
         (delete)="confirmDelete($event)"

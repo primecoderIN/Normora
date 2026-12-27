@@ -19,10 +19,11 @@ import {
   FastSelectFieldComponent,
   FastSkeletonItemComponent,
   FastTagComponent,
-  FastUiToastService,
+  FastToastService,
   SelectOption,
 } from '@primecoderin/fast-ui-angular';
 import { FastFormTextFieldComponent } from '@primecoderin/fast-ui-angular/forms';
+import { FastHighlightDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Clock, EllipsisVertical, Send, Shield, UserMinus, Users } from 'lucide';
 import { ApiMessages } from '@core/constants/api-messages';
 import { DepartmentService, Department } from '@core/services/department.service';
@@ -58,6 +59,7 @@ type EmployeeRow = {
     FastDialogComponent,
     FastEmptyStateComponent,
     FastFormTextFieldComponent,
+    FastHighlightDirective,
     FastMenuComponent,
     FastMenuItemComponent,
     FastMenuSeparatorComponent,
@@ -75,7 +77,7 @@ export class Employees implements OnInit {
   private readonly invitationService = inject(InvitationService);
   private readonly tenantService = inject(TenantService);
   private readonly departmentService = inject(DepartmentService);
-  private readonly toastService = inject(FastUiToastService);
+  private readonly toastService = inject(FastToastService);
   private readonly realtimeStateService = inject(RealtimeStateService);
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
@@ -154,7 +156,7 @@ export class Employees implements OnInit {
     { key: 'role', header: 'Role', cellTemplate: this.roleTpl() },
     { key: 'departments', header: 'Departments', cellTemplate: this.deptsTpl() },
     { key: 'joinedAt', header: 'Joined', cellTemplate: this.joinedTpl() },
-    { key: 'actions', header: 'Actions', align: 'end', width: '72px', cellTemplate: this.actionsTpl() },
+    { key: 'actions', header: 'Actions', align: 'end', width: '72px', pinned: 'end', cellTemplate: this.actionsTpl() },
   ]);
 
   readonly employeeToRemove = computed(() => {

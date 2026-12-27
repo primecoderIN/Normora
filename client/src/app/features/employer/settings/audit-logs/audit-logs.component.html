@@ -20,7 +20,7 @@
         variant="outline"
         size="small"
         [icon]="refreshIcon"
-        [isLoading]="isLoading()"
+        [loading]="isLoading()"
         (clicked)="loadLogs()"
       >
         Refresh
@@ -116,7 +116,7 @@
           [rows]="rows()"
           [columns]="columns()"
           [rowKey]="trackByLogId"
-          [isLoading]="isLoading()"
+          [loading]="isLoading()"
           [loadingRows]="6"
           [dense]="true"
           aria-label="Workspace audit logs"
@@ -137,7 +137,7 @@
 
       <ng-template #actionTpl let-row>
         <fast-tag [tone]="getActionTone(row.action)" size="small">
-          {{ row.action }}
+          <span [fastHighlight]="searchQuery()" [fastHighlightText]="row.action"></span>
         </fast-tag>
       </ng-template>
 
@@ -151,19 +151,25 @@
             className="shrink-0"
           />
           <div class="min-w-0">
-            <div class="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate">
-              {{ row.actorName || 'Workspace Member' }}
-            </div>
-            <div class="text-[11px] text-slate-500 dark:text-slate-400 truncate">
-              {{ row.actorEmail || row.actorUserId || 'System Action' }}
-            </div>
+            <div
+              class="text-xs font-semibold text-slate-900 dark:text-slate-200 truncate"
+              [fastHighlight]="searchQuery()"
+              [fastHighlightText]="row.actorName || 'Workspace Member'"
+            ></div>
+            <div
+              class="text-[11px] text-slate-500 dark:text-slate-400 truncate"
+              [fastHighlight]="searchQuery()"
+              [fastHighlightText]="row.actorEmail || row.actorUserId || 'System Action'"
+            ></div>
           </div>
         </div>
       </ng-template>
 
       <ng-template #targetTpl let-row>
         @if (row.targetType) {
-          <fast-tag tone="neutral" size="small">{{ row.targetType }}</fast-tag>
+          <fast-tag tone="neutral" size="small">
+            <span [fastHighlight]="searchQuery()" [fastHighlightText]="row.targetType"></span>
+          </fast-tag>
           @if (row.targetId) {
             <div class="text-[11px] text-slate-400 font-mono truncate max-w-28 mt-0.5" [title]="row.targetId">
               {{ row.targetId }}
@@ -175,9 +181,11 @@
       </ng-template>
 
       <ng-template #metadataTpl let-row>
-        <div class="max-w-56 text-xs text-slate-600 dark:text-slate-400 truncate font-mono bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded border border-slate-200/60 dark:border-slate-700/60">
-          {{ row.metadata || 'None' }}
-        </div>
+        <div
+          class="max-w-56 text-xs text-slate-600 dark:text-slate-400 truncate font-mono bg-slate-50 dark:bg-slate-800/50 px-2 py-0.5 rounded border border-slate-200/60 dark:border-slate-700/60"
+          [fastHighlight]="searchQuery()"
+          [fastHighlightText]="row.metadata || 'None'"
+        ></div>
       </ng-template>
 
       <ng-template #detailsTpl let-row>
@@ -246,11 +254,14 @@
             <span>Event Metadata Payload</span>
             <span class="text-[10px] text-slate-400 font-mono">Immutable JSON</span>
           </div>
-          <fast-code-snippet
+          <fast-code-block
             [code]="formatMetadata(log.metadata)"
-            variant="block"
+            filename="audit-event.json"
             language="json"
-            className="max-h-56 overflow-y-auto custom-scrollbar"
+            [showLineNumbers]="true"
+            [wrap]="true"
+            [copyable]="true"
+            className="max-h-72 overflow-y-auto custom-scrollbar"
           />
         </div>
       </div>

@@ -16,7 +16,9 @@ import {
   FastTooltipComponent,
   TimelineEvent,
 } from '@primecoderin/fast-ui-angular';
+import { FastHighlightDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Clock, FileText, Trash2, Upload } from 'lucide';
+import { sanitizeCsvValue } from '@core/utils/format.utils';
 
 type DocumentRow = {
   id: string;
@@ -37,6 +39,7 @@ type DocumentRow = {
     FastButtonComponent,
     FastDataTableComponent,
     FastEmptyStateComponent,
+    FastHighlightDirective,
     FastIconComponent,
     FastPopconfirmComponent,
     FastStatusBadgeComponent,
@@ -62,7 +65,10 @@ type DocumentRow = {
           [rows]="rows()"
           [columns]="columns()"
           [rowKey]="trackById"
-          [(sort)]="sortState"
+          [multiSort]="true"
+          [(sorts)]="sortsState"
+          [exportable]="true"
+          exportFilename="normora-documents.csv"
           [expandable]="true"
           [(expandedKeys)]="expandedDocKeys"
           [expandedTemplate]="versionHistoryTpl"
@@ -80,7 +86,11 @@ type DocumentRow = {
           <fast-icon [icon]="fileTextIcon" className="w-4 h-4" />
         </div>
         <div class="min-w-0">
-          <div class="font-medium text-slate-900 dark:text-white text-sm truncate max-w-xs">{{ row.fileName }}</div>
+          <div
+            class="font-medium text-slate-900 dark:text-white text-sm truncate max-w-xs"
+            [fastHighlight]="searchQuery()"
+            [fastHighlightText]="row.fileName"
+          ></div>
           <div class="mt-0.5 flex flex-wrap gap-1">
             @if (!row.departmentIds || row.departmentIds.length === 0) {
               <fast-tag tone="neutral" size="small">Everyone in {{ tenantName() }}</fast-tag>
@@ -179,6 +189,7 @@ export class DocumentListComponent {
   documents = input.required<Document[]>();
   departments = input<Department[]>([]);
   tenantName = input.required<string>();
+  searchQuery = input<string>('');
 
   onConfirmDelete = output<string>();
   onCancelDelete = output<void>();
@@ -193,7 +204,7 @@ export class DocumentListComponent {
   statusTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('statusTpl');
   actionsTpl = viewChild<TemplateRef<{ $implicit: DocumentRow; row: DocumentRow }>>('actionsTpl');
 
-  sortState = signal<DataTableSort | null>(null);
+  sortsState = signal<readonly DataTableSort[]>([]);
   expandedDocKeys = signal<string[]>([]);
 
   readonly trackById = (row: DocumentRow): string => row.id;
@@ -214,10 +225,28 @@ export class DocumentListComponent {
   );
 
   readonly columns = computed<readonly DataTableColumn<DocumentRow>[]>(() => [
-    { key: 'fileName', header: 'Document', sortable: true, cellTemplate: this.docTpl() },
-    { key: 'uploadedAt', header: 'Uploaded', sortable: true, cellTemplate: this.uploadedTpl() },
-    { key: 'status', header: 'Status', sortable: true, cellTemplate: this.statusTpl() },
-    { key: 'actions', header: 'Actions', align: 'end', width: '124px', cellTemplate: this.actionsTpl() },
+    {
+      key: 'fileName',
+      header: 'Document',
+      sortable: true,
+      accessor: (row) => sanitizeCsvValue(row.fileName),
+      cellTemplate: this.docTpl(),
+    },
+    {
+      key: 'uploadedAt',
+      header: 'Uploaded',
+      sortable: true,
+      accessor: (row) => this.datePipe.transform(row.uploadedAt, 'yyyy-MM-dd') ?? '',
+      cellTemplate: this.uploadedTpl(),
+    },
+    {
+      key: 'status',
+      header: 'Status',
+      sortable: true,
+      accessor: (row) => sanitizeCsvValue(row.status),
+      cellTemplate: this.statusTpl(),
+    },
+    { key: 'actions', header: 'Actions', align: 'end', width: '124px', pinned: 'end', accessor: () => '', cellTemplate: this.actionsTpl() },
   ]);
 
   getStatusTone(status: Document['status']): 'success' | 'error' | 'info' | 'neutral' {

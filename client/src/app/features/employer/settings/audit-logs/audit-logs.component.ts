@@ -9,7 +9,6 @@ import {
   FastAlertComponent,
   FastAvatarComponent,
   FastButtonComponent,
-  FastCodeSnippetComponent,
   FastDataTableComponent,
   FastDescriptionListComponent,
   FastDialogComponent,
@@ -21,6 +20,8 @@ import {
   FastTagComponent,
   SelectOption,
 } from '@primecoderin/fast-ui-angular';
+import { FastCodeBlockComponent } from '@primecoderin/fast-ui-angular/ai';
+import { FastHighlightDirective } from '@primecoderin/fast-ui-angular/directives';
 import { Eye, RefreshCw, Shield } from 'lucide';
 
 type AuditLogRow = {
@@ -46,11 +47,12 @@ type AuditLogRow = {
     FastAlertComponent,
     FastAvatarComponent,
     FastButtonComponent,
-    FastCodeSnippetComponent,
+    FastCodeBlockComponent,
     FastDataTableComponent,
     FastDescriptionListComponent,
     FastDialogComponent,
     FastEmptyStateComponent,
+    FastHighlightDirective,
     FastIconComponent,
     FastPaginationComponent,
     FastSearchInputComponent,
@@ -111,7 +113,7 @@ export class AuditLogsComponent implements OnInit {
     { key: 'actorName', header: 'Actor', cellTemplate: this.actorTpl() },
     { key: 'targetType', header: 'Target', cellTemplate: this.targetTpl() },
     { key: 'metadata', header: 'Metadata', cellTemplate: this.metadataTpl() },
-    { key: 'details', header: 'Details', align: 'end', width: '96px', cellTemplate: this.detailsTpl() },
+    { key: 'details', header: 'Details', align: 'end', width: '96px', pinned: 'end', cellTemplate: this.detailsTpl() },
   ]);
 
   readonly selectedLogDetails = computed<readonly DescriptionListItem[]>(() => {

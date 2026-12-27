@@ -90,6 +90,7 @@
         [departments]="filtered()"
         [employeeCounts]="employeeCountsByDept()"
         [documentCounts]="documentCountsByDept()"
+        [searchQuery]="searchTerm()"
         (edit)="openEdit($event)"
         (delete)="confirmDelete($event)"
       />

@@ -6,6 +6,7 @@ import {
   formatRelevanceScore,
   getInitials,
   isAdminRole,
+  sanitizeCsvValue,
 } from './format.utils';
 
 describe('format.utils', () => {
@@ -38,6 +39,8 @@ describe('format.utils', () => {
   });
 
   it('neutralizes CSV spreadsheet formula injection payloads', () => {
+    expect(sanitizeCsvValue('=SUM(A1:A5)')).toBe("'=SUM(A1:A5)");
+    expect(sanitizeCsvValue('Safe Text')).toBe('Safe Text');
     expect(escapeCsvCell('=CMD|"/C calc"!A0')).toBe(`"'=CMD|""/C calc""!A0"`);
     expect(escapeCsvCell('+SUM(A1:A5)')).toBe(`"'+SUM(A1:A5)"`);
     expect(escapeCsvCell('-1+2')).toBe(`"'-1+2"`);
